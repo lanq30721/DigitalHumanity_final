@@ -7,10 +7,15 @@ import { draw } from './draw.js';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const getJSON = async url => {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url}（${r.status}）`);
-  return r.json();
+const getJSON = async (url, tries = 2) => {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${url}（${r.status}）`);
+    return await r.json();
+  } catch (e) {
+    if (tries > 1) { await new Promise(res => setTimeout(res, 400)); return getJSON(url, tries - 1); }
+    throw e;
+  }
 };
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = ms => new Promise(res => setTimeout(res, reduced() ? 0 : ms));
@@ -508,7 +513,7 @@ function syncTabs() {
 
 async function renderExplore() {
   syncTabs();
-  requestAnimationFrame(() => { const t = $('#ex-track'); t.scrollTo({ left: S.panel * t.clientWidth, behavior: 'auto' }); });
+  requestAnimationFrame(() => { const t = $('#ex-track'); t.scrollTo({ left: S.panel * t.clientWidth, behavior: 'instant' }); });
   renderCN();
   renderTarotPanel();
   $('#ex-jp').innerHTML = '<div class="info">正在载入地图…</div>';
