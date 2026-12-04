@@ -26,11 +26,13 @@ import json
 import shutil
 import subprocess
 import sys
-import unicodedata
 from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from textnorm import norm  # noqa: E402  与 site/js/text.js 一致
+
 SITE = ROOT / "site"
 NORM_MAP_PATH = ROOT / "tools" / "norm_char_map.json"
 
@@ -107,15 +109,6 @@ class Checker:
 def load_json(path: Path):
     with path.open(encoding="utf-8") as f:
         return json.load(f)
-
-
-NORM_MAP: dict[str, str] = load_json(NORM_MAP_PATH)
-
-
-def norm(text: str) -> str:
-    """NFKC → 小写 → 逐字字形归一（新字体/繁体 → 简体）。与 site/js/text.js 保持一致。"""
-    text = unicodedata.normalize("NFKC", text).lower()
-    return "".join(NORM_MAP.get(ch, ch) for ch in text)
 
 
 def suggest_tags(reading: str, poem: str, limit: int = 3) -> list[str]:
