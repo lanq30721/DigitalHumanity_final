@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check generated files
         run: |
-          for f in site/data/draw-pools.json site/data/variants.json site/data/kiyomizu.json site/assets/bg/home.jpg; do
+          for f in site/data/draw-pools.json site/data/variants.json site/data/kiyomizu.json site/assets/bg/hero.jpg; do
             test -f "$f" || { echo "缺少 $f：请先运行 python3 tools/build_site.py --src .. --assets 并提交"; exit 1; }
           done
       - uses: actions/configure-pages@v5

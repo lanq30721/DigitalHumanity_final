@@ -125,7 +125,7 @@ def load_reviewed_tags(ck: Checker) -> dict[str, list[str]]:
     path = SITE / "data" / "theme_tags.json"
     if not path.exists():
         return {}
-    data = load_json(path)
+    data = {k: v for k, v in load_json(path).items() if not k.startswith("_")}
     for rid, tags in data.items():
         for t in tags:
             ck.require(t in THEMES, f"theme_tags.json: {rid} 使用了词表外的标签「{t}」")
@@ -216,7 +216,7 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def build_tarot(src: Path, ck: Checker) -> dict:
+def build_tarot(src: Path, ck: Checker, reviewed: dict) -> dict:
     d = load_json(src / "data/tarot/tarot-rws-78.json")
     majors = [r for r in d["records"] if r.get("arcana") == "major"]
     out = []
@@ -231,6 +231,10 @@ def build_tarot(src: Path, ck: Checker) -> dict:
         ck.require(bool(m.get("upright")) and bool(m.get("reversed")), f"塔罗 {cid}：缺正位或逆位牌义")
         ck.require(cid in TAROT_TAGS, f"塔罗 {cid}：没有预标注主题")
         up, rev = TAROT_TAGS.get(cid, ([], []))
+        # 人工确认的标签按正逆位分开存：「记录 ID@up」「记录 ID@rev」
+        rid = r["id"]
+        done = f"{rid}@up" in reviewed and f"{rid}@rev" in reviewed
+        up, rev = reviewed.get(f"{rid}@up", up), reviewed.get(f"{rid}@rev", rev)
         corr = r.get("correspondence") or {}
         out.append({
             "id": r["id"], "corpus": "tarot-major", "system": "tarot", "number": r["number"],
@@ -239,7 +243,7 @@ def build_tarot(src: Path, ck: Checker) -> dict:
             "section": m.get("upright_section"),
             "correspondence": {k: corr.get(k) for k in ("title", "hebrew_letter", "planet", "zodiac") if corr.get(k)},
             "image": f"assets/tarot/{cid}.jpg", "image_src_url": r.get("image_source"),
-            "tags_up": up, "tags_rev": rev, "tags_status": "suggested",
+            "tags_up": up, "tags_rev": rev, "tags_status": "reviewed" if done else "suggested",
         })
     ck.require(len(out) == 22, f"塔罗：大阿尔卡那应为 22 张，实际 {len(out)}")
     meta = d["meta"]
@@ -351,29 +355,34 @@ def resize(src: Path, dst: Path, max_side: int, fmt: str, quality: int = 74) -> 
 
 def build_assets(src: Path, tarot: dict) -> None:
     a = src / "asset"
-    jobs = [
-        (a / "backgrounds/01-home.png", "bg/home", "jpeg"),
-        (a / "backgrounds/02-mode-select.png", "bg/paper", "jpeg"),
-        (a / "backgrounds/03-three-draw.png", "bg/night", "jpeg"),
-        (a / "backgrounds/04-results.png", "bg/results", "jpeg"),
-        (a / "fantasy/02-orbits-desktop.png", "bg/orbits", "jpeg"),
-        (a / "fantasy/02-orbits-mobile.png", "bg/orbits-tall", "jpeg"),
+    # 每次重建前清空，避免旧图残留进仓库
+    for d in ("bg", "deco"):
+        shutil.rmtree(SITE / "assets" / d, ignore_errors=True)
+    jobs = [  # (源文件, 输出名, 最长边)
+        (a / "fantasy/03-results-desktop.png", "bg/hero.jpg", 1920),
+        (a / "fantasy/03-results-mobile.png", "bg/hero-tall.jpg", 1100),
     ]
-    for path, name, fmt in jobs:
-        for side, suffix in ((1920, ""), (1000, "-s")):
-            out = SITE / "assets" / f"{name}{suffix}.jpg"
-            resize(path, out, side, fmt)
-            print(f"  {out.relative_to(ROOT)}  {out.stat().st_size // 1024} KB")
-    for name in ("camellia", "crane", "ginkgo-branch", "pavilion", "crystal-ball"):
+    for path, name, side in jobs:
+        if not path.exists():
+            print(f"  ! 缺少 {path.relative_to(src)}，跳过")
+            continue
+        out = SITE / "assets" / name
+        resize(path, out, side, "jpeg", 80)
+        print(f"  {out.relative_to(ROOT)}  {out.stat().st_size // 1024} KB")
+    for name, side in (("crane", 700), ("crystal-ball", 560)):
+        path = a / "decorations" / f"{name}.png"
+        if not path.exists():
+            print(f"  ! 缺少 {path.relative_to(src)}，跳过")
+            continue
         out = SITE / "assets/deco" / f"{name}.png"
-        resize(a / "decorations" / f"{name}.png", out, 560, "png")
+        resize(path, out, side, "png")
         print(f"  {out.relative_to(ROOT)}  {out.stat().st_size // 1024} KB")
     raw = load_json(src / "data/tarot/tarot-rws-78.json")
     by_id = {r["card_id"]: r for r in raw["records"]}
     for r in tarot["records"]:
         out = SITE / r["image"]
         resize(src / "data/tarot" / by_id[r["card_id"]]["image"], out, 720, "jpeg", 78)
-    print(f"  site/assets/tarot/  22 张牌图")
+    print("  site/assets/tarot/  22 张牌图")
 
 
 def write(path: Path, obj) -> None:
@@ -397,7 +406,7 @@ def main() -> int:
     reviewed = load_reviewed_tags(ck)
     jiazi = build_jiazi(src, ck, reviewed)
     senso = build_senso(src, ck, reviewed)
-    tarot = build_tarot(src, ck)
+    tarot = build_tarot(src, ck, reviewed)
     kiyo = build_kiyomizu(src, ck)
     ids = [r["id"] for p in (jiazi, senso, tarot) for r in p["records"]]
     dup = {i for i in ids if ids.count(i) > 1}
