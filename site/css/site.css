@@ -243,7 +243,7 @@ ol.list { counter-reset: none; }
 .grat { fill: none; stroke: rgba(184, 155, 99, .28); stroke-width: .8; stroke-dasharray: 3 5; }
 .arc { fill: none; stroke: rgba(184, 155, 99, .45); stroke-width: 1; }
 .pin { fill: var(--celadon); }
-.deco-pav { position: absolute; right: 12px; bottom: 10px; width: 150px; opacity: .9; pointer-events: none; }
+.deco-pav { position: absolute; left: 8px; bottom: 6px; width: min(150px, 22%); height: auto; opacity: .9; pointer-events: none; }
 .list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .item { border: 1px solid rgba(184, 155, 99, .3); border-radius: 3px; padding: 12px 14px; background: rgba(243, 236, 220, .04); }
 .item h4 { font-size: 18px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
