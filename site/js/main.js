@@ -164,12 +164,6 @@ function bindAsk() {
     const sys = t.dataset.sys === 'random' ? ORDER[Math.floor(Math.random() * 3)] : t.dataset.sys;
     startDraw([sys]);
   });
-  $('#reader').addEventListener('click', e => {
-    const c = e.target.closest('[data-cat]');
-    if (!c) return;
-    if (c.dataset.cat === 'auto') { S.catAuto = true; classify(); return; }
-    S.category = c.dataset.cat; S.catAuto = false; renderReader();
-  });
   $('#b-demo').addEventListener('click', showDemo);
 }
 
@@ -177,26 +171,10 @@ function classify() {
   if (!S.intent) return;
   S.pred = S.intent.predict(S.question);
   if (S.catAuto) S.category = S.pred.label;
-  renderReader();
 }
 
-function catChips(selected, probs, extra = '') {
-  return CATS.map(c => {
-    const p = probs ? probs[c] : null;
-    return `<button type="button" class="chip" data-cat="${c}" aria-pressed="${c === selected}">${catLabel(c)}${p != null ? `<span class="pct">${Math.round(p * 100)}%</span><span class="bar" style="width:${(p * 100).toFixed(1)}%"></span>` : ''}</button>`;
-  }).join('') + extra;
-}
-
-function renderReader() {
-  const p = S.pred;
-  const probs = p && p.ranked.length ? Object.fromEntries(p.ranked.map(r => [r.label, r.p])) : null;
-  let status;
-  if (!p || p.empty) status = '还没有问题：按「通用」解读';
-  else if (!S.catAuto) status = `已手动选「${catLabel(S.category)}」`;
-  else if (p.fallback) status = `把握不大（最高 ${Math.round(p.p * 100)}%），按「通用」解读`;
-  else status = `读作「${p.display}」`;
-  $('#reader').innerHTML = `<div class="reader-top"><span>机器读题 · <b>${esc(status)}</b></span><span>点选可改</span></div>
-    <div class="chips" role="group" aria-label="问题栏目">${catChips(S.category, probs, S.catAuto ? '' : '<button type="button" class="chip auto" data-cat="auto">交给模型</button>')}</div>`;
+function catChips(selected) {
+  return CATS.map(c => `<button type="button" class="chip" data-cat="${c}" aria-pressed="${c === selected}">${catLabel(c)}</button>`).join('');
 }
 
 // ---------------------------------------------------------------------------
@@ -258,8 +236,6 @@ function renderDraw() {
   }).join('');
   $('#b-shake').hidden = false; $('#b-shake').disabled = false;
   $('#b-open').hidden = true;
-  const personal = S.seed && (S.name.trim() || S.birth);
-  $('#draw-note').textContent = personal ? '一事一签：同一天、同样的昵称生辰和问题，会抽到同一支签。' : '每次都是均匀随机。';
 }
 
 function outLabel(r) {
@@ -317,7 +293,6 @@ function bindResult() {
     const c = e.target.closest('[data-cat]');
     if (!c) return;
     S.category = c.dataset.cat; S.catAuto = false;
-    renderReader();
     renderResult();
   });
   $('#b-again').addEventListener('click', () => {
@@ -362,7 +337,7 @@ function slipHTML(r) {
   const pick = S.ranker.select(rec, r.orient, S.category);
   const note = S.ranker.note(rec, r.orient);
   const tags = tagsOf(r);
-  const tagLine = `<p class="tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}${rec.tags_status === 'suggested' ? '<span class="who">主题为预标注，待人工确认</span>' : ''}</p>`;
+  const tagLine = `<p class="tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</p>`;
   let main, focus, basis;
 
   if (sys === 'cn') {
@@ -370,7 +345,7 @@ function slipHTML(r) {
     main = `<div class="slip-main"><div class="seal">第${cnNum(rec.number)}签${star}</div>
       <div class="poem-wrap"><p class="poem" lang="zh-Hant">${rec.lines.map(l => `<span>${esc(l)}</span>`).join('')}</p>
       <div class="facts"><span class="big" style="font-size:24px">${esc(rec.stem)}</span><span class="story" lang="zh-Hant">${esc(rec.title)}</span><span>本签系不标吉凶</span></div></div></div>`;
-    focus = `${tagLine}<p lang="zh-Hant">${esc(rec.reading_src[0] || '')}</p><p class="who">台南市民政局解析（原文照录）</p>`;
+    focus = `${tagLine}<p lang="zh-Hant">${esc(rec.reading_src[0] || '')}</p><p class="cite">台南市民政局解析</p>`;
     basis = `<dt>原诗（台南版）</dt><dd class="orig" lang="zh-Hant">${rec.lines.map((l, i) => rec.variant ? diffMark(l, rec.variant.lines[i]) : esc(l)).join('<br>')}</dd>
       ${rec.variant ? `<dt>异文：${esc(rec.variant.source)}</dt><dd class="orig" lang="zh-Hant">${rec.variant.lines.map((l, i) => diffMark(l, rec.lines[i])).join('<br>')}</dd>` : ''}
       <dt>干支与五行方位</dt><dd lang="zh-Hant">${esc(rec.stem)} · ${esc(rec.fortune_note || '')}</dd>
@@ -383,7 +358,6 @@ function slipHTML(r) {
       <div class="facts"><span class="big${kyo ? ' kyo' : ''}" lang="ja">${esc(rec.rank)}</span><span>观音百签</span></div></div></div>`;
     focus = `${tagLine}<p>本签为「${esc(rec.rank)}」。浅草寺签分七级：大吉、吉、半吉、小吉、末小吉、末吉、凶${kyo ? '；寺方说明抽到凶签可系在签架上' : ''}。</p>`;
     basis = `<dt>签诗（校合本）</dt><dd class="orig" lang="ja">${rec.lines.map(esc).join('<br>')}</dd>
-      <dt>版本</dt><dd>${esc(pool.source.license)}</dd>
       <dt>清水寺同号</dt><dd><button type="button" class="link" data-act="variant" data-n="${rec.number}">看第 ${rec.number} 番的两寺异文对照</button></dd>`;
   } else {
     const rev = r.orient === 'rev';
@@ -391,17 +365,14 @@ function slipHTML(r) {
       <img src="${esc(rec.image)}" alt="${esc(rec.name_zh)}（${rev ? '逆位' : '正位'}）" class="${rev ? 'rev' : ''}" width="132" height="222" loading="lazy">
       <div><div class="tarot-name">${roman(rec.number)} · ${esc(rec.name_zh)}<small>${esc(rec.name_en)}</small></div>
       <span class="orient">${rev ? '逆位' : '正位'}</span></div></div></div>`;
-    focus = `${tagLine}${note ? `<p>${esc(note.text_zh)}</p><p class="who">牌面短解 · ${esc(note.status)}</p>` : ''}`;
+    focus = `${tagLine}${note ? `<p>${esc(note.text_zh)}</p>` : ''}`;
     const corr = rec.correspondence || {};
     basis = `<dt>Waite 牌义（${rev ? 'Reversed' : 'Upright'}，${esc(rec.section || 'Part III')}）</dt><dd lang="en">${esc(rev ? rec.meaning_rev : rec.meaning_up)}</dd>
       ${corr.title ? `<dt>金色黎明对应</dt><dd lang="en">${esc([corr.title, corr.hebrew_letter, corr.planet, corr.zodiac].filter(Boolean).join(' · '))}</dd>` : ''}
       <dt>牌图</dt><dd>1909 年 Rider–Waite–Smith 版，公版扫描。<a href="${esc(rec.image_src_url)}" target="_blank" rel="noopener">Commons 文件页</a></dd>`;
   }
 
-  const hint = pick ? `<p class="hint-text">${sentence(pick.item.text_zh)}</p>
-      <p class="who">项目短解 · ${esc(pick.item.status)} · 依据：${esc(pick.item.basis)}</p>` : '<p>暂无合适短解，请参考上面的说明。</p>';
-  const contrib = pick ? `<dt>为什么挑这一条（模型二打分 ${pick.score.toFixed(2)}）</dt><dd><div class="contrib">${pick.contrib.map(c => `<span>${esc(c.label)}</span><span>${c.v.toFixed(2)} × ${(S.ranker.model.w[c.f]).toFixed(1)}</span><span class="v">${c.c >= 0 ? '+' : ''}${c.c.toFixed(2)}</span>`).join('')}</div>
-      ${pick.alternatives.length ? `<p class="fine">其次：${pick.alternatives.map(a => `「${esc(a.item.text_zh.slice(0, 14))}…」${a.score.toFixed(2)}`).join('；')}</p>` : ''}</dd>` : '';
+  const hint = pick ? `<p class="hint-text">${sentence(pick.item.text_zh)}</p>` : '<p>参考上面的签意即可。</p>';
   const src = pool.source;
   const foot = sys === 'jp'
     ? `<button type="button" class="btn ink" data-act="tie" data-sys="jp"${S.rack.some(x => x.id === rec.id) ? ' disabled' : ''}>${S.rack.some(x => x.id === rec.id) ? '已系上签架' : rec.rank_key === 'kyo' ? '把凶签系到签架' : '系到签架'}</button>`
@@ -411,10 +382,9 @@ function slipHTML(r) {
     ${main}
     <section class="sec"><h4>它提醒我关注什么</h4>${focus}</section>
     <section class="sec"><h4>给「${esc(catLabel(S.category))}」的行动提示</h4>${hint}</section>
-    <details class="basis sec"><summary>查看依据与出处</summary><dl>${basis}${contrib}
-      <dt>出处</dt><dd><a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.title)}</a>（取用 ${esc(src.retrieved_at)}）<br>${sys === 'jp' ? '' : esc(src.license)}</dd>
-      <dt>签码</dt><dd class="code">${esc(r.code)}${r.seeded ? ' · 一事一签' : ''}</dd></dl></details>
-    <footer class="slip-foot"><span class="code">${esc(rec.id)}</span>${foot}</footer>
+    <details class="basis sec"><summary>原文与出处</summary><dl>${basis}
+      <dt>出处</dt><dd><a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.title)}</a></dd></dl></details>
+    ${foot ? `<footer class="slip-foot">${foot}</footer>` : ''}
     ${sys === 'cn' && rec.has_variant ? '<p class="vnote">＊ 本签采用台南版，其他传本有不同写法。</p>' : ''}
   </article>`;
 }
@@ -423,10 +393,10 @@ function renderResult() {
   const list = ORDER.filter(k => S.results[k]).map(k => S.results[k]);
   const q = S.question.trim();
   $('#r-q').textContent = q || '（没有写问题）';
-  const meta = [S.demo ? '<span class="badge">示范结果</span>' : '', esc(S.date), esc(lunarLine(S.date)), esc(baziLine()), S.name.trim() ? `为 ${esc(S.name.trim())} 所抽` : '']
+  const meta = [S.demo ? '<span class="badge">示例</span>' : '', esc(S.date), esc(lunarLine(S.date)), esc(baziLine()), S.name.trim() ? `为 ${esc(S.name.trim())} 所抽` : '']
     .filter(Boolean).join('　');
   $('#r-meta').innerHTML = meta;
-  $('#r-cats').innerHTML = catChips(S.category, null);
+  $('#r-cats').innerHTML = catChips(S.category);
   if (!list.length) {
     $('#slips').className = 'slips';
     $('#slips').innerHTML = '<p class="empty">还没有抽签。<a href="#ask">去问一个问题</a>，或回首页看一组示范。</p>';
@@ -446,15 +416,14 @@ function compareHTML(list) {
   const hint = r => { const p = S.ranker.select(r.rec, r.orient, S.category); return p ? esc(p.item.text_zh) : '—'; };
   const rows = [['抽到什么', what], ['原有术语', term], ['关注什么', r => tagsOf(r).map(esc).join('、') || '—'], ['行动提示', hint]];
   return `<h3>同一个问题，各自怎么看</h3>
-    <p>三种传统各用自己的尺子：浅草寺签分大吉到凶七级，六十甲子签本身不标吉凶，以诗意、干支和卦头故事论，塔罗只分正逆位。这里并排列出，不换算成同一个分数。</p>
+    <p>三种传统各有各的尺子：浅草寺签分七级吉凶，六十甲子签不标吉凶、以诗意和典故论，塔罗只看正逆位。</p>
     <div class="tbl-wrap"><table class="stack"><thead><tr><th></th>${list.map(r => `<th>${SYS[r.sys].trad}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(([h, f]) => `<tr><th>${h}</th>${list.map(r => `<td data-l="${SYS[r.sys].trad}">${f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 function renderRack() {
   if (!S.rack.length) { $('#rack').innerHTML = ''; return; }
-  $('#rack').innerHTML = `<h3>签架</h3><div class="rope">${S.rack.map((k, i) => `<span class="knot" style="--r:${(i % 2 ? 3 : -3)}deg">第${cnNum(k.n)}番 ${esc(k.rank)}</span>`).join('')}</div>
-    <p class="fine">只保存在这次浏览里，刷新后清空。</p>`;
+  $('#rack').innerHTML = `<h3>签架</h3><div class="rope">${S.rack.map((k, i) => `<span class="knot" style="--r:${(i % 2 ? 3 : -3)}deg">第${cnNum(k.n)}番 ${esc(k.rank)}</span>`).join('')}</div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -558,14 +527,13 @@ function renderCN() {
       <h3>中国灵签与《周易》</h3>
       <div class="chart" style="aspect-ratio:${W}/${H}"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${stars}${arcs}</svg>
         ${pts.map(p => marker({ x: p.X, y: p.Y, W, H, act: 'region', id: p.id, label: p.name, sel: p.id === sel.id })).join('')}
-        <img class="deco-pav" src="assets/deco/pavilion.png" alt="" width="150" height="150"></div>
-      <p class="fine">相对方位示意，不是地图。正式版请用自然资源部「标准地图服务」下载带审图号的底图，再叠加点位。</p>
+</div>
     </div>
     <div class="info"><h3>${esc(sel.name)}</h3><p class="sub">${esc(sel.intro)}</p>
       <ul class="list">${sel.corpora.map(c => {
         const n = corpusCount(c.id, c.count);
         return `<li class="item"><h4>${esc(c.name)}<small>${esc(c.temple)}</small>${c.pool ? '<span class="kind k-draw">可抽签</span>' : '<span class="kind">已收录</span>'}</h4>
-          <p>${n ? `${n} 首` : ''}${c.pool ? ' · 首发抽取池，原文与台南市民政局解析齐全' : ' · 待审校后开放抽取'}</p>
+          <p>${n ? `${n} 首` : ''}${c.pool ? ' · 原文与白话解析' : ''}</p>
           ${c.pool ? `<button type="button" class="btn primary" data-act="draw" data-pool="${c.pool}">摇签筒</button>` : ''}</li>`;
       }).join('')}</ul>
       <p class="item src" style="border:0;padding:12px 0 0">${sel.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join('')}</p>
@@ -589,7 +557,6 @@ function renderJP() {
       <div class="chart" style="aspect-ratio:${M.w}/${M.h}"><svg viewBox="0 0 ${M.w} ${M.h}" aria-hidden="true">
         <path class="grat" d="${M.graticule}"/><path class="land" d="${M.land}"/>${dots}</svg>
         ${M.places.map(p => marker({ x: p.xy[0], y: p.xy[1], W: M.w, H: M.h, act: 'place', id: p.id, label: p.name, sel: p.id === place.id, left: p.id === 'kyoto' || p.id === 'hakone' || p.id === 'kawagoe' })).join('')}</div>
-      <p class="fine">底图：Natural Earth 1:50m（公有领域）。点位坐标为约略值，发布前用国土地理院地图核对。</p>
     </div>
     <div class="info"><h3>${esc(place.name)}</h3>
       <div class="chart mini" style="aspect-ratio:${d.w}/${d.h}" role="img" aria-label="${esc(place.name)}点位放大图，编号对应下方列表">
@@ -603,9 +570,9 @@ function siteItem(s, num, farKm) {
   let act = '';
   if (s.kind === 'draw') act = `<button type="button" class="btn primary" data-act="draw" data-pool="${s.pool}">摇签 → 取签纸</button>`;
   if (s.id === 'kiyomizu') act = `<div class="lookup"><label class="fine" for="kiyo-n" style="align-self:center">查第</label><input id="kiyo-n" type="number" min="1" max="100" value="1" inputmode="numeric"><button type="button" class="btn" data-act="lookup">番</button><button type="button" class="btn" data-act="to-variants" data-n="1" id="kiyo-to">与浅草对照</button></div><div class="lookup-out" id="kiyo-out"></div>`;
-  if (s.id === 'fushimi') act = `<p class="fine">已收录 ${corpusCount('fushimiinaritaisha-omikuji', 31)} 番，作阅读参考。</p>`;
+  if (s.id === 'fushimi') act = `<p class="fine">收录 ${corpusCount('fushimiinaritaisha-omikuji', 31)} 番。</p>`;
   return `<li class="item" id="site-${esc(s.id)}"><h4>${num ? `<span class="no">${num}</span>` : ''}${esc(s.name_zh)}<small lang="ja">${esc(s.name_local)}</small><span class="kind k-${s.kind}">${KIND[s.kind]}</span></h4>
-    ${farKm ? `<p class="fine">在放大图范围外，距东京点位中心约 ${farKm} km。</p>` : ''}<p>${esc(s.ritual)}</p>${act}
+    ${farKm ? `<p class="fine">在放大图之外，约 ${farKm} km。</p>` : ''}<p>${esc(s.ritual)}</p>${act}
     <p class="src">${s.sources.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`).join('')}</p></li>`;
 }
 
@@ -626,10 +593,11 @@ function renderTarotPanel() {
   if (S.tarotStage === 'idle') {
     el.innerHTML = `<div class="tarot-stage"><h3>水晶球</h3><p class="fine">塔罗出自 15 世纪北意大利的纸牌游戏；本站用 1909 年在英国出版的 Rider–Waite–Smith 版。</p>
       <button type="button" class="ball-btn" data-act="ball" aria-label="点击水晶球，摆出三张牌"><img src="assets/deco/crystal-ball.png" alt="" width="280" height="280"></button>
-      <p>点击水晶球，从三张背面朝上的牌里选一张。</p></div>`;
+      <p>点击水晶球，抽一张牌。</p>
+      <p class="motto" lang="la">Per aspera ad astra.<span lang="zh-CN">循此苦旅，以达天际</span></p></div>`;
   } else if (S.tarotStage === 'spread') {
     el.innerHTML = `<div class="tarot-stage"><h3>选一张</h3><div class="spread">${[0, 1, 2].map(i => `<button type="button" class="back" data-act="pick" aria-label="第 ${i + 1} 张牌"></button>`).join('')}</div>
-      <p class="fine">牌在你点下的那一刻才从 22 张大阿尔卡那里随机抽出，正逆位各占一半。</p></div>`;
+      <p class="motto" lang="la">Per aspera ad astra.<span lang="zh-CN">循此苦旅，以达天际</span></p></div>`;
     $('.back', el)?.focus();
   } else {
     const r = S.tarotDraw;
@@ -703,16 +671,16 @@ async function renderSources() {
     <div class="tbl-wrap"><table class="stack"><thead><tr><th>语料</th><th>条数</th><th>来源</th></tr></thead><tbody>${S.corpora.corpora.map(c => `<tr><td data-l="语料">${esc(c.name_zh)}</td><td data-l="条数">${c.count ?? ''}</td><td data-l="来源">${c.source_url ? `<a href="${esc(c.source_url)}" target="_blank" rel="noopener">${esc(new URL(c.source_url).hostname)}</a>` : ''}</td></tr>`).join('')}</tbody></table></div>
     <h3>两个模型</h3>
     <p><b>模型一 · 问题分类。</b>字符 ${im.ngram_range[0]}–${im.ngram_range[1]} gram TF-IDF 加团队词表特征，逻辑回归，输出学业、求职、人际、感情、通用之一。训练句 ${im.trained_on.n} 条（${im.trained_on.groups} 个改写组），最高概率低于 ${im.threshold} 时按「通用」解读。分类只决定解读栏目，不改变抽中哪支签；你随时可以手动改栏目。</p>
-    <p><b>模型二 · 短解排序。</b>对每条候选短解计算栏目匹配、主题重合、是否专属本签、与原文的字面相似度、吉凶语气冲突五个特征，加权求和后取最高分。当前权重${rk.trained ? `由 ${rk.trained_on?.rows} 条人工标注训练得到` : '为手设默认值，待人工标注满 60 条后重新训练'}：${Object.entries(rk.w).map(([k, v]) => `${k} ${v}`).join('，')}。每张签纸的「查看依据」里都能看到这次的打分明细。</p>
-    <h3>抽签与隐私</h3>
-    <p>每个抽取池均匀随机抽一条，塔罗另随机正逆位。填了昵称或生日并勾选「一事一签」时，用日期、昵称、生辰、问题和签系做种子，同样的输入当天得到同一支签；每支签被抽中的机会不变。所有输入只保存在当前页面的内存里，刷新即清空；网站运行时不请求任何外部接口。</p>
+    <p><b>模型二 · 短解排序。</b>对每条候选短解计算栏目匹配、主题重合、是否专属本签、与原文的字面相似度、吉凶语气冲突五个特征，加权求和后取最高分。当前权重${rk.trained ? `由 ${rk.trained_on?.rows} 条人工标注训练得到` : '为手设默认值，待人工标注满 60 条后重新训练'}：${Object.entries(rk.w).map(([k, v]) => `${k} ${v}`).join('，')}。</p>
+    <h3>抽签</h3>
+    <p>每个抽取池均匀随机抽一条，塔罗另随机正逆位。勾选「一事一签」时，用日期、昵称、生辰、问题和签系做种子，同日同问抽到同一支签，每支签被抽中的机会不变。</p>
     <h3>图像与字体</h3>
-    <ul><li>背景、亭台、水晶球等插画：项目团队用图像生成工具创作。</li>
+    <ul><li>首页星图、飞鹤、水晶球：项目团队用图像生成工具创作；全站底图是代码生成的原创矢量图（tools/make_sky.py）。</li>
       <li>塔罗牌图：1909 年 Rider–Waite–Smith 版，Wikimedia Commons 公版扫描。</li>
       <li>日本底图：Natural Earth 1:50m，公有领域。</li>
       <li>历法与八字：<a href="https://github.com/6tail/lunar-javascript" target="_blank" rel="noopener">lunar-javascript</a>（MIT），本地文件。</li>
       <li>字形归一表：由 OpenCC 的 jp2t 与 t2s 词典生成的单字对照，用于分类和异文比对。</li>
-      <li>字体：使用访问者设备上的宋体与无衬线字体，不加载网络字体。</li></ul>`;
+      <li>字体：拉丁标题用 Cormorant Garamond（SIL OFL 1.1，字体文件随网站发布）；中文用访问者设备上的宋体与无衬线字体。</li></ul>`;
 }
 
 boot();

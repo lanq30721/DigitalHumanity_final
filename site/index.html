@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>赛博占卜</title>
-<meta name="description" content="带着同一个问题，抽一支中国灵签、一张日本御神签和一张塔罗，比较三种传统怎么回答。数字人文课程作业。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%224%22 fill=%22%239b3a2d%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2219%22 text-anchor=%22middle%22 fill=%22%23eee5d2%22%3E%E5%8D%A0%3C/text%3E%3C/svg%3E">
+<title>Cyber Divination · 仰观寰宇，展望当下</title>
+<meta name="description" content="仰观寰宇，展望当下。同样的问题，塔罗、中国灵签、日本神签如何预测？">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2215%22 fill=%22%23eaf1f8%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2211%22 fill=%22none%22 stroke=%22%23b8934a%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%225.5%22 fill=%22%23c9a257%22/%3E%3Ccircle cx=%2225%22 cy=%229%22 r=%222.4%22 fill=%22%231f4b8c%22/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/cormorant-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body data-view="ask">
 <a class="skip" href="#main">跳到正文</a>
 <header class="top">
-  <a class="brand" href="#ask" aria-label="赛博占卜 首页"><span class="brand-seal" aria-hidden="true">占</span>赛博占卜</a>
+  <a class="brand" href="#ask" aria-label="Cyber Divination 首页"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="currentColor" stroke-width=".7" stroke-dasharray="3 3"/><circle cx="16" cy="16" r="4.5" fill="#c9a257"/><circle cx="26.5" cy="9" r="2.2" fill="#1f4b8c"/></svg><span>Cyber Divination</span></a>
   <nav aria-label="主导航">
     <a href="#ask">抽签</a>
     <a href="#explore">探索</a>
@@ -25,9 +26,11 @@
 
   <!-- P2 · 输入问题 -->
   <section class="view ask" data-view="ask" aria-labelledby="ask-title">
+    <img class="crane" src="assets/deco/crane.png" alt="" width="520" height="260">
     <div class="ask-col">
-      <h1 id="ask-title">赛博占卜</h1>
-      <p class="lede">带着同一个问题，抽一支中国灵签、一张日本御神签和一张塔罗，看三种传统各自怎么回答。</p>
+      <h1 id="ask-title" lang="en">Cyber Divination</h1>
+      <p class="sub1">仰观寰宇，展望当下</p>
+      <p class="sub2">同样的问题，塔罗、中国灵签、日本神签如何预测？</p>
       <form class="panel" id="ask-form" autocomplete="off">
         <div class="date-row">
           <label for="f-date">日期</label>
@@ -36,9 +39,8 @@
         </div>
         <label class="q-label" for="f-q">你现在想问什么？</label>
         <textarea id="f-q" rows="2" maxlength="120" placeholder="例如：明天的实习面试我该怎么准备？也可以留空"></textarea>
-        <div class="reader" id="reader" aria-live="polite"></div>
         <details class="more" id="more">
-          <summary>昵称与生辰八字（选填）</summary>
+          <summary>昵称与生辰（选填）</summary>
           <div class="more-grid">
             <label>昵称<input id="f-name" maxlength="24"></label>
             <label>出生日期<input type="date" id="f-birth"></label>
@@ -53,9 +55,8 @@
                 <option value="20">戌时 19–21 点</option><option value="22">亥时 21–23 点</option>
               </select>
             </label>
-            <label class="check"><input type="checkbox" id="f-seed" checked>一事一签</label>
+            <label class="check"><input type="checkbox" id="f-seed" checked>一事一签：同日同问，签不变</label>
           </div>
-          <p class="fine">填了昵称或生日后，同一天问同一件事会抽到同一支签，每支签被抽中的机会仍然相同。八字只显示在解读卡上，不参与解读。所有输入只留在这个页面里，不会上传。</p>
         </details>
         <div class="actions">
           <button type="submit" class="btn primary">三路都抽</button>
@@ -68,8 +69,9 @@
           <button type="button" class="pick-tile ghost" data-sys="random"><b>随机选一种</b><span>交给运气</span></button>
         </div>
       </form>
-      <p class="aside"><button type="button" class="link" id="b-demo">看一组示范：同一个问题，三种回答</button><span aria-hidden="true">　·　</span><a href="#explore">在地图上探索点位</a></p>
+      <p class="aside"><button type="button" class="link" id="b-demo">示例 →</button></p>
     </div>
+    <p class="motto motto-hero" lang="la">Carpe diem.<span lang="zh-CN">把握今日</span></p>
   </section>
 
   <!-- 抽签仪式 -->
@@ -81,7 +83,7 @@
       <button type="button" class="btn primary" id="b-shake">摇签</button>
       <button type="button" class="btn primary" id="b-open" hidden>展开签纸</button>
     </div>
-    <p class="fine center" id="draw-note"></p>
+    <p class="motto center" lang="la">Audentes fortuna iuvat.<span lang="zh-CN">命运偏爱勇敢的人</span></p>
   </section>
 
   <!-- 结果 -->
@@ -148,14 +150,14 @@
 
   <!-- 来源与方法 -->
   <section class="view sources" data-view="sources" aria-labelledby="src-title">
-    <h2 id="src-title">来源、方法与边界</h2>
+    <h2 id="src-title">来源与方法</h2>
     <div id="src-body"></div>
   </section>
 </main>
 
 <footer class="foot">
-  <p>赛博占卜 · 数字人文课程作业。抽签结果供文化体验与比较阅读，不构成任何建议。</p>
-  <p>运行时不请求任何外部接口；外链只在你点击时打开。</p>
+  <p><span lang="en" class="foot-name">Cyber Divination</span>　仰观寰宇，展望当下</p>
+  <p class="foot-motto" lang="la">Memento vivere<span lang="zh-CN">记得好好生活</span></p>
 </footer>
 <script type="module" src="js/main.js"></script>
 </body>
