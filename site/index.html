@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>赛博占卜</title>
+<meta name="description" content="带着同一个问题，抽一支中国灵签、一张日本御神签和一张塔罗，比较三种传统怎么回答。数字人文课程作业。">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body data-view="ask">
+<a class="skip" href="#main">跳到正文</a>
+<header class="top">
+  <a class="brand" href="#ask" aria-label="赛博占卜 首页"><span class="brand-seal" aria-hidden="true">占</span>赛博占卜</a>
+  <nav aria-label="主导航">
+    <a href="#ask">抽签</a>
+    <a href="#explore">探索</a>
+    <a href="#variants">异文</a>
+    <a href="#sources">来源</a>
+  </nav>
+</header>
+
+<main id="main">
+  <p class="fatal" id="fatal" hidden></p>
+
+  <!-- P2 · 输入问题 -->
+  <section class="view ask" data-view="ask" aria-labelledby="ask-title">
+    <div class="ask-col">
+      <h1 id="ask-title">赛博占卜</h1>
+      <p class="lede">带着同一个问题，抽一支中国灵签、一张日本御神签和一张塔罗，看三种传统各自怎么回答。</p>
+      <form class="panel" id="ask-form" autocomplete="off">
+        <div class="date-row">
+          <label for="f-date">日期</label>
+          <input type="date" id="f-date" required>
+          <span class="lunar" id="lunar" aria-live="polite"></span>
+        </div>
+        <label class="q-label" for="f-q">你现在想问什么？</label>
+        <textarea id="f-q" rows="2" maxlength="120" placeholder="例如：明天的实习面试我该怎么准备？也可以留空"></textarea>
+        <div class="reader" id="reader" aria-live="polite"></div>
+        <details class="more" id="more">
+          <summary>昵称与生辰八字（选填）</summary>
+          <div class="more-grid">
+            <label>昵称<input id="f-name" maxlength="24"></label>
+            <label>出生日期<input type="date" id="f-birth"></label>
+            <label>出生时辰
+              <select id="f-hour">
+                <option value="">不清楚</option>
+                <option value="0">子时 23–1 点</option><option value="2">丑时 1–3 点</option>
+                <option value="4">寅时 3–5 点</option><option value="6">卯时 5–7 点</option>
+                <option value="8">辰时 7–9 点</option><option value="10">巳时 9–11 点</option>
+                <option value="12">午时 11–13 点</option><option value="14">未时 13–15 点</option>
+                <option value="16">申时 15–17 点</option><option value="18">酉时 17–19 点</option>
+                <option value="20">戌时 19–21 点</option><option value="22">亥时 21–23 点</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" id="f-seed" checked>一事一签</label>
+          </div>
+          <p class="fine">填了昵称或生日后，同一天问同一件事会抽到同一支签，每支签被抽中的机会仍然相同。八字只显示在解读卡上，不参与解读。所有输入只留在这个页面里，不会上传。</p>
+        </details>
+        <div class="actions">
+          <button type="submit" class="btn primary">三路都抽</button>
+          <button type="button" class="btn" id="b-one" aria-expanded="false" aria-controls="pick">选一种抽</button>
+        </div>
+        <div class="pick" id="pick" hidden>
+          <button type="button" class="pick-tile" data-sys="cn"><b>中国灵签</b><span>台南六十甲子签 · 60 首</span></button>
+          <button type="button" class="pick-tile" data-sys="jp"><b>日本御神签</b><span>浅草寺观音百签 · 100 首</span></button>
+          <button type="button" class="pick-tile" data-sys="tarot"><b>塔罗</b><span>RWS 大阿尔卡那 · 22 张</span></button>
+          <button type="button" class="pick-tile ghost" data-sys="random"><b>随机选一种</b><span>交给运气</span></button>
+        </div>
+      </form>
+      <p class="aside"><button type="button" class="link" id="b-demo">看一组示范：同一个问题，三种回答</button><span aria-hidden="true">　·　</span><a href="#explore">在地图上探索点位</a></p>
+    </div>
+  </section>
+
+  <!-- 抽签仪式 -->
+  <section class="view draw" data-view="draw" aria-labelledby="draw-title">
+    <h2 id="draw-title">三路同抽</h2>
+    <p class="echo" id="draw-q"></p>
+    <div class="altar" id="altar"></div>
+    <div class="actions center">
+      <button type="button" class="btn primary" id="b-shake">摇签</button>
+      <button type="button" class="btn primary" id="b-open" hidden>展开签纸</button>
+    </div>
+    <p class="fine center" id="draw-note"></p>
+  </section>
+
+  <!-- 结果 -->
+  <section class="view result" data-view="result" aria-labelledby="r-q">
+    <div class="r-head">
+      <div class="r-ask">
+        <p class="r-label" id="r-label">这个问题</p>
+        <h2 id="r-q"></h2>
+        <p class="r-meta" id="r-meta"></p>
+      </div>
+      <div class="r-cats">
+        <p class="r-label">按哪一栏解读</p>
+        <div class="chips" id="r-cats" role="group" aria-label="问题栏目"></div>
+      </div>
+    </div>
+    <div class="slips" id="slips"></div>
+    <div class="compare" id="compare"></div>
+    <div class="rack" id="rack"></div>
+    <div class="actions center">
+      <button type="button" class="btn ink" id="b-again">再抽一次</button>
+      <a class="btn ink ghost" href="#ask">换个问题</a>
+    </div>
+  </section>
+
+  <!-- P3 · 探索 -->
+  <section class="view explore" data-view="explore" aria-labelledby="ex-title">
+    <div class="ex-top">
+      <h2 id="ex-title">探索三个板块</h2>
+      <div class="ex-tabs" role="tablist" aria-label="板块">
+        <button role="tab" type="button" data-i="0" aria-selected="true">中国</button>
+        <button role="tab" type="button" data-i="1" aria-selected="false">日本</button>
+        <button role="tab" type="button" data-i="2" aria-selected="false">水晶球</button>
+      </div>
+      <div class="ex-arrows">
+        <button type="button" class="btn sm" id="ex-prev" aria-label="上一个板块">‹</button>
+        <button type="button" class="btn sm" id="ex-next" aria-label="下一个板块">›</button>
+      </div>
+    </div>
+    <div class="ex-track" id="ex-track" tabindex="0" aria-label="左右滑动切换板块">
+      <article class="ex-panel ex-cn" aria-label="中国"><div class="ex-cn-in" id="ex-cn"></div></article>
+      <article class="ex-panel ex-jp" aria-label="日本"><div class="ex-jp-in" id="ex-jp"></div></article>
+      <article class="ex-panel ex-tarot" aria-label="水晶球"><div class="ex-tarot-in" id="ex-tarot"></div></article>
+    </div>
+  </section>
+
+  <!-- 数字人文：异文对照 -->
+  <section class="view variants" data-view="variants" aria-labelledby="var-title">
+    <div class="var-head">
+      <div>
+        <h2 id="var-title">同一套百签，两座寺的写法</h2>
+        <p class="var-lede" id="var-lede">浅草寺与清水寺都用观音百签。把两份签文逐号对齐，看哪些只是字形不同，哪些真的换了字，哪些连吉凶都不一样。</p>
+      </div>
+      <div class="figs" id="var-figs"></div>
+    </div>
+    <div class="var-body">
+      <div class="waffle-wrap">
+        <div class="waffle" id="waffle" role="grid" aria-label="第 1 至 100 番"></div>
+        <ul class="legend" id="legend"></ul>
+      </div>
+      <div class="var-detail" id="var-detail" aria-live="polite"></div>
+    </div>
+    <p class="fine" id="var-method"></p>
+  </section>
+
+  <!-- 来源与方法 -->
+  <section class="view sources" data-view="sources" aria-labelledby="src-title">
+    <h2 id="src-title">来源、方法与边界</h2>
+    <div id="src-body"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>赛博占卜 · 数字人文课程作业。抽签结果供文化体验与比较阅读，不构成任何建议。</p>
+  <p>运行时不请求任何外部接口；外链只在你点击时打开。</p>
+</footer>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
