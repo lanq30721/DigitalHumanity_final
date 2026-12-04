@@ -25,6 +25,7 @@ const CATS = ['学业', '求职', '人际', '感情', '其他'];
 const catLabel = c => (c === '其他' ? '通用' : c);
 const KIND = { draw: '可抽签', reading: '可按号阅读', demo: '互动演示', info: '文化点位', pending: '待定位' };
 const VIEWS = ['ask', 'draw', 'result', 'explore', 'variants', 'sources'];
+const PANELS = { explore: 0, 'explore-jp': 1, 'explore-ball': 2 };
 
 function todayStr() {
   const d = new Date();
@@ -117,6 +118,8 @@ async function boot() {
 
 function route() {
   let v = location.hash.slice(1) || 'ask';
+  if (v === 'demo' && S.data) { showDemo(); return; } // 可直接打开的示范：…/#demo
+  if (v in PANELS) { S.panel = PANELS[v]; v = 'explore'; }
   if (!VIEWS.includes(v)) v = 'ask';
   if (v === 'draw' && !S.pending.length) { location.replace('#ask'); return; }
   document.body.dataset.view = v;
@@ -221,7 +224,7 @@ const RITE_SVG = {
       <path d="M29 64 v104 a31 9 0 0 0 20 8.4 v-104 a31 9 0 0 1 -20 -8.4z" fill="#58201a"/>
       <path d="M82 70 v104" stroke="#8f3b2f" stroke-width="5" opacity=".6"/>
       <rect x="29" y="84" width="62" height="5" fill="#b89b63"/><rect x="29" y="150" width="62" height="5" fill="#b89b63"/>
-      <text x="60" y="122" fill="#eee5d2" font-size="17" text-anchor="middle" font-family="Songti SC, serif" writing-mode="tb">靈籤</text>
+      <text fill="#eee5d2" font-size="17" text-anchor="middle" font-family="Songti SC, serif"><tspan x="60" y="114">靈</tspan><tspan x="60" y="136">籤</tspan></text>
     </svg>`,
   box: `<svg viewBox="0 0 120 190" aria-hidden="true">
       <g class="stick-out"><rect x="57" y="10" width="6" height="56" rx="1.5" fill="#f6ecd2" stroke="#9c7f45" stroke-width=".8"/></g>
@@ -230,7 +233,7 @@ const RITE_SVG = {
       <path d="M60 60 l30 -14 v124 l-30 14z" fill="#e4cb9f"/>
       <path d="M30 46 l30 -14 l30 14 l-30 14z" fill="#ecd9b4" stroke="#b39466" stroke-width=".8"/>
       <ellipse cx="60" cy="46" rx="4" ry="2" fill="#3a2a17"/>
-      <text x="46" y="98" fill="#7a2c22" font-size="15" text-anchor="middle" font-family="Hiragino Mincho ProN, serif" writing-mode="tb">御神籤</text>
+      <text fill="#7a2c22" font-size="14" text-anchor="middle" font-family="Hiragino Mincho ProN, serif"><tspan x="45" y="92">御</tspan><tspan x="45" y="110">神</tspan><tspan x="45" y="128">籤</tspan></text>
       <path d="M30 170 l30 14 l30 -14" fill="none" stroke="#a8875a" stroke-width="1"/>
     </svg>`,
   ball: '<img src="assets/deco/crystal-ball.png" alt="" width="180" height="180">',
@@ -244,7 +247,7 @@ function renderDraw() {
     const pool = S.data.pools[k];
     return `<div class="rite ${SYS[k].rite}" data-sys="${k}">
       <div class="rite-obj">${RITE_SVG[SYS[k].rite]}</div>
-      <div class="rite-cap">${SYS[k].trad}<small>${esc(pool.name)} · ${pool.count} ${k === 'tarot' ? '张' : '首'}</small></div>
+      <div class="rite-cap">${SYS[k].trad}<small>${esc(pool.name)} · <span class="nw">${pool.count} ${k === 'tarot' ? '张' : '首'}</span></small></div>
       <div class="rite-out" aria-live="polite"></div>
     </div>`;
   }).join('');
@@ -479,6 +482,7 @@ function bindExplore() {
     const a = t.dataset.act;
     if (a === 'region') { S.region = t.dataset.id; renderCN(); }
     if (a === 'place') { S.place = t.dataset.id; renderJP(); }
+    if (a === 'site') { const li = $(`#site-${t.dataset.id}`); li?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'nearest' }); li?.querySelector('button, a')?.focus({ preventScroll: true }); }
     if (a === 'draw') { S.round += 1; startDraw([t.dataset.pool]); }
     if (a === 'lookup') lookupKiyo();
     if (a === 'to-variants') { S.varSel = Number(t.dataset.n) || 1; location.hash = '#variants'; }
@@ -492,7 +496,6 @@ function bindExplore() {
     if (a === 'tarot-keep') { S.results = { tarot: S.tarotDraw }; S.demo = false; location.hash = '#result'; }
   });
   ex.addEventListener('keydown', e => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('g[data-act]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
     if (e.key === 'Enter' && e.target.id === 'kiyo-n') { e.preventDefault(); lookupKiyo(); }
   });
 }
@@ -505,6 +508,7 @@ function syncTabs() {
 
 async function renderExplore() {
   syncTabs();
+  requestAnimationFrame(() => { const t = $('#ex-track'); t.scrollTo({ left: S.panel * t.clientWidth, behavior: 'auto' }); });
   renderCN();
   renderTarotPanel();
   $('#ex-jp').innerHTML = '<div class="info">正在载入地图…</div>';
@@ -520,6 +524,24 @@ function corpusCount(id, fallback) {
   return c ? c.count : fallback;
 }
 
+// 地图标记用 HTML 按钮叠在 SVG 上：字号不随缩放变小，键盘可直接操作
+const pct = (v, total) => `${(v / total * 100).toFixed(2)}%`;
+function marker({ x, y, W, H, act, id, label, sel, left = false, num = null }) {
+  return `<button type="button" class="mk${sel ? ' sel' : ''}${left ? ' left' : ''}${num ? ' num' : ''}" style="left:${pct(x, W)};top:${pct(y, H)}"
+    data-act="${act}" data-id="${esc(id)}" aria-pressed="${!!sel}" aria-label="${esc(label)}"><span class="d">${num ?? ''}</span>${num ? '' : `<span class="l">${esc(label)}</span>`}</button>`;
+}
+// 让过近的编号点彼此推开到至少 min 像素
+function spread(pts, min) {
+  const out = pts.map(p => ({ ...p, xy: [...p.xy] }));
+  for (let k = 0; k < 20; k++) {
+    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+      const a = out[i].xy, b = out[j].xy, dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
+      if (d < min) { const m = (min - d) / 2; a[0] -= dx / d * m; a[1] -= dy / d * m; b[0] += dx / d * m; b[1] += dy / d * m; }
+    }
+  }
+  return out;
+}
+
 function renderCN() {
   const regions = S.sites.cn;
   const sel = regions.find(r => r.id === S.region) || regions[0];
@@ -527,19 +549,17 @@ function renderCN() {
   const pts = regions.map(r => ({ ...r, X: r.x * W, Y: r.y * H }));
   const arcs = pts.slice(1).map(p => `<path class="arc" d="M${pts[0].X},${pts[0].Y} Q${(pts[0].X + p.X) / 2},${Math.min(pts[0].Y, p.Y) - 70} ${p.X},${p.Y}"/>`).join('');
   const stars = Array.from({ length: 40 }, (_, i) => { const x = (i * 137.5) % W, y = (i * 89.3) % H; return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${i % 5 ? .8 : 1.4}" fill="#d8c08e" opacity=".5"/>`; }).join('');
-  const nodes = pts.map(p => `<g class="node${p.id === sel.id ? ' sel' : ''}" data-act="region" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}" aria-pressed="${p.id === sel.id}">
-      <circle class="ring" cx="${p.X}" cy="${p.Y}" r="16"/><circle class="dot" cx="${p.X}" cy="${p.Y}" r="7"/>
-      <text x="${p.X + 22}" y="${p.Y + 6}">${esc(p.name)}</text></g>`).join('');
   $('#ex-cn').innerHTML = `<div class="stage">
       <h3>中国灵签与《周易》</h3>
-      <div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="三处点位的相对方位示意">${stars}${arcs}${nodes}</svg>
+      <div class="chart" style="aspect-ratio:${W}/${H}"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${stars}${arcs}</svg>
+        ${pts.map(p => marker({ x: p.X, y: p.Y, W, H, act: 'region', id: p.id, label: p.name, sel: p.id === sel.id })).join('')}
         <img class="deco-pav" src="assets/deco/pavilion.png" alt="" width="150" height="150"></div>
       <p class="fine">相对方位示意，不是地图。正式版请用自然资源部「标准地图服务」下载带审图号的底图，再叠加点位。</p>
     </div>
     <div class="info"><h3>${esc(sel.name)}</h3><p class="sub">${esc(sel.intro)}</p>
       <ul class="list">${sel.corpora.map(c => {
         const n = corpusCount(c.id, c.count);
-        return `<li class="item"><h4>${esc(c.name)}<small>${esc(c.temple)}</small>${c.pool ? '<span class="kind draw">可抽签</span>' : '<span class="kind">已收录</span>'}</h4>
+        return `<li class="item"><h4>${esc(c.name)}<small>${esc(c.temple)}</small>${c.pool ? '<span class="kind k-draw">可抽签</span>' : '<span class="kind">已收录</span>'}</h4>
           <p>${n ? `${n} 首` : ''}${c.pool ? ' · 首发抽取池，原文与台南市民政局解析齐全' : ' · 待审校后开放抽取'}</p>
           ${c.pool ? `<button type="button" class="btn primary" data-act="draw" data-pool="${c.pool}">摇签筒</button>` : ''}</li>`;
       }).join('')}</ul>
@@ -552,37 +572,35 @@ function renderJP() {
   const byId = Object.fromEntries(sites.map(s => [s.id, s]));
   const place = M.places.find(p => p.id === S.place) || M.places[0];
   const dots = M.sites.map(s => `<circle class="pin" cx="${s.xy[0]}" cy="${s.xy[1]}" r="3"/>`).join('');
-  const nodes = M.places.map(p => {
-    const left = p.id === 'hakone' || p.id === 'kyoto';
-    return `<g class="node${p.id === place.id ? ' sel' : ''}" data-act="place" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}" aria-pressed="${p.id === place.id}">
-      <circle class="ring" cx="${p.xy[0]}" cy="${p.xy[1]}" r="18"/><circle class="dot" cx="${p.xy[0]}" cy="${p.xy[1]}" r="8"/>
-      <text x="${p.xy[0] + (left ? -26 : 26)}" y="${p.xy[1] + (p.id === 'kawagoe' ? -14 : 7)}" text-anchor="${left ? 'end' : 'start'}">${esc(p.name)}</text></g>`;
-  }).join('');
   const d = place.detail;
-  const lab = d.sites.map(s => `<g><circle cx="${s.xy[0]}" cy="${s.xy[1]}" r="6" fill="${byId[s.id].kind === 'draw' ? '#b89b63' : '#a6b8af'}"/><text x="${s.xy[0] + 10}" y="${s.xy[1] + 5}">${esc(byId[s.id].name_zh)}</text></g>`).join('');
-  const kmBar = d.km > 4 && d.km < 300 ? `<g><path d="M20 ${d.h - 16} h${d.km}" stroke="#d8c08e" stroke-width="2"/><text x="20" y="${d.h - 22}">1 km</text></g>` : '';
-  const here = sites.filter(s => s.place === place.id);
+  const order = d.sites.map(s => s.id);
+  const minis = spread(d.sites, 24).map((s, i) => marker({ x: s.xy[0], y: s.xy[1], W: d.w, H: d.h, act: 'site', id: s.id, label: byId[s.id].name_zh, num: i + 1 })).join('');
+  const kmBar = d.km > 4 && d.km < 300 ? `<path d="M16 ${d.h - 14} h${d.km}" stroke="#d8c08e" stroke-width="2"/>` : '';
+  const here = sites.filter(s => s.place === place.id).sort((a, b) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99));
+  const far = Object.fromEntries((d.far || []).map(f => [f.id, f.km]));
   const pending = sites.filter(s => s.kind === 'pending');
   $('#ex-jp').innerHTML = `<div class="stage">
       <h3>日本御神签 · 关西到关东</h3>
-      <div class="chart"><svg viewBox="0 0 ${M.w} ${M.h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="本州中部点位图">
-        <path class="grat" d="${M.graticule}"/><path class="land" d="${M.land}"/>${dots}${nodes}</svg></div>
+      <div class="chart" style="aspect-ratio:${M.w}/${M.h}"><svg viewBox="0 0 ${M.w} ${M.h}" aria-hidden="true">
+        <path class="grat" d="${M.graticule}"/><path class="land" d="${M.land}"/>${dots}</svg>
+        ${M.places.map(p => marker({ x: p.xy[0], y: p.xy[1], W: M.w, H: M.h, act: 'place', id: p.id, label: p.name, sel: p.id === place.id, left: p.id === 'kyoto' || p.id === 'hakone' || p.id === 'kawagoe' })).join('')}</div>
       <p class="fine">底图：Natural Earth 1:50m（公有领域）。点位坐标为约略值，发布前用国土地理院地图核对。</p>
     </div>
     <div class="info"><h3>${esc(place.name)}</h3>
-      <svg class="mini" viewBox="0 0 ${d.w} ${d.h}" role="img" aria-label="${esc(place.name)}点位放大图">${lab}${kmBar}</svg>
-      <ul class="list">${here.map(siteItem).join('')}</ul>
+      <div class="chart mini" style="aspect-ratio:${d.w}/${d.h}" role="img" aria-label="${esc(place.name)}点位放大图，编号对应下方列表">
+        <svg viewBox="0 0 ${d.w} ${d.h}" aria-hidden="true">${kmBar}</svg>${minis}${kmBar ? '<span class="km">1 km</span>' : ''}</div>
+      <ol class="list">${here.map(s => siteItem(s, order.indexOf(s.id) + 1, far[s.id])).join('')}</ol>
       ${pending.length ? `<p class="sub" style="margin-top:14px">待定位：${pending.map(s => `${esc(s.name_zh)}（${esc(s.ritual)}）`).join('')}</p>` : ''}
     </div>`;
 }
 
-function siteItem(s) {
+function siteItem(s, num, farKm) {
   let act = '';
   if (s.kind === 'draw') act = `<button type="button" class="btn primary" data-act="draw" data-pool="${s.pool}">摇签 → 取签纸</button>`;
   if (s.id === 'kiyomizu') act = `<div class="lookup"><label class="fine" for="kiyo-n" style="align-self:center">查第</label><input id="kiyo-n" type="number" min="1" max="100" value="1" inputmode="numeric"><button type="button" class="btn" data-act="lookup">番</button><button type="button" class="btn" data-act="to-variants" data-n="1" id="kiyo-to">与浅草对照</button></div><div class="lookup-out" id="kiyo-out"></div>`;
   if (s.id === 'fushimi') act = `<p class="fine">已收录 ${corpusCount('fushimiinaritaisha-omikuji', 31)} 番，作阅读参考。</p>`;
-  return `<li class="item"><h4>${esc(s.name_zh)}<small lang="ja">${esc(s.name_local)}</small><span class="kind ${s.kind}">${KIND[s.kind]}</span></h4>
-    <p>${esc(s.ritual)}</p>${act}
+  return `<li class="item" id="site-${esc(s.id)}"><h4>${num ? `<span class="no">${num}</span>` : ''}${esc(s.name_zh)}<small lang="ja">${esc(s.name_local)}</small><span class="kind k-${s.kind}">${KIND[s.kind]}</span></h4>
+    ${farKm ? `<p class="fine">在放大图范围外，距东京点位中心约 ${farKm} km。</p>` : ''}<p>${esc(s.ritual)}</p>${act}
     <p class="src">${s.sources.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`).join('')}</p></li>`;
 }
 

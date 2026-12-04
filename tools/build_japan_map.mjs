@@ -34,7 +34,10 @@ const xy = (lon, lat) => proj([lon, lat]).map(r1);
 
 // 每个地名的放大图：把该地的点位投影到 360×240 的小框里，并算出 1 km 的像素长度
 const places = sites.jp_places.map(p => {
-  const list = sites.jp.filter(s => s.place === p.id && s.lat);
+  const all = sites.jp.filter(s => s.place === p.id && s.lat);
+  const km = s => Math.hypot((s.lon - p.lon) * 111.32 * Math.cos(p.lat * Math.PI / 180), (s.lat - p.lat) * 110.57);
+  const list = p.radius_km ? all.filter(s => km(s) <= p.radius_km) : all;
+  const far = all.filter(s => !list.includes(s)).map(s => ({ id: s.id, km: Math.round(km(s)) }));
   const pad = 0.006;
   const lons = list.map(s => s.lon), lats = list.map(s => s.lat);
   const b = { type: 'MultiPoint', coordinates: [[Math.min(...lons) - pad, Math.min(...lats) - pad], [Math.max(...lons) + pad, Math.max(...lats) + pad]] };
@@ -43,7 +46,7 @@ const places = sites.jp_places.map(p => {
   const east = local([p.lon + 1 / (111.32 * Math.cos(p.lat * Math.PI / 180)), p.lat]);
   return {
     id: p.id, name: p.name, xy: xy(p.lon, p.lat),
-    detail: { w: 360, h: 240, km: r1(east[0] - cx), sites: list.map(s => ({ id: s.id, xy: local([s.lon, s.lat]).map(r1) })) },
+    detail: { w: 360, h: 240, km: r1(east[0] - cx), sites: list.map(s => ({ id: s.id, xy: local([s.lon, s.lat]).map(r1) })), far },
   };
 });
 

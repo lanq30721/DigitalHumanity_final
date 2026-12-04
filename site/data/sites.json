@@ -2,7 +2,7 @@
  "_说明": "探索页点位。坐标为约略值（小数点后四位），发布前请用国土地理院地图逐点核对并在 sources 里注明核对来源。kind：draw=可抽签，reading=可按号阅读，demo=仪式互动演示，info=文化点位，pending=待定位。靖国神社未收录，理由见 docs/方案优化与技术指导.md。",
  "jp_places": [
   {"id": "kyoto", "name": "京都", "lat": 35.03, "lon": 135.77},
-  {"id": "tokyo", "name": "东京", "lat": 35.70, "lon": 139.76},
+  {"id": "tokyo", "name": "东京", "lat": 35.715, "lon": 139.785, "radius_km": 6},
   {"id": "kawagoe", "name": "川越", "lat": 35.922, "lon": 139.487},
   {"id": "hakone", "name": "箱根", "lat": 35.205, "lon": 139.025}
  ],
