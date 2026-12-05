@@ -295,11 +295,14 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .lookup input { max-width: 96px; }
 .lookup-out { margin-top: 10px; font-size: 15px; }
 .lookup-out .lines { font-family: var(--mincho); font-size: 19px; color: var(--ink); }
-.tarot-stage { display: grid; place-items: center; align-content: center; gap: 14px; padding: 28px 16px; text-align: center; min-height: min(76svh, 760px); }
+/* 用上下 auto 外边距居中：内容比面板高时从顶部开始、可以滚动，不会像 align-content:center 那样把顶部挤出可视区 */
+.tarot-stage { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 16px; text-align: center; min-height: min(76svh, 760px); }
+.tarot-stage > :first-child { margin-top: auto; }
+.tarot-stage > :last-child { margin-bottom: auto; }
 .tarot-stage h3 { font-size: clamp(24px, 3vw, 32px); color: var(--ink); }
 .tarot-stage .motto { margin-top: 6px; }
 .ball-btn { background: none; border: 0; padding: 0; cursor: pointer; border-radius: 50%; }
-.ball-btn img { width: clamp(180px, 24vw, 270px); height: auto; filter: drop-shadow(0 22px 26px rgba(31, 75, 140, .3)); transition: transform .4s; }
+.ball-btn img { width: clamp(150px, min(24vw, 30svh), 270px); height: auto; filter: drop-shadow(0 22px 26px rgba(31, 75, 140, .3)); transition: transform .4s; }
 .ball-btn:hover img { transform: translateY(-4px) scale(1.02); }
 .spread { display: flex; gap: clamp(12px, 3vw, 30px); justify-content: center; flex-wrap: wrap; }
 .back { width: clamp(96px, 14vw, 130px); aspect-ratio: 849 / 1429; border-radius: 12px; border: 0; cursor: pointer; background:
@@ -372,7 +375,15 @@ body[data-view="explore"] .foot, body[data-view="variants"] .foot { display: non
   .chart-box { container-type: size; min-height: 0; }
   .chart-box .chart { width: min(100cqw, 100cqh * var(--ar)); }
   .info { max-height: none; min-height: 0; }
-  .tarot-stage { min-height: 0; height: 100%; overflow-y: auto; }
+  .tarot-stage { min-height: 0; height: 100%; overflow-y: auto; padding: 20px 16px; gap: 10px; }
+  /* 探索页翻出的牌：牌面在左、解读在右，整张签纸放得进一屏 */
+  .tarot-result { width: min(880px, 100%); }
+  .tarot-result .slip { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 36px; align-items: start; }
+  .tarot-result .slip-head { grid-column: 1 / -1; }
+  .tarot-result .slip-main { grid-column: 1; grid-row: 2 / -1; padding-bottom: 0; }
+  .tarot-result .sec { grid-column: 2; }
+  .tarot-result .slip-main > .tarot-fig { flex-direction: column; gap: 12px; }
+  .tarot-result .tarot-fig img { width: clamp(120px, 26svh, 180px); }
   body[data-view="variants"] main { display: flex; flex-direction: column; }
   .variants { padding-bottom: clamp(16px, 3vh, 32px); }
   .var-head { margin-bottom: clamp(14px, 2.4vh, 26px); }
