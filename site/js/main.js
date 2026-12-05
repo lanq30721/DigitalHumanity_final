@@ -134,7 +134,27 @@ function gildCranes() {
   }).catch(show);
 }
 
+// 背景里会闪的星：几十个十字星芒，多放在页面两侧；只动 opacity 和 transform，开销很小
+function sprinkleStars() {
+  const box = document.createElement('div');
+  box.className = 'stars';
+  box.setAttribute('aria-hidden', 'true');
+  let x = 20261205;
+  const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 64; i++) {
+    const s = document.createElement('i');
+    const side = rnd();
+    const left = side < .38 ? rnd() * 20 : side < .76 ? 80 + rnd() * 20 : 20 + rnd() * 60;
+    const size = 8 + rnd() ** 2 * 26;
+    s.style.cssText = `left:${left.toFixed(2)}%;top:${(rnd() * 100).toFixed(2)}%;--s:${size.toFixed(1)}px;--d:${(2.2 + rnd() * 4.2).toFixed(2)}s;--t:${(-rnd() * 7).toFixed(2)}s;--o:${(side >= .76 ? .5 : .65 + rnd() * .35).toFixed(2)}`;
+    if (rnd() < .35) s.className = 'gold';
+    box.append(s);
+  }
+  document.body.prepend(box);
+}
+
 async function boot() {
+  sprinkleStars();
   $('#f-date').value = S.date;
   gildCranes();
   bindAsk();
