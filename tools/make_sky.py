@@ -35,7 +35,7 @@ def rings(cx, cy, r0, r1, step, gold=.55, blue=.35):
         is_gold = R.random() < .45
         col = "#b8934a" if is_gold else "#3d6aa3"
         op = (gold if is_gold else blue) * R.uniform(.45, 1)
-        sw = R.choice([.5, .6, .8, 1.1]) if is_gold else R.choice([.4, .5, .6])
+        sw = R.choice([.3, .4, .5, .65]) if is_gold else R.choice([.25, .32, .4])
         dash = ""
         if R.random() < .45:
             c = 2 * math.pi * r
@@ -51,8 +51,15 @@ parts += rings(260, 760, 20, 330, 9, gold=.5)
 parts += rings(820, 560, 14, 150, 8, gold=.45, blue=.25)
 parts += rings(1480, 760, 18, 210, 10)
 # 一道大弧，像星图的黄道
-parts.append('<path d="M-80 640 Q 760 180 1700 420" stroke="#b8934a" stroke-width="1" opacity=".45"/>')
-parts.append('<path d="M-80 660 Q 760 205 1700 440" stroke="#b8934a" stroke-width=".5" opacity=".35" stroke-dasharray="2 7"/>')
+parts.append('<path d="M-80 640 Q 760 180 1700 420" stroke="#b8934a" stroke-width=".55" opacity=".45"/>')
+parts.append('<path d="M-80 660 Q 760 205 1700 440" stroke="#b8934a" stroke-width=".35" opacity=".35" stroke-dasharray="2 7"/>')
+# 交叉的细椭圆轨道，疏密不一，像夜空里的星轨（与站标同一母题）
+for cx, cy, rx, ry, n, op in [(1210, 250, 300, 80, 7, .42), (260, 760, 190, 56, 6, .34)]:
+    for k in range(n):
+        a = 180 * k / n + R.uniform(-12, 12)
+        ox, oy = R.uniform(-10, 10), R.uniform(-8, 8)
+        parts.append(f'<ellipse cx="{cx + ox:.0f}" cy="{cy + oy:.0f}" rx="{rx * R.uniform(.6, 1.15):.0f}" ry="{ry * R.uniform(.45, 1.4):.0f}" '
+                     f'transform="rotate({a:.0f} {cx} {cy})" stroke="#1f4b8c" stroke-width=".35" opacity="{op * R.uniform(.6, 1.1):.2f}"/>')
 parts.append('</g>')
 
 # 3) 光芒：围绕两颗金箔圆
@@ -62,7 +69,7 @@ def burst(cx, cy, r0, r1, n, op):
         a = 2 * math.pi * i / n + R.uniform(-.02, .02)
         ra = r1 * R.uniform(.7, 1)
         out.append(f'M{f(cx + r0 * math.cos(a))} {f(cy + r0 * math.sin(a))}L{f(cx + ra * math.cos(a))} {f(cy + ra * math.sin(a))}')
-    return f'<path d="{"".join(out)}" stroke="#c39b4f" stroke-width=".7" opacity="{op}" fill="none"/>'
+    return f'<path d="{"".join(out)}" stroke="#c39b4f" stroke-width=".4" opacity="{op}" fill="none"/>'
 
 parts.append(burst(1210, 250, 34, 120, 90, .55))
 parts.append(burst(260, 760, 22, 70, 60, .45))
