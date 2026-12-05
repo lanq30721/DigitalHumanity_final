@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成全站底图 site/css/sky.svg：淡蓝水彩晕染 + 金箔圆点 + 细线同心轨道。
+"""生成全站底图 site/css/sky.svg：淡蓝水彩晕染 + 金色柔光星体 + 细线同心轨道。
 
 原创矢量图（固定随机种子，可复现），风格参考团队收集的蓝金星图类插画，但不使用任何参考图像素。
     python3 tools/make_sky.py
@@ -74,11 +74,13 @@ def burst(cx, cy, r0, r1, n, op):
 parts.append(burst(1210, 250, 34, 120, 90, .55))
 parts.append(burst(260, 760, 22, 70, 60, .45))
 
-# 4) 金箔圆与蓝色小行星
+# 4) 星体：只用柔光加一圈细线，不画实心圆球——实心金球和蓝点会被当成地图上的可点标记
 for cx, cy, r in [(1210, 250, 30), (260, 760, 19), (820, 560, 11), (1480, 760, 15), (560, 210, 8), (1020, 860, 9), (90, 420, 6)]:
-    parts.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#leaf)"/>')
+    parts.append(f'<circle cx="{cx}" cy="{cy}" r="{f(r * 2.6)}" fill="url(#halo)"/>')
+    parts.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="#b8934a" stroke-width=".6" opacity=".7"/>')
+    parts.append(f'<circle cx="{cx}" cy="{cy}" r="{f(r * .62)}" fill="none" stroke="#b8934a" stroke-width=".35" opacity=".45" stroke-dasharray="1.5 3"/>')
 for cx, cy, r in [(1390, 470, 9), (420, 520, 7), (700, 90, 5), (1560, 300, 6)]:
-    parts.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="#1f4b8c" opacity=".85"/>')
+    parts.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="#1f4b8c" stroke-width=".5" opacity=".45"/>')
 
 # 5) 星点
 dots = []
@@ -93,7 +95,7 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserve
 <defs>
 <linearGradient id="g0" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#f7f9fc"/><stop offset=".55" stop-color="#eaf1f8"/><stop offset="1" stop-color="#dce7f3"/></linearGradient>
 <filter id="wc" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".009" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="110"/><feGaussianBlur stdDeviation="14"/></filter>
-<radialGradient id="leaf" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f0dca6"/><stop offset=".55" stop-color="#c9a257"/><stop offset="1" stop-color="#9e7733"/></radialGradient>
+<radialGradient id="halo"><stop offset="0" stop-color="#f3e3b8" stop-opacity=".55"/><stop offset=".4" stop-color="#f3e3b8" stop-opacity=".22"/><stop offset="1" stop-color="#f3e3b8" stop-opacity="0"/></radialGradient>
 </defs>
 <rect width="{W}" height="{H}" fill="url(#g0)"/>
 {chr(10).join(parts)}
