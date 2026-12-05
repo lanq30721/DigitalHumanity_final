@@ -29,7 +29,7 @@ const SYS = {
 const CATS = ['学业', '求职', '人际', '感情', '其他'];
 const catLabel = c => (c === '其他' ? '通用' : c);
 const KIND = { draw: '可抽签', reading: '可查签', demo: '特色签' };
-const VIEWS = ['ask', 'draw', 'result', 'explore', 'variants', 'sources'];
+const VIEWS = ['ask', 'draw', 'result', 'history', 'rack', 'explore', 'variants', 'sources'];
 const PANELS = { explore: 0, 'explore-jp': 1, 'explore-ball': 2 };
 
 function todayStr() {
@@ -52,14 +52,14 @@ function roman(n) {
 }
 
 // ---------------------------------------------------------------------------
-// 状态（只在内存里）
+// 状态。输入只在内存里；占卜记录和签架另存在这台设备的浏览器里（见「记录与签架」），昵称和生辰不存
 // ---------------------------------------------------------------------------
 const S = {
   data: null, intent: null, ranker: null, sites: null,
   map: null, kiyo: null, variants: null, corpora: null,
   date: todayStr(), name: '', birth: '', hour: '', seed: true,
   question: '', pred: null, category: '其他', catAuto: true,
-  pending: [], drawn: null, results: {}, round: 0, demo: false, rack: [],
+  pending: [], drawn: null, results: {}, round: 0, demo: false, rack: [], history: [], histId: null, rackSel: null, rackFresh: null,
   varSel: 1, place: 'tokyo', region: 'tainan', panel: 0, tarotStage: 'idle', tarotDraw: null,
 };
 
@@ -141,19 +141,22 @@ async function boot() {
   bindDraw();
   bindResult();
   bindExplore();
+  bindHistory();
+  bindRack();
   window.addEventListener('hashchange', route);
   try {
     const [pools, , intent, ranker, sites] = await Promise.all([
       getJSON('data/draw-pools.json'), loadNormMap(), IntentModel.load(), Ranker.load(), getJSON('data/sites.json'),
     ]);
     S.data = pools; S.intent = intent; S.ranker = ranker; S.sites = sites;
+    loadSaved();
   } catch (e) {
     const f = $('#fatal');
     f.hidden = false;
     f.textContent = `缺少数据文件 ${e.message}。请在仓库根目录运行 python3 tools/build_site.py --src <赛博占卜目录>，再用 python3 -m http.server 打开 site/。`;
     return;
   }
-  loadLunar().then(() => { updateLunar(); if (document.body.dataset.view === 'result') renderResult(); });
+  loadLunar().then(() => { updateLunar(); const v = document.body.dataset.view; if (v === 'result') renderResult(); if (v === 'history') renderHistory(); });
   classify();
   route();
 }
@@ -172,7 +175,7 @@ function route() {
   });
   window.scrollTo(0, 0);
   if (!S.data) return;
-  ({ draw: renderDraw, result: renderResult, explore: renderExplore, variants: renderVariants, sources: renderSources })[v]?.();
+  ({ draw: renderDraw, result: renderResult, history: renderHistory, rack: renderRackView, explore: renderExplore, variants: renderVariants, sources: renderSources })[v]?.();
 }
 
 // ---------------------------------------------------------------------------
@@ -303,6 +306,7 @@ function bindDraw() {
   });
   $('#b-open').addEventListener('click', () => {
     S.results = S.drawn;
+    addHistory(S.results);
     location.hash = '#result';
   });
 }
@@ -318,7 +322,7 @@ function showDemo() {
     jp: { sys: 'jp', rec: P.jp.records.find(r => r.number === 1), orient: null, code: 'DEMO01' },
     tarot: { sys: 'tarot', rec: P.tarot.records.find(r => r.number === 1), orient: 'up', code: 'DEMO-I' },
   };
-  S.demo = true;
+  S.demo = true; S.histId = null;
   location.hash = '#result';
 }
 
@@ -330,6 +334,8 @@ function bindResult() {
     const c = e.target.closest('[data-cat]');
     if (!c) return;
     S.category = c.dataset.cat; S.catAuto = false;
+    const h = S.history.find(x => x.id === S.histId);
+    if (h) { h.cat = S.category; saveHistory(); }
     renderResult();
   });
   $('#b-again').addEventListener('click', () => {
@@ -342,9 +348,9 @@ function bindResult() {
     if (!t) return;
     const r = S.results[t.dataset.sys];
     if (t.dataset.act === 'tie' && r) {
-      if (!S.rack.some(x => x.id === r.rec.id)) S.rack.push({ id: r.rec.id, n: r.rec.number, rank: r.rec.rank });
+      tie(r.rec);
       t.disabled = true; t.textContent = '已系上签架';
-      renderRack();
+      renderRackLine();
     }
     if (t.dataset.act === 'variant') { S.varSel = Number(t.dataset.n); location.hash = '#variants'; }
   });
@@ -438,13 +444,13 @@ function renderResult() {
     $('#slips').className = 'slips';
     $('#slips').innerHTML = '<p class="empty">还没有抽签。<a href="#ask">去问一个问题</a>，或回首页看一组示范。</p>';
     $('#compare').innerHTML = '';
-    renderRack();
+    renderRackLine();
     return;
   }
   $('#slips').className = `slips${list.length === 1 ? ' one' : ''}`;
   $('#slips').innerHTML = list.map(slipHTML).join('');
   $('#compare').innerHTML = list.length > 1 ? compareHTML(list) : '';
-  renderRack();
+  renderRackLine();
 }
 
 function compareHTML(list) {
@@ -458,9 +464,220 @@ function compareHTML(list) {
     <tbody>${rows.map(([h, f]) => `<tr><th>${h}</th>${list.map(r => `<td data-l="${SYS[r.sys].trad}">${f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
-function renderRack() {
-  if (!S.rack.length) { $('#rack').innerHTML = ''; return; }
-  $('#rack').innerHTML = `<h3>签架</h3><div class="rope">${S.rack.map((k, i) => `<span class="knot" style="--r:${(i % 2 ? 3 : -3)}deg">第${cnNum(k.n)}番 ${esc(k.rank)}</span>`).join('')}</div>`;
+function renderRackLine() {
+  const n = S.rack.length;
+  $('#r-rack').innerHTML = n ? `<a href="#rack">签架上已有 ${n} 支签，去看看 →</a>` : '';
+}
+
+// ---------------------------------------------------------------------------
+// 记录与签架：存在这台设备的浏览器里（localStorage），不上传；昵称和生辰不存
+// ---------------------------------------------------------------------------
+const STORE = { hist: 'cyberdiv.history.v1', rack: 'cyberdiv.rack.v1' };
+const HIST_MAX = 300;
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 浏览器禁用存储时，只在本次打开期间有效 */ } },
+};
+const saveHistory = () => store.set(STORE.hist, S.history);
+const saveRack = () => store.set(STORE.rack, S.rack);
+const recById = (sys, id) => S.data.pools[sys]?.records.find(r => r.id === id);
+
+function loadSaved() {
+  const h = store.get(STORE.hist, []);
+  S.history = Array.isArray(h) ? h.filter(x => x && x.id && x.res) : [];
+  const r = store.get(STORE.rack, []);
+  S.rack = Array.isArray(r) ? r.filter(x => x && recById('jp', x.id)) : [];
+}
+
+function addHistory(results) {
+  const res = {};
+  for (const [k, r] of Object.entries(results)) res[k] = r.orient ? { id: r.rec.id, o: r.orient } : { id: r.rec.id };
+  const h = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), date: S.date, q: S.question.trim(), cat: S.category, res };
+  S.history.unshift(h);
+  if (S.history.length > HIST_MAX) S.history.length = HIST_MAX;
+  S.histId = h.id;
+  saveHistory();
+}
+
+function resultsOf(h) {
+  const out = {};
+  for (const [k, v] of Object.entries(h.res)) {
+    const rec = recById(k, v.id);
+    if (rec) out[k] = { sys: k, rec, orient: v.o || null };
+  }
+  return out;
+}
+
+function tie(rec) {
+  if (S.rack.some(x => x.id === rec.id)) return;
+  S.rack.push({ id: rec.id, at: new Date().toISOString() });
+  if (S.rack.length > RACK.slots) S.rack.shift(); // 挂满了，最早的一支取下
+  S.rackFresh = rec.id;
+  saveRack();
+}
+
+const WEEK = '日一二三四五六';
+const dayKey = iso => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const hhmm = iso => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function dayLabel(key) {
+  const { y, m, d } = ymd(key);
+  const now = new Date(), wd = WEEK[new Date(y, m - 1, d).getDay()];
+  const lunar = window.Solar ? window.Solar.fromYmd(y, m, d).getLunar() : null;
+  return `${y === now.getFullYear() ? '' : `${y}年`}${m}月${d}日 周${wd}${lunar ? `<small>农历${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}</small>` : ''}`;
+}
+const kyoCls = rank => (rank === '凶' ? ' kyo' : '');
+
+// ---------------------------------------------------------------------------
+// 占卜记录
+// ---------------------------------------------------------------------------
+function histItem(h) {
+  const R = resultsOf(h);
+  const tile = k => {
+    const r = R[k];
+    if (!r) return '';
+    if (k === 'cn') return `<div class="hr"><b>中国灵签</b><span>第${cnNum(r.rec.number)}签</span><small lang="zh-Hant">${esc(r.rec.stem)} · ${esc(r.rec.title)}</small></div>`;
+    if (k === 'jp') return `<div class="hr"><b>日本御神签</b><span>第${cnNum(r.rec.number)}番 <em class="rank${kyoCls(r.rec.rank)}" lang="ja">${esc(r.rec.rank)}</em></span><small lang="ja">${esc(r.rec.lines[0])}……</small></div>`;
+    return `<div class="hr hr-tarot"><img src="${esc(r.rec.image)}" alt="" class="${r.orient === 'rev' ? 'rev' : ''}" width="36" height="60" loading="lazy"><div><b>塔罗</b><span>${esc(r.rec.name_zh)} · ${r.orient === 'rev' ? '逆位' : '正位'}</span><small>${esc(r.rec.name_en)}</small></div></div>`;
+  };
+  const asked = h.date && h.date !== dayKey(h.at) ? `<span class="hi-for">问的是 ${Number(h.date.slice(5, 7))}月${Number(h.date.slice(8))}日</span>` : '';
+  const jp = R.jp && !S.rack.some(x => x.id === R.jp.rec.id);
+  return `<article class="hist-item" data-id="${esc(h.id)}">
+    <div class="hi-top"><time datetime="${esc(h.at)}">${hhmm(h.at)}</time><span class="chip-s">${esc(catLabel(h.cat))}</span>${asked}</div>
+    <p class="hi-q">${h.q ? esc(h.q) : '<span class="muted">（没有写问题）</span>'}</p>
+    <div class="hi-res">${ORDER.map(tile).join('')}</div>
+    <div class="hi-act"><button type="button" class="btn sm-text primary" data-act="open">查看</button>${jp ? '<button type="button" class="btn sm-text" data-act="tie">系到签架</button>' : ''}<button type="button" class="link muted" data-act="del">删除</button></div>
+  </article>`;
+}
+
+function renderHistory() {
+  const H = S.history;
+  $('#hist-clear').hidden = !H.length;
+  if (!H.length) {
+    $('#hist-sub').textContent = '';
+    $('#hist-list').innerHTML = '<div class="hist-empty"><p>还没有记录。抽过的签会按时间留在这里。</p><a class="btn primary" href="#ask">去抽一支签</a></div>';
+    return;
+  }
+  const ranks = {};
+  for (const h of H) { const r = h.res.jp && recById('jp', h.res.jp.id); if (r) ranks[r.rank] = (ranks[r.rank] || 0) + 1; }
+  const order = ['大吉', '吉', '半吉', '小吉', '末吉', '末小吉', '凶'];
+  const rankLine = order.filter(k => ranks[k]).map(k => `<span class="rk-chip${kyoCls(k)}" lang="ja">${k} ${ranks[k]}</span>`).join('');
+  $('#hist-sub').innerHTML = `共 ${H.length} 次${rankLine ? `<span class="hist-ranks">御神签 ${rankLine}</span>` : ''}<span class="hist-note">只保存在这台设备的浏览器里</span>`;
+  const days = [];
+  for (const h of H) { const k = dayKey(h.at); if (!days.length || days[days.length - 1].k !== k) days.push({ k, items: [] }); days[days.length - 1].items.push(h); }
+  $('#hist-list').innerHTML = days.map(d => `<section class="hist-day"><h3>${dayLabel(d.k)}</h3>${d.items.map(histItem).join('')}</section>`).join('');
+}
+
+function bindHistory() {
+  $('#hist-list').addEventListener('click', e => {
+    const t = e.target.closest('[data-act]');
+    const item = e.target.closest('.hist-item');
+    if (!t || !item) return;
+    const h = S.history.find(x => x.id === item.dataset.id);
+    if (!h) return;
+    if (t.dataset.act === 'open') {
+      S.results = resultsOf(h); S.demo = false; S.histId = h.id;
+      S.question = h.q; $('#f-q').value = h.q;
+      S.category = h.cat; S.catAuto = false;
+      if (h.date) { S.date = h.date; $('#f-date').value = h.date; updateLunar(); }
+      location.hash = '#result';
+    }
+    if (t.dataset.act === 'tie') { const r = resultsOf(h).jp; if (r) { tie(r.rec); renderHistory(); } }
+    if (t.dataset.act === 'del') { S.history = S.history.filter(x => x !== h); saveHistory(); renderHistory(); }
+  });
+  $('#hist-clear').addEventListener('click', () => {
+    if (!confirm('清空全部占卜记录？清空后无法恢复。')) return;
+    S.history = []; saveHistory(); renderHistory();
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 签架：四道绳，每道十六个位置；新系上的签按固定的乱序落位，看起来像真的签架
+// ---------------------------------------------------------------------------
+const RACK = { w: 1000, h: 640, ropes: [190, 300, 410, 520], x0: 78, x1: 922, sag: 18, per: 16 };
+RACK.slots = RACK.ropes.length * RACK.per;
+const SLOT_ORDER = (() => {
+  const a = Array.from({ length: RACK.slots }, (_, i) => i);
+  let x = 20261205;
+  for (let i = a.length - 1; i > 0; i--) { x = (x * 1103515245 + 12345) % 2147483648; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+})();
+const hashOf = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
+function slotXY(slot, id) {
+  const rope = Math.floor(slot / RACK.per), j = slot % RACK.per, u = hashOf(id);
+  const x = RACK.x0 + 26 + (RACK.x1 - RACK.x0 - 52) * (j + .5) / RACK.per + (u - .5) * 14;
+  const t = (x - RACK.x0) / (RACK.x1 - RACK.x0);
+  return { x, y: RACK.ropes[rope] + 4 * t * (1 - t) * RACK.sag, r: (u - .5) * 22 };
+}
+
+function rackFrameSVG() {
+  const { w, h, x0, x1, sag } = RACK;
+  const ropes = RACK.ropes.map(y => `<path d="M${x0} ${y} Q${w / 2} ${y + 2 * sag} ${x1} ${y}"/>`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">
+    <defs><linearGradient id="rk-wood" x1="0" x2="1"><stop offset="0" stop-color="#8d6a48"/><stop offset=".45" stop-color="#a98460"/><stop offset="1" stop-color="#6f5137"/></linearGradient>
+    <linearGradient id="rk-beam" x2="0" y2="1"><stop offset="0" stop-color="#a98460"/><stop offset="1" stop-color="#7b5a3d"/></linearGradient>
+    <linearGradient id="rk-roof" x2="0" y2="1"><stop offset="0" stop-color="#9cc0b2"/><stop offset="1" stop-color="#6f978a"/></linearGradient></defs>
+    <path d="M4 112 Q500 60 996 112 L996 128 Q500 80 4 128 Z" fill="url(#rk-roof)"/><path d="M4 126 Q500 78 996 126 L996 132 Q500 86 4 132 Z" fill="#e9e3d2"/>
+    <rect x="34" y="122" width="44" height="${h - 122}" fill="url(#rk-wood)"/><rect x="${w - 78}" y="122" width="44" height="${h - 122}" fill="url(#rk-wood)"/>
+    <rect x="22" y="128" width="${w - 44}" height="26" rx="3" fill="url(#rk-beam)"/>
+    <rect x="22" y="${h - 46}" width="${w - 44}" height="18" rx="3" fill="url(#rk-beam)" opacity=".9"/>
+    <g fill="none" stroke-linecap="round"><g stroke="#cdb57a" stroke-width="7">${ropes}</g><g stroke="#9d8150" stroke-width="7" stroke-dasharray="3 7" opacity=".55">${ropes}</g></g>
+  </svg>`;
+}
+
+function renderRackView() {
+  const n = S.rack.length;
+  $('#rk-sub').textContent = n ? `已系上 ${n} 支` : '抽到的御神签可以系在这里';
+  $('#rk-clear').hidden = !n;
+  const knots = S.rack.map((k, i) => {
+    const rec = recById('jp', k.id);
+    const { x, y, r } = slotXY(SLOT_ORDER[i], k.id);
+    const label = `第${cnNum(rec.number)}番 ${rec.rank}`;
+    return `<button type="button" class="knot${k.id === S.rackSel ? ' sel' : ''}${k.id === S.rackFresh ? ' fresh' : ''}" data-id="${esc(k.id)}"
+      style="left:${pct(x, RACK.w)};top:${pct(y, RACK.h)};--r:${r.toFixed(1)}deg" aria-pressed="${k.id === S.rackSel}" aria-label="${esc(label)}">
+      <i class="k-up"></i><i class="k-band"></i><span class="k-tail${kyoCls(rec.rank)}" lang="ja">${esc(rec.rank)}</span></button>`;
+  }).join('');
+  $('#rk-frame').style.setProperty('--ar', RACK.w / RACK.h);
+  $('#rk-frame').innerHTML = rackFrameSVG() + knots;
+  S.rackFresh = null;
+  renderRackDetail();
+}
+
+function renderRackDetail() {
+  const el = $('#rk-detail');
+  const k = S.rack.find(x => x.id === S.rackSel);
+  if (!k) {
+    el.innerHTML = S.rack.length
+      ? `<h3>点一支签看看</h3><p class="muted">签架上的签会一直留着，挂满 ${RACK.slots} 支后，最早的一支会被取下。</p>`
+      : '<h3>签架还空着</h3><p class="muted">在日本御神签的签纸下面点「系到签架」，签就会挂到这里。抽到凶签，按习俗把它系上，把坏运气留在寺里。</p>';
+    return;
+  }
+  const rec = recById('jp', k.id);
+  const d = new Date(k.at);
+  el.innerHTML = `<div class="rkd-head"><span class="seal">第${cnNum(rec.number)}番</span><span class="rkd-rank${kyoCls(rec.rank)}" lang="ja">${esc(rec.rank)}</span></div>
+    <p class="poem" lang="ja">${rec.lines.map(l => `<span>${esc(l)}</span>`).join('')}</p>
+    <p class="muted">${d.getMonth() + 1}月${d.getDate()}日 ${hhmm(k.at)} 系上</p>
+    <div class="actions"><button type="button" class="btn sm-text" data-act="variant" data-n="${rec.number}">看两寺异文</button><button type="button" class="link muted" data-act="untie">解下</button></div>`;
+}
+
+function bindRack() {
+  $('#rk-frame').addEventListener('click', e => {
+    const k = e.target.closest('.knot');
+    if (!k) return;
+    S.rackSel = S.rackSel === k.dataset.id ? null : k.dataset.id;
+    $$('#rk-frame .knot').forEach(b => { const on = b.dataset.id === S.rackSel; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', String(on)); });
+    renderRackDetail();
+  });
+  $('#rk-detail').addEventListener('click', e => {
+    const t = e.target.closest('[data-act]');
+    if (!t) return;
+    if (t.dataset.act === 'variant') { S.varSel = Number(t.dataset.n); location.hash = '#variants'; }
+    if (t.dataset.act === 'untie') { S.rack = S.rack.filter(x => x.id !== S.rackSel); S.rackSel = null; saveRack(); renderRackView(); }
+  });
+  $('#rk-draw').addEventListener('click', () => { S.round += 1; startDraw(['jp']); });
+  $('#rk-clear').addEventListener('click', () => {
+    if (!confirm('把签架上的签全部取下？')) return;
+    S.rack = []; S.rackSel = null; saveRack(); renderRackView();
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -504,7 +721,7 @@ function bindExplore() {
       renderTarotPanel();
     }
     if (a === 'tarot-reset') { S.tarotStage = 'idle'; renderTarotPanel(); }
-    if (a === 'tarot-keep') { S.results = { tarot: S.tarotDraw }; S.demo = false; location.hash = '#result'; }
+    if (a === 'tarot-keep') { S.results = { tarot: S.tarotDraw }; S.demo = false; addHistory(S.results); location.hash = '#result'; }
   });
   ex.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.id === 'kiyo-n') { e.preventDefault(); lookupKiyo(); }
@@ -678,7 +895,6 @@ async function renderVariants() {
   const n = S.varSel, r = byN[n], k = S.kiyo.records.find(x => x.number === n);
   const mark = (lines, diffs) => lines.map((l, i) => `<span>${Array.from(l).map((ch, j) => diffs.some(d => d[0] === i && d[1] === j) ? `<mark>${esc(ch)}</mark>` : esc(ch)).join('')}</span>`).join('');
   const sensoRec = S.data.pools.jp.records.find(x => x.number === n);
-  const kyoCls = t => (t === '凶' ? ' kyo' : '');
   let verdict;
   if (!r) verdict = '清水寺缺这一番的签诗。';
   else if (r.glyph_only) verdict = '文字相同，只有新旧字形之别。';
