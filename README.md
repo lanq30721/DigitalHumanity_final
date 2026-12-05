@@ -41,4 +41,4 @@ python3 training/train_ranker.py
 
 ## 来源
 
-台南市民政局签诗解析（开放资料）、浅草寺观音百签（ludobench 校合本，公有领域）、清水寺签文（nagomeru 转录）、RWS 1909 牌图（公版）与牌义（tarot-rws-dataset，CC BY 4.0）、Natural Earth 底图（公有领域）、lunar-javascript（MIT）。详见网站「来源」页。
+台南市民政局签诗解析（开放资料）、浅草寺观音百签（ludobench 校合本，公有领域）、清水寺签文（nagomeru 转录）、RWS 1909 牌图（公版）与牌义（tarot-rws-dataset，CC BY 4.0）、Natural Earth 底图（公有领域）、自然资源部标准地图（审图号 GS(2016)2923号）、lunar-javascript（MIT）。详见网站「来源」页。
