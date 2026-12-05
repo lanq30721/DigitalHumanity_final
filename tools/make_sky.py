@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成全站底图 site/css/sky.svg：淡蓝水彩晕染 + 金属质感的金色星体 + 细线同心轨道。
+"""生成全站底图 site/css/sky.svg：淡蓝水彩晕染 + 哑光旧金星体 + 细线同心轨道。
 
 原创矢量图（固定随机种子，可复现），风格参考团队收集的蓝金星图类插画，但不使用任何参考图像素。
     python3 tools/make_sky.py
@@ -74,15 +74,15 @@ def burst(cx, cy, r0, r1, n, op):
 parts.append(burst(1525, 400, 34, 120, 90, .55))
 parts.append(burst(150, 770, 22, 70, 60, .45))
 
-# 4) 星体：金属质感的实心球（亮面高光、暗部、底部反光和投影），外面一圈柔光。
-#    最小半径 11，比地图上的点位标记大，也带着轨道，不会被当成可点的标记
+# 4) 星体：哑光的旧金珠子——低饱和的铜金色，表面带细颗粒，边缘暗下去、柔柔地融进底色，
+#    只留一点含蓄的高光。最小半径 11，比地图上的点位标记大，也带着轨道，不会被当成可点的标记
 def orb(cx, cy, r):
-    return (f'<ellipse cx="{f(cx + r * .28)}" cy="{f(cy + r * .62)}" rx="{f(r * .95)}" ry="{f(r * .42)}" fill="#2a3f63" opacity=".16" filter="url(#soft)"/>'
-            f'<circle cx="{cx}" cy="{cy}" r="{f(r * 2.4)}" fill="url(#halo)"/>'
-            f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#metal)"/>'
+    return (f'<circle cx="{cx}" cy="{cy}" r="{f(r * 2.2)}" fill="url(#halo)"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="{f(r * 1.05)}" fill="none" stroke="#3d4b63" stroke-width="{f(r * .16)}" opacity=".2" filter="url(#soft)"/>'
+            f'<g filter="url(#bead)"><circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#metal)"/>'
             f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#rim)"/>'
-            f'<ellipse cx="{f(cx - r * .36)}" cy="{f(cy - r * .4)}" rx="{f(r * .3)}" ry="{f(r * .19)}" transform="rotate(-32 {f(cx - r * .36)} {f(cy - r * .4)})" fill="#fffdf4" opacity=".9" filter="url(#soft)"/>'
-            f'<circle cx="{cx}" cy="{cy}" r="{f(r - .3)}" fill="none" stroke="#6b4c1c" stroke-width=".5" opacity=".45"/>')
+            f'<circle cx="{cx}" cy="{cy}" r="{f(r * .9)}" fill="none" stroke="#5f4d33" stroke-width="{f(r * .2)}" opacity=".22"/></g>'
+            f'<ellipse cx="{f(cx - r * .34)}" cy="{f(cy - r * .38)}" rx="{f(r * .24)}" ry="{f(r * .15)}" transform="rotate(-32 {f(cx - r * .34)} {f(cy - r * .38)})" fill="#f8f1e0" opacity=".5" filter="url(#soft)"/>')
 
 
 # 页面中间放标题、表单、签纸和表格，球都靠近左右两边，尽量不压到文字
@@ -106,10 +106,11 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserve
 <defs>
 <linearGradient id="g0" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#f7f9fc"/><stop offset=".55" stop-color="#eaf1f8"/><stop offset="1" stop-color="#dce7f3"/></linearGradient>
 <filter id="wc" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".009" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="110"/><feGaussianBlur stdDeviation="14"/></filter>
-<radialGradient id="metal" cx=".36" cy=".32" r=".78"><stop offset="0" stop-color="#fff6d6"/><stop offset=".16" stop-color="#f2d995"/><stop offset=".46" stop-color="#c9a257"/><stop offset=".78" stop-color="#8b6526"/><stop offset="1" stop-color="#5a3f14"/></radialGradient>
-<radialGradient id="rim" cx=".62" cy=".9" r=".55"><stop offset="0" stop-color="#f4dfa3" stop-opacity=".75"/><stop offset=".55" stop-color="#e2c27a" stop-opacity=".25"/><stop offset="1" stop-color="#e2c27a" stop-opacity="0"/></radialGradient>
+<radialGradient id="metal" cx=".38" cy=".34" r=".72"><stop offset="0" stop-color="#e8dcc0"/><stop offset=".28" stop-color="#cbb487"/><stop offset=".6" stop-color="#a68d61"/><stop offset=".86" stop-color="#7f6c4d" stop-opacity=".92"/><stop offset="1" stop-color="#6f604a" stop-opacity=".55"/></radialGradient>
+<radialGradient id="rim" cx=".62" cy=".92" r=".5"><stop offset="0" stop-color="#e6d6b0" stop-opacity=".4"/><stop offset="1" stop-color="#e6d6b0" stop-opacity="0"/></radialGradient>
+<filter id="bead" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="8" result="n"/><feColorMatrix in="n" values="0 0 0 0 .33  0 0 0 0 .27  0 0 0 0 .18  0 0 0 1.6 -.75" result="sp"/><feComposite in="sp" in2="SourceAlpha" operator="in" result="spin"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="spin"/></feMerge><feGaussianBlur stdDeviation=".45"/></filter>
 <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
-<radialGradient id="halo"><stop offset="0" stop-color="#f3e3b8" stop-opacity=".55"/><stop offset=".4" stop-color="#f3e3b8" stop-opacity=".22"/><stop offset="1" stop-color="#f3e3b8" stop-opacity="0"/></radialGradient>
+<radialGradient id="halo"><stop offset="0" stop-color="#ece3cc" stop-opacity=".2"/><stop offset=".45" stop-color="#ece3cc" stop-opacity=".05"/><stop offset="1" stop-color="#ece3cc" stop-opacity="0"/></radialGradient>
 </defs>
 <rect width="{W}" height="{H}" fill="url(#g0)"/>
 {chr(10).join(parts)}
