@@ -27,52 +27,62 @@ washes = [
 for cx, cy, rx, ry, col, op in washes:
     parts.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{col}" opacity="{op}" filter="url(#wc)"/>')
 
-# 2) 同心轨道：金线与蓝线交替，部分断开
-def rings(cx, cy, r0, r1, step, gold=.55, blue=.35):
-    out = []
+# 2) 同心轨道：金线、白线、蓝线交替，部分断开。金线和白线放在一组里加一层柔光，看起来是亮的
+def rings(cx, cy, r0, r1, step, gold=.85, blue=.42):
+    bright, dim = [], []
     r = r0
     while r < r1:
-        is_gold = R.random() < .45
-        col = "#b8934a" if is_gold else "#3d6aa3"
-        op = (gold if is_gold else blue) * R.uniform(.45, 1)
-        sw = R.choice([.3, .4, .5, .65]) if is_gold else R.choice([.25, .32, .4])
+        u = R.random()
+        kind = "gold" if u < .42 else "white" if u < .74 else "blue"
+        col = {"gold": "#d2ab5c", "white": "#ffffff", "blue": "#3d6aa3"}[kind]
+        op = {"gold": gold, "white": .95, "blue": blue}[kind] * R.uniform(.5, 1)
+        sw = R.choice([.3, .38, .45]) if kind == "blue" else R.choice([.45, .55, .7, .9])
         dash = ""
         if R.random() < .45:
             c = 2 * math.pi * r
             seg = R.uniform(.25, .7) * c
             dash = f' stroke-dasharray="{f(seg)} {f(c - seg)}" stroke-dashoffset="{f(R.uniform(0, c))}"'
-        out.append(f'<circle cx="{cx}" cy="{cy}" r="{f(r)}" stroke="{col}" stroke-width="{sw}" opacity="{f(op)}"{dash}/>')
+        (dim if kind == "blue" else bright).append(f'<circle cx="{cx}" cy="{cy}" r="{f(r)}" stroke="{col}" stroke-width="{sw}" opacity="{f(op)}"{dash}/>')
         r += step * R.uniform(.6, 1.5)
-    return out
+    return bright, dim
 
-parts.append('<g fill="none">')
-parts += rings(1525, 400, 26, 470, 11)
-parts += rings(150, 770, 20, 330, 9, gold=.5)
-parts += rings(820, 560, 14, 150, 8, gold=.45, blue=.25)
-parts += rings(1555, 850, 18, 210, 10)
+
+bright, dim = [], []
+for args, kw in [((1525, 400, 26, 470, 11), {}), ((150, 770, 20, 330, 9), {"gold": .8}),
+                 ((820, 560, 14, 150, 8), {"gold": .7, "blue": .3}), ((1555, 850, 18, 210, 10), {})]:
+    b_, d_ = rings(*args, **kw)
+    bright += b_
+    dim += d_
 # 一道大弧，像星图的黄道
-parts.append('<path d="M-80 640 Q 760 180 1700 420" stroke="#b8934a" stroke-width=".55" opacity=".45"/>')
-parts.append('<path d="M-80 660 Q 760 205 1700 440" stroke="#b8934a" stroke-width=".35" opacity=".35" stroke-dasharray="2 7"/>')
-# 交叉的细椭圆轨道，疏密不一，像夜空里的星轨（与站标同一母题）
-for cx, cy, rx, ry, n, op in [(1525, 400, 300, 80, 7, .42), (150, 770, 190, 56, 6, .34)]:
+bright.append('<path d="M-80 640 Q 760 180 1700 420" stroke="#d2ab5c" stroke-width=".7" opacity=".6"/>')
+bright.append('<path d="M-80 660 Q 760 205 1700 440" stroke="#ffffff" stroke-width=".55" opacity=".7" stroke-dasharray="2 7"/>')
+# 交叉的细椭圆轨道，疏密不一，像夜空里的星轨（与站标同一母题）；一半描白，一半描蓝
+for cx, cy, rx, ry, n, op in [(1525, 400, 300, 80, 7, .5), (150, 770, 190, 56, 6, .42)]:
     for k in range(n):
         a = 180 * k / n + R.uniform(-12, 12)
         ox, oy = R.uniform(-10, 10), R.uniform(-8, 8)
-        parts.append(f'<ellipse cx="{cx + ox:.0f}" cy="{cy + oy:.0f}" rx="{rx * R.uniform(.6, 1.15):.0f}" ry="{ry * R.uniform(.45, 1.4):.0f}" '
-                     f'transform="rotate({a:.0f} {cx} {cy})" stroke="#1f4b8c" stroke-width=".35" opacity="{op * R.uniform(.6, 1.1):.2f}"/>')
-parts.append('</g>')
+        el = (f'<ellipse cx="{cx + ox:.0f}" cy="{cy + oy:.0f}" rx="{rx * R.uniform(.6, 1.15):.0f}" ry="{ry * R.uniform(.45, 1.4):.0f}" '
+              f'transform="rotate({a:.0f} {cx} {cy})"')
+        if k % 2:
+            dim.append(f'{el} stroke="#2c5a98" stroke-width=".42" opacity="{op * R.uniform(.7, 1.15):.2f}"/>')
+        else:
+            bright.append(f'{el} stroke="#ffffff" stroke-width=".6" opacity="{R.uniform(.6, .9):.2f}"/>')
 
-# 3) 光芒：围绕两颗金箔圆
+
+# 3) 光芒：围绕两颗大星体
 def burst(cx, cy, r0, r1, n, op):
     out = []
     for i in range(n):
         a = 2 * math.pi * i / n + R.uniform(-.02, .02)
         ra = r1 * R.uniform(.7, 1)
         out.append(f'M{f(cx + r0 * math.cos(a))} {f(cy + r0 * math.sin(a))}L{f(cx + ra * math.cos(a))} {f(cy + ra * math.sin(a))}')
-    return f'<path d="{"".join(out)}" stroke="#c39b4f" stroke-width=".4" opacity="{op}" fill="none"/>'
+    return f'<path d="{"".join(out)}" stroke="#d6b066" stroke-width=".5" opacity="{op}" fill="none"/>'
 
-parts.append(burst(1525, 400, 34, 120, 90, .55))
-parts.append(burst(150, 770, 22, 70, 60, .45))
+
+bright.append(burst(1525, 400, 34, 120, 90, .75))
+bright.append(burst(150, 770, 22, 70, 60, .62))
+parts.append(f'<g fill="none">{"".join(dim)}</g>')
+parts.append(f'<g fill="none" filter="url(#glow)">{"".join(bright)}</g>')
 
 # 4) 星体：哑光的旧金珠子——低饱和的铜金色，表面带细颗粒，边缘暗下去、柔柔地融进底色，
 #    只留一点含蓄的高光。最小半径 11，比地图上的点位标记大，也带着轨道，不会被当成可点的标记
@@ -109,6 +119,7 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserve
 <radialGradient id="metal" cx=".38" cy=".34" r=".72"><stop offset="0" stop-color="#e8dcc0"/><stop offset=".28" stop-color="#cbb487"/><stop offset=".6" stop-color="#a68d61"/><stop offset=".86" stop-color="#7f6c4d" stop-opacity=".92"/><stop offset="1" stop-color="#6f604a" stop-opacity=".55"/></radialGradient>
 <radialGradient id="rim" cx=".62" cy=".92" r=".5"><stop offset="0" stop-color="#e6d6b0" stop-opacity=".4"/><stop offset="1" stop-color="#e6d6b0" stop-opacity="0"/></radialGradient>
 <filter id="bead" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="8" result="n"/><feColorMatrix in="n" values="0 0 0 0 .33  0 0 0 0 .27  0 0 0 0 .18  0 0 0 1.6 -.75" result="sp"/><feComposite in="sp" in2="SourceAlpha" operator="in" result="spin"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="spin"/></feMerge><feGaussianBlur stdDeviation=".45"/></filter>
+<filter id="glow" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1.3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
 <radialGradient id="halo"><stop offset="0" stop-color="#ece3cc" stop-opacity=".2"/><stop offset=".45" stop-color="#ece3cc" stop-opacity=".05"/><stop offset="1" stop-color="#ece3cc" stop-opacity="0"/></radialGradient>
 </defs>

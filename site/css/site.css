@@ -36,8 +36,16 @@
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; }
 body { margin: 0; background: var(--sky); color: var(--ink); font: 16px/1.7 var(--sans); overflow-x: clip; min-height: 100svh; display: flex; flex-direction: column; position: relative; }
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--sky) url(sky.svg?v=9) center / cover no-repeat; pointer-events: none; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--sky) url(sky.svg?v=10) center / cover no-repeat; pointer-events: none; }
 main { flex: 1; }
+/* 会闪的星：白心十字星芒，金色的一部分；减少动态效果时静止 */
+.stars { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.stars i { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); opacity: var(--o); background: radial-gradient(circle, #fff 0 8%, rgba(255, 255, 255, .55) 16%, rgba(255, 255, 255, 0) 44%); filter: drop-shadow(0 0 2px rgba(120, 150, 200, .55)); animation: twinkle var(--d) ease-in-out var(--t) infinite; }
+.stars i::before, .stars i::after { content: ""; position: absolute; inset: 0; background: radial-gradient(closest-side, #fff, rgba(255, 255, 255, .85) 30%, rgba(255, 255, 255, 0)) center / 100% 12% no-repeat; }
+.stars i::after { transform: rotate(90deg); }
+.stars i.gold { background: radial-gradient(circle, #fffaf0 0 8%, rgba(240, 214, 150, .6) 16%, rgba(240, 214, 150, 0) 44%); filter: drop-shadow(0 0 2px rgba(201, 162, 87, .7)); }
+.stars i.gold::before, .stars i.gold::after { background-image: radial-gradient(closest-side, #fff6dc, rgba(236, 204, 130, .85) 30%, rgba(236, 204, 130, 0)); }
+@keyframes twinkle { 0%, 100% { opacity: calc(var(--o) * .2); transform: scale(.5) rotate(0deg); } 50% { opacity: var(--o); transform: scale(1) rotate(12deg); } }
 img { max-width: 100%; }
 h1, h2, h3, h4 { font-family: var(--song); font-weight: 700; margin: 0; letter-spacing: .02em; }
 [lang="zh-Hant"] { font-family: var(--song-tc); }
