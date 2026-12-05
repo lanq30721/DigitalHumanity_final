@@ -4,7 +4,7 @@
 let MAP = null;
 
 export async function loadNormMap(url = 'data/norm_char_map.json') {
-  if (!MAP) MAP = await (await fetch(url)).json();
+  if (!MAP) MAP = await (await fetch(url, { cache: 'no-cache' })).json();
   return MAP;
 }
 

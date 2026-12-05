@@ -9,7 +9,7 @@ export class IntentModel {
   }
 
   static async load(url = 'models/intent.json') {
-    return new IntentModel(await (await fetch(url)).json());
+    return new IntentModel(await (await fetch(url, { cache: 'no-cache' })).json());
   }
 
   // 返回各类概率（与 classes 同序）；空输入返回 null

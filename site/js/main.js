@@ -9,7 +9,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const getJSON = async (url, tries = 2) => {
   try {
-    const r = await fetch(url);
+    const r = await fetch(url, { cache: 'no-cache' }); // 每次向服务器核对，改了数据马上生效，不会用浏览器里的旧副本
     if (!r.ok) throw new Error(`${url}（${r.status}）`);
     return await r.json();
   } catch (e) {
