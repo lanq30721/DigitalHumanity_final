@@ -98,8 +98,45 @@ function baziLine() {
 // ---------------------------------------------------------------------------
 // 启动
 // ---------------------------------------------------------------------------
+// 首页白鹤：按亮度重新着色——亮处（鹤身）保持白，暗处（羽缘、颈、喙、足）换成由深到浅的金色，丹顶保留
+const GOLD_RAMP = [[0, [118, 86, 34]], [.32, [168, 128, 60]], [.58, [214, 181, 112]], [.76, [240, 226, 192]], [.86, [255, 252, 245]], [1, [255, 255, 255]]];
+function gildCranes() {
+  const flock = $('.flock');
+  const imgs = $$('.flock .bird img');
+  if (!flock || !imgs.length) return;
+  const show = () => flock.classList.add('ready');
+  const src = new Image();
+  src.src = imgs[0].getAttribute('src');
+  src.decode().then(() => {
+    const c = document.createElement('canvas');
+    c.width = src.naturalWidth; c.height = src.naturalHeight;
+    const g = c.getContext('2d');
+    g.drawImage(src, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+    const ramp = L => {
+      for (let i = 1; i < GOLD_RAMP.length; i++) {
+        const [b, cb] = GOLD_RAMP[i];
+        if (L <= b) { const [a, ca] = GOLD_RAMP[i - 1], t = (L - a) / (b - a); return ca.map((v, k) => v + (cb[k] - v) * t); }
+      }
+      return GOLD_RAMP[GOLD_RAMP.length - 1][1];
+    };
+    for (let i = 0; i < p.length; i += 4) {
+      if (!p[i + 3]) continue;
+      const r = p[i], gr = p[i + 1], b = p[i + 2];
+      if (r > gr + 45 && r > b + 45) continue; // 丹顶
+      const [nr, ng, nb] = ramp((0.2126 * r + 0.7152 * gr + 0.0722 * b) / 255);
+      p[i] = nr; p[i + 1] = ng; p[i + 2] = nb;
+    }
+    g.putImageData(d, 0, 0);
+    const url = c.toDataURL('image/png');
+    imgs.forEach(im => { im.src = url; });
+    show();
+  }).catch(show);
+}
+
 async function boot() {
   $('#f-date').value = S.date;
+  gildCranes();
   bindAsk();
   bindDraw();
   bindResult();
