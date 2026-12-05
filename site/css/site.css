@@ -36,7 +36,7 @@
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; }
 body { margin: 0; background: var(--sky); color: var(--ink); font: 16px/1.7 var(--sans); overflow-x: clip; min-height: 100svh; display: flex; flex-direction: column; position: relative; }
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--sky) url(sky.svg?v=10) center / cover no-repeat; pointer-events: none; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--sky) url(sky.svg?v=11) center / cover no-repeat; pointer-events: none; }
 main { flex: 1; }
 /* 会闪的星：白心十字星芒，金色的一部分；减少动态效果时静止 */
 .stars { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
