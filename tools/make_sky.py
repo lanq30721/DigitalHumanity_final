@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成全站底图 site/css/sky.svg：淡蓝水彩晕染 + 金色柔光星体 + 细线同心轨道。
+"""生成全站底图 site/css/sky.svg：淡蓝水彩晕染 + 金属质感的金色星体 + 细线同心轨道。
 
 原创矢量图（固定随机种子，可复现），风格参考团队收集的蓝金星图类插画，但不使用任何参考图像素。
     python3 tools/make_sky.py
@@ -46,15 +46,15 @@ def rings(cx, cy, r0, r1, step, gold=.55, blue=.35):
     return out
 
 parts.append('<g fill="none">')
-parts += rings(1210, 250, 26, 470, 11)
-parts += rings(260, 760, 20, 330, 9, gold=.5)
+parts += rings(1525, 400, 26, 470, 11)
+parts += rings(150, 770, 20, 330, 9, gold=.5)
 parts += rings(820, 560, 14, 150, 8, gold=.45, blue=.25)
-parts += rings(1480, 760, 18, 210, 10)
+parts += rings(1555, 850, 18, 210, 10)
 # 一道大弧，像星图的黄道
 parts.append('<path d="M-80 640 Q 760 180 1700 420" stroke="#b8934a" stroke-width=".55" opacity=".45"/>')
 parts.append('<path d="M-80 660 Q 760 205 1700 440" stroke="#b8934a" stroke-width=".35" opacity=".35" stroke-dasharray="2 7"/>')
 # 交叉的细椭圆轨道，疏密不一，像夜空里的星轨（与站标同一母题）
-for cx, cy, rx, ry, n, op in [(1210, 250, 300, 80, 7, .42), (260, 760, 190, 56, 6, .34)]:
+for cx, cy, rx, ry, n, op in [(1525, 400, 300, 80, 7, .42), (150, 770, 190, 56, 6, .34)]:
     for k in range(n):
         a = 180 * k / n + R.uniform(-12, 12)
         ox, oy = R.uniform(-10, 10), R.uniform(-8, 8)
@@ -71,16 +71,27 @@ def burst(cx, cy, r0, r1, n, op):
         out.append(f'M{f(cx + r0 * math.cos(a))} {f(cy + r0 * math.sin(a))}L{f(cx + ra * math.cos(a))} {f(cy + ra * math.sin(a))}')
     return f'<path d="{"".join(out)}" stroke="#c39b4f" stroke-width=".4" opacity="{op}" fill="none"/>'
 
-parts.append(burst(1210, 250, 34, 120, 90, .55))
-parts.append(burst(260, 760, 22, 70, 60, .45))
+parts.append(burst(1525, 400, 34, 120, 90, .55))
+parts.append(burst(150, 770, 22, 70, 60, .45))
 
-# 4) 星体：只用柔光加一圈细线，不画实心圆球——实心金球和蓝点会被当成地图上的可点标记
-for cx, cy, r in [(1210, 250, 30), (260, 760, 19), (820, 560, 11), (1480, 760, 15), (560, 210, 8), (1020, 860, 9), (90, 420, 6)]:
-    parts.append(f'<circle cx="{cx}" cy="{cy}" r="{f(r * 2.6)}" fill="url(#halo)"/>')
-    parts.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="#b8934a" stroke-width=".6" opacity=".7"/>')
-    parts.append(f'<circle cx="{cx}" cy="{cy}" r="{f(r * .62)}" fill="none" stroke="#b8934a" stroke-width=".35" opacity=".45" stroke-dasharray="1.5 3"/>')
-for cx, cy, r in [(1390, 470, 9), (420, 520, 7), (700, 90, 5), (1560, 300, 6)]:
-    parts.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="#1f4b8c" stroke-width=".5" opacity=".45"/>')
+# 4) 星体：金属质感的实心球（亮面高光、暗部、底部反光和投影），外面一圈柔光。
+#    最小半径 11，比地图上的点位标记大，也带着轨道，不会被当成可点的标记
+def orb(cx, cy, r):
+    return (f'<ellipse cx="{f(cx + r * .28)}" cy="{f(cy + r * .62)}" rx="{f(r * .95)}" ry="{f(r * .42)}" fill="#2a3f63" opacity=".16" filter="url(#soft)"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="{f(r * 2.4)}" fill="url(#halo)"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#metal)"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#rim)"/>'
+            f'<ellipse cx="{f(cx - r * .36)}" cy="{f(cy - r * .4)}" rx="{f(r * .3)}" ry="{f(r * .19)}" transform="rotate(-32 {f(cx - r * .36)} {f(cy - r * .4)})" fill="#fffdf4" opacity=".9" filter="url(#soft)"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="{f(r - .3)}" fill="none" stroke="#6b4c1c" stroke-width=".5" opacity=".45"/>')
+
+
+# 页面中间放标题、表单、签纸和表格，球都靠近左右两边，尽量不压到文字
+for cx, cy, r in [(1525, 400, 30), (150, 770, 19), (1555, 850, 13), (95, 300, 11)]:
+    parts.append(orb(cx, cy, r))
+# 小的只留一圈细线
+for cx, cy, r in [(90, 420, 6), (1390, 470, 9), (420, 520, 7), (700, 90, 5), (1560, 300, 6)]:
+    col = "#b8934a" if cx == 90 else "#1f4b8c"
+    parts.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{col}" stroke-width=".5" opacity=".5"/>')
 
 # 5) 星点
 dots = []
@@ -95,6 +106,9 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserve
 <defs>
 <linearGradient id="g0" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#f7f9fc"/><stop offset=".55" stop-color="#eaf1f8"/><stop offset="1" stop-color="#dce7f3"/></linearGradient>
 <filter id="wc" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".009" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="110"/><feGaussianBlur stdDeviation="14"/></filter>
+<radialGradient id="metal" cx=".36" cy=".32" r=".78"><stop offset="0" stop-color="#fff6d6"/><stop offset=".16" stop-color="#f2d995"/><stop offset=".46" stop-color="#c9a257"/><stop offset=".78" stop-color="#8b6526"/><stop offset="1" stop-color="#5a3f14"/></radialGradient>
+<radialGradient id="rim" cx=".62" cy=".9" r=".55"><stop offset="0" stop-color="#f4dfa3" stop-opacity=".75"/><stop offset=".55" stop-color="#e2c27a" stop-opacity=".25"/><stop offset="1" stop-color="#e2c27a" stop-opacity="0"/></radialGradient>
+<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
 <radialGradient id="halo"><stop offset="0" stop-color="#f3e3b8" stop-opacity=".55"/><stop offset=".4" stop-color="#f3e3b8" stop-opacity=".22"/><stop offset="1" stop-color="#f3e3b8" stop-opacity="0"/></radialGradient>
 </defs>
 <rect width="{W}" height="{H}" fill="url(#g0)"/>
