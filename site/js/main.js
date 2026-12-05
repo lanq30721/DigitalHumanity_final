@@ -594,10 +594,10 @@ function renderTarotPanel() {
     el.innerHTML = `<div class="tarot-stage"><h3>水晶球</h3><p class="fine">塔罗出自 15 世纪北意大利的纸牌游戏；本站用 1909 年在英国出版的 Rider–Waite–Smith 版。</p>
       <button type="button" class="ball-btn" data-act="ball" aria-label="点击水晶球，摆出三张牌"><img src="assets/deco/crystal-ball.png" alt="" width="280" height="280"></button>
       <p>点击水晶球，抽一张牌。</p>
-      <p class="motto" lang="la">Per aspera ad astra.<span lang="zh-CN">循此苦旅，以达天际</span></p></div>`;
+</div>`;
   } else if (S.tarotStage === 'spread') {
     el.innerHTML = `<div class="tarot-stage"><h3>选一张</h3><div class="spread">${[0, 1, 2].map(i => `<button type="button" class="back" data-act="pick" aria-label="第 ${i + 1} 张牌"></button>`).join('')}</div>
-      <p class="motto" lang="la">Per aspera ad astra.<span lang="zh-CN">循此苦旅，以达天际</span></p></div>`;
+</div>`;
     $('.back', el)?.focus();
   } else {
     const r = S.tarotDraw;

@@ -318,13 +318,6 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .sources .tbl-wrap { background: var(--pearl); border-radius: 18px; padding: 6px; }
 .sources code { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
 
-/* ---------- 页脚 ---------- */
-.foot { padding: 28px max(4vw, 16px) 34px; text-align: center; font-size: 14px; color: var(--ink-2); }
-.foot p { margin: 2px 0; }
-.foot-name { font-family: var(--latin); font-weight: 600; font-size: 18px; color: var(--ultra); }
-.foot-motto { font-family: var(--latin); font-style: italic; font-size: 20px; color: var(--gold-ink); }
-.foot-motto span { margin-left: 10px; font-family: var(--song); font-style: normal; font-size: 13px; letter-spacing: .2em; color: var(--ink-2); }
-
 /* ---------- 窄屏 ---------- */
 @media (max-width: 900px) {
   .ex-cn-in, .ex-jp-in { grid-template-columns: 1fr; }
