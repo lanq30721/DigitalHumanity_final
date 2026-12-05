@@ -57,7 +57,7 @@ export class Ranker {
   }
 
   static async load(modelUrl = 'models/ranker.json', libUrl = 'data/interpretations.json') {
-    const [m, lib] = await Promise.all([fetch(modelUrl).then(r => r.json()), fetch(libUrl).then(r => r.json())]);
+    const [m, lib] = await Promise.all([fetch(modelUrl, { cache: 'no-cache' }).then(r => r.json()), fetch(libUrl, { cache: 'no-cache' }).then(r => r.json())]);
     return new Ranker(m, lib);
   }
 
