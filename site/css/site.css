@@ -112,7 +112,13 @@ input:focus, select:focus, textarea:focus { outline: none; box-shadow: inset 0 0
 .flock { position: absolute; z-index: -1; right: 14vw; top: calc(var(--hdr) + 11vh); width: clamp(220px, 24vw, 360px); aspect-ratio: 4 / 3; pointer-events: none; animation: drift 16s ease-in-out infinite alternate; }
 .flock .trails { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .flock .trails path { fill: none; stroke: #c9a257; stroke-width: .8; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.bird { position: absolute; height: auto; filter: saturate(.15) contrast(.6) brightness(1.42) drop-shadow(0 6px 10px rgba(31, 75, 140, .14)); }
+.bird { position: absolute; display: block; }
+/* 羽色调成淡金，再让一道金属高光缓缓扫过鹤身（高光用鹤图本身做遮罩） */
+.bird img { display: block; width: 100%; height: auto; filter: grayscale(1) sepia(.6) saturate(1.7) contrast(.7) brightness(1.3) drop-shadow(0 6px 10px rgba(138, 106, 44, .16)); }
+.bird i { position: absolute; inset: 0; -webkit-mask: url(../assets/deco/crane.png) center / 100% 100% no-repeat; mask: url(../assets/deco/crane.png) center / 100% 100% no-repeat; background: linear-gradient(112deg, transparent 34%, rgba(255, 247, 222, .95) 46%, rgba(216, 178, 100, .7) 52%, transparent 63%); background-size: 320% 100%; background-position: 120% 0; mix-blend-mode: screen; animation: sheen 7s ease-in-out infinite; }
+.b2 i { animation-delay: 1.4s; }
+.b3 i { animation-delay: 2.6s; }
+@keyframes sheen { 0% { background-position: 120% 0; } 55%, 100% { background-position: -20% 0; } }
 .b1 { left: 34%; top: 6%; width: 66%; }
 .b2 { left: 0; top: 40%; width: 40%; opacity: .9; transform: rotate(-5deg); }
 .b3 { left: 56%; top: 66%; width: 30%; opacity: .78; transform: rotate(4deg); }
