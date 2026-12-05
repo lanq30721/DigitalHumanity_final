@@ -36,7 +36,7 @@
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; }
 body { margin: 0; background: var(--sky); color: var(--ink); font: 16px/1.7 var(--sans); overflow-x: clip; min-height: 100svh; display: flex; flex-direction: column; position: relative; }
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--sky) url(sky.svg?v=2) center / cover no-repeat; pointer-events: none; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--sky) url(sky.svg?v=6) center / cover no-repeat; pointer-events: none; }
 main { flex: 1; }
 img { max-width: 100%; }
 h1, h2, h3, h4 { font-family: var(--song); font-weight: 700; margin: 0; letter-spacing: .02em; }
@@ -318,9 +318,10 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .arc { fill: none; stroke: rgba(184, 147, 74, .6); stroke-width: 1; }
 .pin { fill: var(--azure); opacity: .7; }
 .mk { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; color: var(--ink); }
-.mk .d { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f0dca6, #c9a257 55%, #9e7733); box-shadow: 0 0 0 5px rgba(184, 147, 74, .2); transition: transform .2s; }
+/* 点位做成白心金环的地图钉，和背景里的金属球区分开 */
+.mk .d { width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3.5px #c9a257, 0 4px 10px 2px rgba(31, 75, 140, .3); transition: transform .2s; }
 .mk:hover .d { transform: scale(1.2); }
-.mk.sel .d { background: var(--ultra); box-shadow: 0 0 0 5px rgba(31, 75, 140, .2), 0 0 0 9px rgba(255, 255, 255, .7); }
+.mk.sel .d { background: #fff; box-shadow: 0 0 0 4px var(--ultra), 0 0 0 8px rgba(255, 255, 255, .75), 0 4px 12px 4px rgba(31, 75, 140, .3); }
 .mk .l { position: absolute; left: calc(100% + 2px); top: 50%; transform: translateY(-50%); white-space: nowrap; font-family: var(--song); font-size: 17px; font-weight: 700; color: var(--ink); text-shadow: 0 0 6px #fff, 0 0 3px #fff, 0 0 10px #fff; }
 .mk.left .l { left: auto; right: calc(100% + 2px); }
 .mk.num .d { width: 24px; height: 24px; display: grid; place-items: center; font: 600 12px/1 var(--mono); color: #fff; background: var(--ultra); box-shadow: 0 0 0 3px #fff; }
