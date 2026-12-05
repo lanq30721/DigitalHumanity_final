@@ -243,7 +243,8 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .info { padding: 24px; overflow-y: auto; max-height: min(76svh, 760px); background: rgba(255, 255, 255, .45); }
 .info h3 { font-size: 24px; margin-bottom: 4px; color: var(--ultra); }
 .info .sub { color: var(--ink-2); font-size: 14px; margin: 0 0 14px; }
-.chart { position: relative; width: 100%; align-self: center; }
+.chart-box { display: grid; place-items: center; }
+.chart { position: relative; width: 100%; aspect-ratio: var(--ar); }
 .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .land { fill: rgba(79, 127, 184, .2); stroke: var(--gold); stroke-width: 1; }
 .grat { fill: none; stroke: rgba(184, 147, 74, .35); stroke-width: .8; stroke-dasharray: 2 6; }
@@ -258,6 +259,25 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .mk.num .d { width: 24px; height: 24px; display: grid; place-items: center; font: 600 12px/1 var(--mono); color: #fff; background: var(--ultra); box-shadow: 0 0 0 3px #fff; }
 .mk:focus-visible { outline: 2px solid var(--gold); outline-offset: 0; border-radius: 50%; }
 .mini { background: rgba(238, 243, 248, .8); border-radius: 18px; margin-bottom: 14px; }
+.info-head { display: grid; grid-template-columns: minmax(0, 1fr) min(56%, 240px); gap: 12px; align-items: start; }
+.info-head .mini { background: rgba(238, 243, 248, .7) radial-gradient(rgba(184, 147, 74, .28) 1px, transparent 1.4px) 0 0 / 14px 14px; }
+.info-head .mini .km { left: 6%; bottom: 10%; font-size: 11px; }
+.info-head .mk.num .d { width: 20px; height: 20px; font-size: 11px; }
+.ex-cn-in { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+/* 中国：标准地图整幅显示，像一张铺在星图上的纸 */
+.cn-map { background: #fff; border-radius: 14px; box-shadow: 0 18px 40px -26px rgba(31, 75, 140, .5); overflow: hidden; }
+.cn-map img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cn-map .mk .l { padding: 1px 10px 2px; border-radius: 999px; background: rgba(255, 255, 255, .92); box-shadow: 0 4px 12px -6px rgba(31, 75, 140, .6); text-shadow: none; font-size: 15px; }
+.cn-map .mk.sel .l { background: var(--ultra); color: #fff; }
+/* 日本：林荫与鸟居做底，地图浮在一层薄雾上，列表用磨砂卡片 */
+.ex-jp-in { background: #cfd8c4 url(shrine.jpg) center 30% / cover no-repeat; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.ex-jp-in .stage::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse 60% 44% at 52% 60%, rgba(250, 252, 247, .62), rgba(250, 252, 247, .32) 62%, rgba(250, 252, 247, 0) 100%); }
+.ex-jp-in .stage > * { position: relative; z-index: 1; }
+.ex-jp-in .stage h3 { justify-self: start; padding: 4px 16px 5px; border-radius: 999px; background: rgba(255, 255, 255, .84); box-shadow: 0 8px 20px -12px rgba(40, 60, 40, .6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.ex-jp-in .land { fill: rgba(253, 252, 247, .86); stroke: #b8934a; stroke-width: 1.2; }
+.ex-jp-in .grat { stroke: rgba(255, 255, 255, .55); }
+.ex-jp-in .info { margin: 16px 16px 16px 0; border-radius: 22px; background: rgba(255, 255, 255, .74); box-shadow: 0 20px 40px -28px rgba(30, 50, 30, .6); backdrop-filter: blur(18px) saturate(1.1); -webkit-backdrop-filter: blur(18px) saturate(1.1); }
+.ex-jp-in .item { background: rgba(255, 255, 255, .72); }
 .mini .km { position: absolute; left: 4.4%; bottom: 14%; font-size: 12px; color: var(--gold-ink); }
 .mini path { stroke: var(--gold); }
 .no { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ultra); color: #fff; font: 600 12px/1 var(--mono); align-self: center; }
@@ -311,7 +331,7 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .cell.rank::after { content: ""; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--seal); box-shadow: 0 0 0 2px #fff; }
 .cell[aria-selected="true"] { background: var(--ultra); color: #fff; z-index: 1; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; padding: 0; margin: 14px 0 0; font-size: 13px; color: var(--ink-2); }
-.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 5px; vertical-align: -2px; margin-right: 6px; }
+.legend i { display: inline-block; width: 14px; height: 14px; min-height: 0; aspect-ratio: auto; border-radius: 5px; vertical-align: -2px; margin-right: 6px; }
 .var-detail { background: var(--pearl-2); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .pair-col h4 { font-size: 17px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; color: var(--ink); }
@@ -338,10 +358,33 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .foot-name { font-family: var(--latin); font-weight: 600; font-size: 18px; color: var(--ultra); }
 .foot-motto { font-family: var(--latin); font-style: italic; font-size: 20px; color: var(--gold-ink); }
 .foot-motto span { margin-left: 10px; font-family: var(--song); font-style: normal; font-size: 13px; letter-spacing: .2em; color: var(--ink-2); }
+body[data-view="explore"] .foot, body[data-view="variants"] .foot { display: none; }
+
+/* ---------- 宽屏：探索页与异文页固定在一屏内，只有右侧列表自己滚动 ---------- */
+@media (min-width: 901px) {
+  body[data-view="explore"] { height: 100svh; overflow: hidden; }
+  .explore.on { display: flex; flex-direction: column; height: 100svh; padding-bottom: clamp(16px, 3vh, 28px); }
+  .ex-top { flex: none; }
+  .ex-track { flex: 1 1 auto; min-height: 0; }
+  .ex-panel { padding-bottom: 0; }
+  .ex-cn-in, .ex-jp-in, .ex-tarot-in { height: 100%; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .stage { grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+  .chart-box { container-type: size; min-height: 0; }
+  .chart-box .chart { width: min(100cqw, 100cqh * var(--ar)); }
+  .info { max-height: none; min-height: 0; }
+  .tarot-stage { min-height: 0; height: 100%; overflow-y: auto; }
+  body[data-view="variants"] main { display: flex; flex-direction: column; }
+  .variants { padding-bottom: clamp(16px, 3vh, 32px); }
+  .var-head { margin-bottom: clamp(14px, 2.4vh, 26px); }
+  .var-body { grid-template-columns: auto minmax(0, 1fr); }
+  .waffle-wrap { width: min(46vw, max(360px, calc(100svh - 320px))); }
+}
 
 /* ---------- 窄屏 ---------- */
 @media (max-width: 900px) {
   .ex-cn-in, .ex-jp-in { grid-template-columns: 1fr; }
+  .ex-jp-in { background: linear-gradient(rgba(228, 234, 222, 0) 200px, #e4eade 300px) no-repeat, #e4eade url(shrine.jpg) center top / auto 300px no-repeat; }
+  .ex-jp-in .info { margin: 0 12px 12px; }
   .info { max-height: none; }
   .var-body { grid-template-columns: 1fr; }
   .var-head { grid-template-columns: 1fr; }

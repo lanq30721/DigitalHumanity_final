@@ -28,7 +28,7 @@ const SYS = {
 };
 const CATS = ['学业', '求职', '人际', '感情', '其他'];
 const catLabel = c => (c === '其他' ? '通用' : c);
-const KIND = { draw: '可抽签', reading: '可按号阅读', demo: '互动演示', info: '文化点位', pending: '待定位' };
+const KIND = { draw: '可抽签', reading: '可查签', demo: '特色签' };
 const VIEWS = ['ask', 'draw', 'result', 'explore', 'variants', 'sources'];
 const PANELS = { explore: 0, 'explore-jp': 1, 'explore-ball': 2 };
 
@@ -553,18 +553,18 @@ function spread(pts, min) {
   return out;
 }
 
+// 中国底图：自然资源部标准地图（审图号 GS(2016)2923号），整幅显示、不裁切不改动，点位用按钮叠在上面
+const CN_MAP = { src: 'assets/map/china-gs2016-2923.jpg', w: 2000, h: 1414 };
 function renderCN() {
   const regions = S.sites.cn;
   const sel = regions.find(r => r.id === S.region) || regions[0];
-  const W = 600, H = 420;
-  const pts = regions.map(r => ({ ...r, X: r.x * W, Y: r.y * H }));
-  const arcs = pts.slice(1).map(p => `<path class="arc" d="M${pts[0].X},${pts[0].Y} Q${(pts[0].X + p.X) / 2},${Math.min(pts[0].Y, p.Y) - 70} ${p.X},${p.Y}"/>`).join('');
-  const stars = Array.from({ length: 40 }, (_, i) => { const x = (i * 137.5) % W, y = (i * 89.3) % H; return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${i % 5 ? .8 : 1.4}" fill="#d8c08e" opacity=".5"/>`; }).join('');
+  const { w: W, h: H } = CN_MAP;
   $('#ex-cn').innerHTML = `<div class="stage">
       <h3>中国灵签与《周易》</h3>
-      <div class="chart" style="aspect-ratio:${W}/${H}"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${stars}${arcs}</svg>
-        ${pts.map(p => marker({ x: p.X, y: p.Y, W, H, act: 'region', id: p.id, label: p.name, sel: p.id === sel.id })).join('')}
-</div>
+      <div class="chart-box"><div class="chart cn-map" style="--ar:${W / H}">
+        <img src="${CN_MAP.src}" alt="中国地图（自然资源部标准地图，审图号 GS(2016)2923号）" width="${W}" height="${H}" decoding="async">
+        ${regions.map(p => marker({ x: p.x * W, y: p.y * H, W, H, act: 'region', id: p.id, label: p.name, sel: p.id === sel.id, left: p.id === 'hongkong' })).join('')}
+      </div></div>
     </div>
     <div class="info"><h3>${esc(sel.name)}</h3><p class="sub">${esc(sel.intro)}</p>
       <ul class="list">${sel.corpora.map(c => {
@@ -588,18 +588,19 @@ function renderJP() {
   const kmBar = d.km > 4 && d.km < 300 ? `<path d="M16 ${d.h - 14} h${d.km}" stroke="#d8c08e" stroke-width="2"/>` : '';
   const here = sites.filter(s => s.place === place.id).sort((a, b) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99));
   const far = Object.fromEntries((d.far || []).map(f => [f.id, f.km]));
-  const pending = sites.filter(s => s.kind === 'pending');
   $('#ex-jp').innerHTML = `<div class="stage">
       <h3>日本御神签 · 关西到关东</h3>
-      <div class="chart" style="aspect-ratio:${M.w}/${M.h}"><svg viewBox="0 0 ${M.w} ${M.h}" aria-hidden="true">
-        <path class="grat" d="${M.graticule}"/><path class="land" d="${M.land}"/>${dots}</svg>
-        ${M.places.map(p => marker({ x: p.xy[0], y: p.xy[1], W: M.w, H: M.h, act: 'place', id: p.id, label: p.name, sel: p.id === place.id, left: p.id === 'kyoto' || p.id === 'hakone' || p.id === 'kawagoe' })).join('')}</div>
+      <div class="chart-box"><div class="chart" style="--ar:${M.w / M.h}"><svg viewBox="0 0 ${M.w} ${M.h}" aria-hidden="true">
+        <defs><linearGradient id="jp-fx"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".06" stop-color="#fff"/><stop offset=".94" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <linearGradient id="jp-fy" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".2" stop-color="#fff"/><stop offset=".86" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <mask id="jp-mx"><rect width="${M.w}" height="${M.h}" fill="url(#jp-fx)"/></mask><mask id="jp-my"><rect width="${M.w}" height="${M.h}" fill="url(#jp-fy)"/></mask></defs>
+        <g mask="url(#jp-mx)"><g mask="url(#jp-my)"><path class="grat" d="${M.graticule}"/><path class="land" d="${M.land}"/></g></g>${dots}</svg>
+        ${M.places.map(p => marker({ x: p.xy[0], y: p.xy[1], W: M.w, H: M.h, act: 'place', id: p.id, label: p.name, sel: p.id === place.id, left: p.id === 'kyoto' || p.id === 'hakone' || p.id === 'kawagoe' })).join('')}</div></div>
     </div>
-    <div class="info"><h3>${esc(place.name)}</h3>
-      <div class="chart mini" style="aspect-ratio:${d.w}/${d.h}" role="img" aria-label="${esc(place.name)}点位放大图，编号对应下方列表">
-        <svg viewBox="0 0 ${d.w} ${d.h}" aria-hidden="true">${kmBar}</svg>${minis}${kmBar ? '<span class="km">1 km</span>' : ''}</div>
+    <div class="info"><div class="info-head"><h3>${esc(place.name)}</h3>
+      <div class="chart mini" style="--ar:${d.w / d.h}" role="img" aria-label="${esc(place.name)}点位放大图，编号对应下方列表">
+        <svg viewBox="0 0 ${d.w} ${d.h}" aria-hidden="true">${kmBar}</svg>${minis}${kmBar ? '<span class="km">1 km</span>' : ''}</div></div>
       <ol class="list">${here.map(s => siteItem(s, order.indexOf(s.id) + 1, far[s.id])).join('')}</ol>
-      ${pending.length ? `<p class="sub" style="margin-top:14px">待定位：${pending.map(s => `${esc(s.name_zh)}（${esc(s.ritual)}）`).join('')}</p>` : ''}
     </div>`;
 }
 
@@ -608,7 +609,7 @@ function siteItem(s, num, farKm) {
   if (s.kind === 'draw') act = `<button type="button" class="btn primary" data-act="draw" data-pool="${s.pool}">摇签 → 取签纸</button>`;
   if (s.id === 'kiyomizu') act = `<div class="lookup"><label class="fine" for="kiyo-n" style="align-self:center">查第</label><input id="kiyo-n" type="number" min="1" max="100" value="1" inputmode="numeric"><button type="button" class="btn" data-act="lookup">番</button><button type="button" class="btn" data-act="to-variants" data-n="1" id="kiyo-to">与浅草对照</button></div><div class="lookup-out" id="kiyo-out"></div>`;
   if (s.id === 'fushimi') act = `<p class="fine">收录 ${corpusCount('fushimiinaritaisha-omikuji', 31)} 番。</p>`;
-  return `<li class="item" id="site-${esc(s.id)}"><h4>${num ? `<span class="no">${num}</span>` : ''}${esc(s.name_zh)}<small lang="ja">${esc(s.name_local)}</small><span class="kind k-${s.kind}">${KIND[s.kind]}</span></h4>
+  return `<li class="item" id="site-${esc(s.id)}"><h4>${num ? `<span class="no">${num}</span>` : ''}${esc(s.name_zh)}<small lang="ja">${esc(s.name_local)}</small>${KIND[s.kind] ? `<span class="kind k-${s.kind}">${KIND[s.kind]}</span>` : ''}</h4>
     ${farKm ? `<p class="fine">在放大图之外，约 ${farKm} km。</p>` : ''}<p>${esc(s.ritual)}</p>${act}
     <p class="src">${s.sources.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`).join('')}</p></li>`;
 }
@@ -621,14 +622,14 @@ async function lookupKiyo() {
   if (!S.kiyo) S.kiyo = await getJSON('data/kiyomizu.json');
   const r = S.kiyo.records.find(x => x.number === n);
   $('#kiyo-out').innerHTML = r.lines.length
-    ? `<p class="lines" lang="ja">${r.lines.map(esc).join('　')}</p><p>第 ${n} 番 · <span lang="ja">${esc(r.rank)}</span>${r.notes.length ? ` · 古注 ${r.notes.length} 条（日文原文，见异文页）` : ''}</p>`
-    : `<p>第 ${n} 番源站未刊签诗。</p>`;
+    ? `<p class="lines" lang="ja">${r.lines.map(esc).join('　')}</p><p>第 ${n} 番 · <span lang="ja">${esc(r.rank)}</span>${r.notes.length ? ` · 古注 ${r.notes.length} 条` : ''}</p>`
+    : `<p>清水寺缺第 ${n} 番的签诗。</p>`;
 }
 
 function renderTarotPanel() {
   const el = $('#ex-tarot');
   if (S.tarotStage === 'idle') {
-    el.innerHTML = `<div class="tarot-stage"><h3>水晶球</h3><p class="fine">塔罗出自 15 世纪北意大利的纸牌游戏；本站用 1909 年在英国出版的 Rider–Waite–Smith 版。</p>
+    el.innerHTML = `<div class="tarot-stage"><h3>水晶球</h3><p class="fine">Rider–Waite–Smith · 1909</p>
       <button type="button" class="ball-btn" data-act="ball" aria-label="点击水晶球，摆出三张牌"><img src="assets/deco/crystal-ball.png" alt="" width="280" height="280"></button>
       <p>点击水晶球，抽一张牌。</p>
       <p class="motto" lang="la">Per aspera ad astra.<span lang="zh-CN">循此苦旅，以达天际</span></p></div>`;
@@ -652,20 +653,19 @@ async function renderVariants() {
     try { [S.variants, S.kiyo] = await Promise.all([getJSON('data/variants.json'), S.kiyo || getJSON('data/kiyomizu.json')]); }
     catch (e) { $('#var-detail').textContent = `缺少数据：${e.message}`; return; }
   }
-  const { summary: s, rows, method } = S.variants;
+  const { summary: s, rows } = S.variants;
   const byN = Object.fromEntries(rows.map(r => [r.n, r]));
-  $('#var-figs').innerHTML = [[s.compared, '首可比'], [s.identical_norm, '首字形归一后全同'], [s.differ, '首仍有异文'], [s.rank_diff.length, '首吉凶不同']]
+  $('#var-figs').innerHTML = [[s.compared, '首可对照'], [s.identical_norm, '首文字相同'], [s.differ, '首有异文'], [s.rank_diff.length, '首吉凶不同']]
     .map(([n, l]) => `<div><div class="fig-n">${n}</div><div class="fig-l">${l}</div></div>`).join('');
   $('#waffle').innerHTML = Array.from({ length: 100 }, (_, i) => {
     const n = i + 1, r = byN[n];
     const cls = !r ? 'miss' : r.ds.length || r.dk.length ? 'diff' : 'same';
     const rank = r && r.rs !== r.rk ? ' rank' : '';
-    const label = !r ? '清水寺未刊诗' : cls === 'same' ? '字形归一后全同' : '有异文';
+    const label = !r ? '清水寺缺诗' : cls === 'same' ? '文字相同' : '有异文';
     return `<button type="button" role="gridcell" class="cell ${cls}${rank}" data-n="${n}" aria-selected="${n === S.varSel}" aria-label="第 ${n} 番，${label}${rank ? '，吉凶不同' : ''}">${n}</button>`;
   }).join('');
-  $('#legend').innerHTML = `<li><i style="background:var(--celadon)"></i>字形归一后全同</li><li><i style="background:var(--gold)"></i>仍有异文</li>
-    <li><i style="background:var(--seal);border-radius:50%"></i>两寺吉凶不同</li><li><i class="cell miss" style="min-height:0"></i>清水寺未刊诗</li>`;
-  $('#var-method').textContent = `方法：${method} 浅草寺签文为 ludobench 四种转录的校合本；清水寺签文来自 nagomeru 的逐番转录。两份都未逐张对照实物，结论需以实物或寺方签本复核。`;
+  $('#legend').innerHTML = `<li><i class="cell same"></i>文字相同</li><li><i class="cell diff"></i>有异文</li>
+    <li><i style="background:var(--seal);border-radius:50%"></i>吉凶不同</li><li><i class="cell miss"></i>清水寺缺诗</li>`;
   $('#waffle').onclick = e => { const c = e.target.closest('[data-n]'); if (c) { S.varSel = Number(c.dataset.n); renderVariants(); } };
   $('#waffle').onkeydown = e => {
     const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 10, ArrowUp: -10 }[e.key];
@@ -680,17 +680,17 @@ async function renderVariants() {
   const sensoRec = S.data.pools.jp.records.find(x => x.number === n);
   const kyoCls = t => (t === '凶' ? ' kyo' : '');
   let verdict;
-  if (!r) verdict = '清水寺源站第 40 番未刊签诗，无法比对。';
-  else if (r.glyph_only) verdict = '两份只有新旧字形差别（如 図/圖、峯/峰），归一后完全相同。';
-  else if (!r.ds.length && !r.dk.length) verdict = '两份写法完全相同。';
-  else verdict = `归一字形后仍有 ${Math.max(r.ds.length, r.dk.length)} 处不同（金色标出），可能是传抄异文，也可能是转录差错，需对照实物。`;
-  if (r && r.rs !== r.rk) verdict += ` 吉凶也不同：浅草寺作「${r.rs}」，清水寺作「${r.rk}」。`;
+  if (!r) verdict = '清水寺缺这一番的签诗。';
+  else if (r.glyph_only) verdict = '文字相同，只有新旧字形之别。';
+  else if (!r.ds.length && !r.dk.length) verdict = '两寺写法完全相同。';
+  else verdict = `有 ${Math.max(r.ds.length, r.dk.length)} 处异文。`;
+  if (r && r.rs !== r.rk) verdict += `吉凶不同：浅草寺「${r.rs}」，清水寺「${r.rk}」。`;
   $('#var-detail').innerHTML = `<p class="verdict"><b>第 ${n} 番</b>　${esc(verdict)}</p>
     <div class="pair">
       <div class="pair-col"><h4>浅草寺<span class="${kyoCls(sensoRec.rank)}" lang="ja">${esc(sensoRec.rank)}</span></h4><p class="poem" lang="ja">${r ? mark(r.s, r.ds) : sensoRec.lines.map(l => `<span>${esc(l)}</span>`).join('')}</p></div>
       <div class="pair-col"><h4>清水寺<span class="${kyoCls(k.rank)}" lang="ja">${esc(k.rank)}</span></h4><p class="poem" lang="ja">${r ? mark(r.k, r.dk) : '<span>（未刊）</span>'}</p></div>
     </div>
-    ${k.notes.length ? `<details class="notes"><summary>清水寺古注（日文原文，${k.notes.length} 条）</summary><ol lang="ja">${k.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>` : ''}`;
+    ${k.notes.length ? `<details class="notes"><summary>清水寺古注 · ${k.notes.length} 条</summary><ol lang="ja">${k.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>` : ''}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -714,7 +714,8 @@ async function renderSources() {
     <h3>图像与字体</h3>
     <ul><li>首页星图、飞鹤、水晶球：项目团队用图像生成工具创作；全站底图是代码生成的原创矢量图（tools/make_sky.py）。</li>
       <li>塔罗牌图：1909 年 Rider–Waite–Smith 版，Wikimedia Commons 公版扫描。</li>
-      <li>日本底图：Natural Earth 1:50m，公有领域。</li>
+      <li>中国底图：自然资源部标准地图，审图号 GS(2016)2923号，整幅使用，未作修改。</li>
+      <li>日本底图：Natural Earth 1:50m，公有领域。日本板块背景画是代码生成的原创矢量画（tools/make_shrine.py）。</li>
       <li>历法与八字：<a href="https://github.com/6tail/lunar-javascript" target="_blank" rel="noopener">lunar-javascript</a>（MIT），本地文件。</li>
       <li>字形归一表：由 OpenCC 的 jp2t 与 t2s 词典生成的单字对照，用于分类和异文比对。</li>
       <li>字体：拉丁标题用 Cormorant Garamond（SIL OFL 1.1，字体文件随网站发布）；中文用访问者设备上的宋体与无衬线字体。</li></ul>`;
