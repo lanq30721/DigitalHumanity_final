@@ -1,0 +1,9 @@
+.DS_Store
+__pycache__/
+*.pyc
+node_modules/
+# 参考用、授权未核实或体积大的原始资料不进公开仓库（只在仓库根目录生效，不影响 site/data）
+/素材/
+/data/
+/asset/
+/dist/
