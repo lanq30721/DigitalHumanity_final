@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>主题标注</title>
+<style>
+/* 本地标注工具，不随网站发布。在仓库根目录运行 python3 -m http.server 8000，打开 http://localhost:8000/tools/annotate/ */
+:root { --bg: #eef3f8; --card: #fff; --ink: #1c2b44; --ink2: #536480; --ultra: #1f4b8c; --gold: #b8934a; --soft: rgba(31, 75, 140, .08); }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 14px 20px; background: #fff; box-shadow: 0 4px 16px -12px rgba(31, 75, 140, .5); position: sticky; top: 0; z-index: 2; }
+h1 { font-size: 18px; margin: 0 8px 0 0; }
+label { font-size: 14px; color: var(--ink2); display: inline-flex; align-items: center; gap: 6px; }
+input, select, textarea { font: inherit; font-size: 15px; padding: 7px 10px; border: 0; border-radius: 10px; background: var(--bg); color: var(--ink); }
+button { font: inherit; font-size: 15px; border: 0; border-radius: 999px; padding: 8px 16px; background: var(--bg); color: var(--ultra); cursor: pointer; min-height: 40px; }
+button.primary { background: var(--ultra); color: #fff; }
+.bar { flex: 1 1 200px; height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--ultra)); }
+.count { font-size: 14px; color: var(--ink2); white-space: nowrap; }
+main { max-width: 1180px; margin: 20px auto; padding: 0 20px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; }
+.card { background: var(--card); border-radius: 18px; padding: 22px; box-shadow: 0 18px 40px -30px rgba(31, 75, 140, .6); }
+.rid { font: 13px ui-monospace, Menlo, monospace; color: var(--ink2); }
+.title { font-family: "Songti SC", "Songti TC", serif; font-size: 24px; margin: 4px 0 10px; }
+.poem { font-family: "Songti TC", "Hiragino Mincho ProN", serif; font-size: 22px; letter-spacing: .12em; line-height: 1.8; margin: 8px 0 14px; }
+.meta { font-size: 15px; color: var(--ink2); }
+.meta p { margin: 6px 0; }
+.tags { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 6px 0 14px; }
+.tag { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 999px; background: var(--bg); cursor: pointer; box-shadow: inset 0 0 0 1px transparent; transition: background .15s, box-shadow .15s; }
+.tag.on { background: rgba(31, 75, 140, .1); box-shadow: inset 0 0 0 1px var(--ultra); }
+.tag kbd { font: 500 11px ui-monospace, monospace; color: var(--ink2); width: 14px; text-align: center; }
+.tag b { font-size: 16px; font-weight: 500; }
+.sugg { font-size: 11px; color: var(--gold); margin-left: 4px; }
+textarea { width: 100%; min-height: 60px; }
+.nav { display: flex; gap: 10px; justify-content: space-between; margin-top: 14px; flex-wrap: wrap; }
+.help { font-size: 13px; color: var(--ink2); }
+.done { color: #2f7a4f; font-size: 13px; }
+@media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>主题标注</h1>
+  <label>标注人 <input id="who" placeholder="例如 A" size="6"></label>
+  <label>语料 <select id="corpus"><option value="cn">六十甲子签</option><option value="jp">浅草寺百签</option><option value="tarot">塔罗（正逆位分开）</option></select></label>
+  <label><input type="checkbox" id="todo"> 只看未确认</label>
+  <div class="bar"><i id="bar"></i></div><span class="count" id="count"></span>
+  <button id="export" class="primary">导出 JSON</button>
+  <label><span>导入</span><input type="file" id="import" accept="application/json"></label>
+</header>
+<main>
+  <section class="card" id="rec"></section>
+  <section class="card">
+    <div class="tags" id="tags"></div>
+    <label style="display:block">备注（拿不准、需要讨论的地方）<textarea id="note"></textarea></label>
+    <div class="nav">
+      <button id="prev">← 上一条</button>
+      <button id="skip">跳过</button>
+      <button id="next" class="primary">确认并下一条 ↵</button>
+    </div>
+    <p class="help">数字键 1–8 勾选主题，Enter 确认并下一条，← → 翻页。预勾选的是规则预标注（金色「预」），请按签意改。主题可以同时成立，比如时机未到又宜继续努力，就同时选「时机」和「坚持」或「行动」。每条最多 3 个；都不合适可以全不选再确认。进度自动保存在本浏览器里，换电脑前请先导出。</p>
+  </section>
+</main>
+<script type="module">
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const [pools, lib] = await Promise.all([
+  fetch('../../site/data/draw-pools.json').then(r => r.json()),
+  fetch('../../site/data/interpretations.json').then(r => r.json()),
+]);
+const THEMES = Object.keys(lib.themes);
+
+// 标注单元：签一条一个；塔罗正位、逆位各一个
+const units = { cn: [], jp: [], tarot: [] };
+for (const r of pools.pools.cn.records) units.cn.push({ key: r.id, rec: r, sugg: r.tags });
+for (const r of pools.pools.jp.records) units.jp.push({ key: r.id, rec: r, sugg: r.tags });
+for (const r of pools.pools.tarot.records) for (const o of ['up', 'rev']) units.tarot.push({ key: `${r.id}@${o}`, rec: r, orient: o, sugg: o === 'up' ? r.tags_up : r.tags_rev });
+
+let who = localStorage.getItem('ann-who') || '';
+let state = load();
+let corpus = 'cn', i = 0, cur = new Set();
+$('#who').value = who;
+
+function storeKey() { return `ann-${who || 'anon'}`; }
+function load() { try { return JSON.parse(localStorage.getItem(storeKey())) || { tags: {}, notes: {} }; } catch { return { tags: {}, notes: {} }; } }
+function save() { localStorage.setItem(storeKey(), JSON.stringify(state)); }
+function list() { const all = units[corpus]; return $('#todo').checked ? all.filter(u => !(u.key in state.tags) || u === all[i]) : all; }
+
+function render() {
+  const L = units[corpus];
+  i = Math.max(0, Math.min(L.length - 1, i));
+  const u = L[i], r = u.rec;
+  cur = new Set(state.tags[u.key] ?? u.sugg);
+  let body;
+  if (corpus === 'tarot') {
+    body = `<div class="title">${esc(r.name_zh)} · ${u.orient === 'up' ? '正位' : '逆位'} <small class="rid">${esc(r.name_en)}</small></div>
+      <div class="meta"><p><b>Waite 牌义：</b><span lang="en">${esc(u.orient === 'up' ? r.meaning_up : r.meaning_rev)}</span></p></div>`;
+  } else {
+    body = `<div class="title">第 ${r.number} ${corpus === 'cn' ? '签' : '番'}　${esc(corpus === 'cn' ? r.title : r.rank)}</div>
+      <div class="poem" lang="${r.lang}">${r.lines.map(esc).join('<br>')}</div>
+      <div class="meta">${corpus === 'cn' ? `<p><b>干支：</b>${esc(r.stem)}　${esc(r.fortune_note || '')}</p><p><b>台南解析：</b>${esc(r.reading_src.join(''))}</p>` : `<p><b>吉凶：</b>${esc(r.rank)}</p>`}</div>`;
+  }
+  $('#rec').innerHTML = `<div class="rid">${esc(u.key)}${u.key in state.tags ? ' <span class="done">· 已确认</span>' : ''}</div>${body}`;
+  $('#tags').innerHTML = THEMES.map((t, k) => `<div class="tag${cur.has(t) ? ' on' : ''}" data-t="${t}"><kbd>${k + 1}</kbd><b>${t}</b>${u.sugg.includes(t) ? '<span class="sugg">预</span>' : ''}</div>`).join('');
+  $('#note').value = state.notes[u.key] || '';
+  const n = L.filter(x => x.key in state.tags).length;
+  $('#count').textContent = `${n} / ${L.length}　第 ${i + 1} 条`;
+  $('#bar').style.width = `${n / L.length * 100}%`;
+}
+
+function toggle(t) { cur.has(t) ? cur.delete(t) : cur.add(t); render2(); }
+function render2() { for (const el of document.querySelectorAll('.tag')) el.classList.toggle('on', cur.has(el.dataset.t)); }
+function confirmNext() {
+  const u = units[corpus][i];
+  state.tags[u.key] = THEMES.filter(t => cur.has(t));
+  const note = $('#note').value.trim();
+  if (note) state.notes[u.key] = note; else delete state.notes[u.key];
+  save(); move(1);
+}
+function move(d) {
+  const L = units[corpus];
+  if ($('#todo').checked && d > 0) {
+    let j = i + 1;
+    while (j < L.length && L[j].key in state.tags) j++;
+    i = j < L.length ? j : i;
+  } else i += d;
+  render();
+}
+
+$('#tags').addEventListener('click', e => { const t = e.target.closest('[data-t]'); if (t) toggle(t.dataset.t); });
+$('#next').onclick = confirmNext;
+$('#prev').onclick = () => move(-1);
+$('#skip').onclick = () => move(1);
+$('#corpus').onchange = e => { corpus = e.target.value; i = 0; render(); };
+$('#todo').onchange = render;
+$('#who').onchange = e => { who = e.target.value.trim(); localStorage.setItem('ann-who', who); state = load(); render(); e.target.blur(); };
+$('#who').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea, select')) return;
+  if (/^[1-8]$/.test(e.key)) toggle(THEMES[Number(e.key) - 1]);
+  else if (e.key === 'Enter') { e.preventDefault(); confirmNext(); }
+  else if (e.key === 'ArrowRight') move(1);
+  else if (e.key === 'ArrowLeft') move(-1);
+});
+$('#export').onclick = () => {
+  if (!who) { alert('先填标注人，导出文件会带上名字。'); $('#who').focus(); return; }
+  const out = { annotator: who, exported_at: new Date().toISOString(), themes: THEMES, ...state };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }));
+  a.download = `tags-${who}.json`;
+  a.click();
+};
+$('#import').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const d = JSON.parse(await f.text());
+  who = d.annotator || who; $('#who').value = who; localStorage.setItem('ann-who', who);
+  state = { tags: d.tags || {}, notes: d.notes || {} }; save(); render();
+};
+render();
+</script>
+</body>
+</html>
