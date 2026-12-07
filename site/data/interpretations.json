@@ -1,0 +1,919 @@
+{
+ "_说明": "项目短解库。items 供排序模型按「问题栏目 × 主题标签 × 原文」挑一条行动提示；notes 是绑定具体签/牌的面向说明（签面短解），直接按记录查表。status 为「示例待审校」的条目由 Claude 起草，发布前请团队逐条审校改写。",
+ "categories": [
+  "学业",
+  "求职",
+  "人际",
+  "感情",
+  "通用"
+ ],
+ "themes": {
+  "时机": {
+   "id": "shiji",
+   "desc": "关乎时间：等待、准备或择时"
+  },
+  "行动": {
+   "id": "xingdong",
+   "desc": "关乎主动去做、推进"
+  },
+  "谨慎": {
+   "id": "jinshen",
+   "desc": "防备风险与是非"
+  },
+  "贵人": {
+   "id": "guiren",
+   "desc": "得人相助、合作"
+  },
+  "坚持": {
+   "id": "jianchi",
+   "desc": "处境艰难，持续努力"
+  },
+  "调整": {
+   "id": "tiaozheng",
+   "desc": "改变方法或方向"
+  },
+  "守成": {
+   "id": "shoucheng",
+   "desc": "守住现有局面"
+  },
+  "顺遂": {
+   "id": "shunsui",
+   "desc": "顺利、有收获"
+  }
+ },
+ "items": [
+  {
+   "id": "g-shiji-xueye",
+   "label": "学业",
+   "theme_tags": [
+    "时机"
+   ],
+   "text_zh": "先把基础补扎实，等材料和思路都齐了再动笔，不必赶在今天定稿。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「时机」：关乎时间：等待、准备或择时",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-shiji-qiuzhi",
+   "label": "求职",
+   "theme_tags": [
+    "时机"
+   ],
+   "text_zh": "投递和面试别抢跑，先把简历和作品打磨到位，留意更合适的窗口。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「时机」：关乎时间：等待、准备或择时",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-shiji-renji",
+   "label": "人际",
+   "theme_tags": [
+    "时机"
+   ],
+   "text_zh": "想说的话可以先放一放，等对方情绪平稳、场合合适时再开口。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「时机」：关乎时间：等待、准备或择时",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-shiji-ganqing",
+   "label": "感情",
+   "theme_tags": [
+    "时机"
+   ],
+   "text_zh": "关系里的进展急不来，给彼此一点时间，比追问一个答案更有用。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「时机」：关乎时间：等待、准备或择时",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-shiji-tongyong",
+   "label": "通用",
+   "theme_tags": [
+    "时机"
+   ],
+   "text_zh": "今天适合准备，不急着下结论；把能做的准备先做完。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「时机」：关乎时间：等待、准备或择时",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-xingdong-xueye",
+   "label": "学业",
+   "theme_tags": [
+    "行动"
+   ],
+   "text_zh": "别再拖了，今天就把最难的那一节拆成三个小任务，先做第一个。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「行动」：关乎主动去做、推进",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-xingdong-qiuzhi",
+   "label": "求职",
+   "theme_tags": [
+    "行动"
+   ],
+   "text_zh": "主动一点：今天投出一份申请，或给联系人发一条跟进消息。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「行动」：关乎主动去做、推进",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-xingdong-renji",
+   "label": "人际",
+   "theme_tags": [
+    "行动"
+   ],
+   "text_zh": "先迈出一步，主动约对方聊聊，比反复揣测更省力。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「行动」：关乎主动去做、推进",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-xingdong-ganqing",
+   "label": "感情",
+   "theme_tags": [
+    "行动"
+   ],
+   "text_zh": "心里有话就找个合适的时机说出来，表达本身就是推进。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「行动」：关乎主动去做、推进",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-xingdong-tongyong",
+   "label": "通用",
+   "theme_tags": [
+    "行动"
+   ],
+   "text_zh": "想清楚了就动手，先完成一个小目标，让局面动起来。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「行动」：关乎主动去做、推进",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-jinshen-xueye",
+   "label": "学业",
+   "theme_tags": [
+    "谨慎"
+   ],
+   "text_zh": "检查引用、格式和截止时间，细节上的失误最容易扣分。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「谨慎」：防备风险与是非",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-jinshen-qiuzhi",
+   "label": "求职",
+   "theme_tags": [
+    "谨慎"
+   ],
+   "text_zh": "核对岗位要求、面试时间和材料版本，签约前看清条款。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「谨慎」：防备风险与是非",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-jinshen-renji",
+   "label": "人际",
+   "theme_tags": [
+    "谨慎"
+   ],
+   "text_zh": "说话留三分，情绪上头时不做决定，也别轻信传言。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「谨慎」：防备风险与是非",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-jinshen-ganqing",
+   "label": "感情",
+   "theme_tags": [
+    "谨慎"
+   ],
+   "text_zh": "别因一时情绪说重话；看不清的关系，先观察再投入。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「谨慎」：防备风险与是非",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-jinshen-tongyong",
+   "label": "通用",
+   "theme_tags": [
+    "谨慎"
+   ],
+   "text_zh": "今天宜稳不宜冒进，重要的事多确认一遍。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「谨慎」：防备风险与是非",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-guiren-xueye",
+   "label": "学业",
+   "theme_tags": [
+    "贵人"
+   ],
+   "text_zh": "向老师、学长或同学请教一次，别人的一句提醒可能省下你几天。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「贵人」：得人相助、合作",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-guiren-qiuzhi",
+   "label": "求职",
+   "theme_tags": [
+    "贵人"
+   ],
+   "text_zh": "多问问师兄师姐或前辈的经验，内推和模拟面试都值得争取。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「贵人」：得人相助、合作",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-guiren-renji",
+   "label": "人际",
+   "theme_tags": [
+    "贵人"
+   ],
+   "text_zh": "可以请一位双方都信任的朋友帮忙沟通，事情会顺不少。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「贵人」：得人相助、合作",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-guiren-ganqing",
+   "label": "感情",
+   "theme_tags": [
+    "贵人"
+   ],
+   "text_zh": "身边朋友的旁观视角值得听一听，也别忽略对方的善意。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「贵人」：得人相助、合作",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-guiren-tongyong",
+   "label": "通用",
+   "theme_tags": [
+    "贵人"
+   ],
+   "text_zh": "不必独自扛着，开口求助，合适的人会出现。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「贵人」：得人相助、合作",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-jianchi-xueye",
+   "label": "学业",
+   "theme_tags": [
+    "坚持"
+   ],
+   "text_zh": "进度慢不代表方向错，按计划每天推进一点，积累会显出来。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「坚持」：处境艰难，持续努力",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-jianchi-qiuzhi",
+   "label": "求职",
+   "theme_tags": [
+    "坚持"
+   ],
+   "text_zh": "一两次没回音很正常，继续复盘、继续投，节奏比运气重要。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「坚持」：处境艰难，持续努力",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-jianchi-renji",
+   "label": "人际",
+   "theme_tags": [
+    "坚持"
+   ],
+   "text_zh": "关系需要持续经营，保持稳定的善意，时间会给出回应。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「坚持」：处境艰难，持续努力",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-jianchi-ganqing",
+   "label": "感情",
+   "theme_tags": [
+    "坚持"
+   ],
+   "text_zh": "磨合期别急着放弃，把真诚和耐心坚持下去。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「坚持」：处境艰难，持续努力",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-jianchi-tongyong",
+   "label": "通用",
+   "theme_tags": [
+    "坚持"
+   ],
+   "text_zh": "眼前的困难是磨练，守住节奏，难关会过去。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「坚持」：处境艰难，持续努力",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-tiaozheng-xueye",
+   "label": "学业",
+   "theme_tags": [
+    "调整"
+   ],
+   "text_zh": "现在的方法不顺手就换一种：换个选题切口，或换种复习方式。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「调整」：改变方法或方向",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-tiaozheng-qiuzhi",
+   "label": "求职",
+   "theme_tags": [
+    "调整"
+   ],
+   "text_zh": "方向可以微调：换个岗位类型或城市，或重写简历的重点。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「调整」：改变方法或方向",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-tiaozheng-renji",
+   "label": "人际",
+   "theme_tags": [
+    "调整"
+   ],
+   "text_zh": "换个沟通方式试试，少一点说理，多一点倾听。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「调整」：改变方法或方向",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-tiaozheng-ganqing",
+   "label": "感情",
+   "theme_tags": [
+    "调整"
+   ],
+   "text_zh": "旧的相处模式不再合适，就一起商量新的节奏。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「调整」：改变方法或方向",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-tiaozheng-tongyong",
+   "label": "通用",
+   "theme_tags": [
+    "调整"
+   ],
+   "text_zh": "旧办法走不通时，换条路不是失败，是转机。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「调整」：改变方法或方向",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-shoucheng-xueye",
+   "label": "学业",
+   "theme_tags": [
+    "守成"
+   ],
+   "text_zh": "先稳住已有的成果，把会的内容再巩固一遍，不贪多。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「守成」：守住现有局面",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-shoucheng-qiuzhi",
+   "label": "求职",
+   "theme_tags": [
+    "守成"
+   ],
+   "text_zh": "手上的机会先把握好，不必同时铺太多摊子。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「守成」：守住现有局面",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-shoucheng-renji",
+   "label": "人际",
+   "theme_tags": [
+    "守成"
+   ],
+   "text_zh": "维持现有的良好关系就好，不必刻意改变什么。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「守成」：守住现有局面",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-shoucheng-ganqing",
+   "label": "感情",
+   "theme_tags": [
+    "守成"
+   ],
+   "text_zh": "珍惜现在的平稳，不必为了改变而改变。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「守成」：守住现有局面",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-shoucheng-tongyong",
+   "label": "通用",
+   "theme_tags": [
+    "守成"
+   ],
+   "text_zh": "今天适合守住现有局面，把手头的事做好。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「守成」：守住现有局面",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-shunsui-xueye",
+   "label": "学业",
+   "theme_tags": [
+    "顺遂"
+   ],
+   "text_zh": "状态不错，趁势把难点攻下来，也留出复盘的时间。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「顺遂」：顺利、有收获",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-shunsui-qiuzhi",
+   "label": "求职",
+   "theme_tags": [
+    "顺遂"
+   ],
+   "text_zh": "机会在靠近，保持准备状态，有消息时能马上接住。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「顺遂」：顺利、有收获",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-shunsui-renji",
+   "label": "人际",
+   "theme_tags": [
+    "顺遂"
+   ],
+   "text_zh": "人缘不错，适合约见、合作或化解旧的误会。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「顺遂」：顺利、有收获",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-shunsui-ganqing",
+   "label": "感情",
+   "theme_tags": [
+    "顺遂"
+   ],
+   "text_zh": "气氛温和，适合表达心意，或一起计划一件小事。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「顺遂」：顺利、有收获",
+   "status": "示例待审校"
+  },
+  {
+   "id": "g-shunsui-tongyong",
+   "label": "通用",
+   "theme_tags": [
+    "顺遂"
+   ],
+   "text_zh": "运势平顺，按计划推进即可，记得惜福。",
+   "record_id": null,
+   "orientation": null,
+   "basis": "主题「顺遂」：顺利、有收获",
+   "status": "示例待审校"
+  },
+  {
+   "id": "r-60jiazi-029-qiuzhi",
+   "label": "求职",
+   "theme_tags": [
+    "坚持",
+    "时机"
+   ],
+   "text_zh": "按自己的节奏准备。先稳住心态，把已有经历整理清楚，再决定还要补什么。",
+   "record_id": "tainan-60jiazi-029",
+   "orientation": null,
+   "basis": "「寬心且守風霜退」",
+   "status": "团队示范"
+  },
+  {
+   "id": "r-sensoji-001-qiuzhi",
+   "label": "求职",
+   "theme_tags": [
+    "谨慎",
+    "顺遂"
+   ],
+   "text_zh": "认真对待这次机会。逐项核对材料、面试时间和岗位要求。",
+   "record_id": "sensoji-omikuji-001",
+   "orientation": null,
+   "basis": "「莫作等閑看」",
+   "status": "团队示范"
+  },
+  {
+   "id": "r-tarot-01-up-qiuzhi",
+   "label": "求职",
+   "theme_tags": [
+    "行动",
+    "顺遂"
+   ],
+   "text_zh": "主动使用手里的资源。拿擅长的项目练一轮自我介绍，再找人做一次模拟面试。",
+   "record_id": "tarot-rws-1909-001",
+   "orientation": "up",
+   "basis": "Waite 牌义中的技能、自信与意志",
+   "status": "团队示范"
+  }
+ ],
+ "notes": [
+  {
+   "id": "n-tarot-00-up",
+   "record_id": "tarot-rws-1909-000",
+   "orientation": "up",
+   "text_zh": "带着好奇心出发，不必等到万事俱备，先迈出第一步。",
+   "basis": "愚人正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-00-rev",
+   "record_id": "tarot-rws-1909-000",
+   "orientation": "rev",
+   "text_zh": "冲动之前先看清脚下，别因一时兴起忽略了风险。",
+   "basis": "愚人逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-01-up",
+   "record_id": "tarot-rws-1909-001",
+   "orientation": "up",
+   "text_zh": "你手里的资源比想象中多，把会的本事拿出来用。",
+   "basis": "魔术师正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-01-rev",
+   "record_id": "tarot-rws-1909-001",
+   "orientation": "rev",
+   "text_zh": "计划停在嘴上就会落空，先把一件事做实，再谈下一步。",
+   "basis": "魔术师逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-02-up",
+   "record_id": "tarot-rws-1909-002",
+   "orientation": "up",
+   "text_zh": "先静下来听听自己的直觉，答案不必急着说出口。",
+   "basis": "女祭司正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-02-rev",
+   "record_id": "tarot-rws-1909-002",
+   "orientation": "rev",
+   "text_zh": "别只靠猜测，把心里的疑问摊开来问清楚。",
+   "basis": "女祭司逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-03-up",
+   "record_id": "tarot-rws-1909-003",
+   "orientation": "up",
+   "text_zh": "投入的心血正在开花，照顾好自己，也慷慨地分享。",
+   "basis": "皇后正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-03-rev",
+   "record_id": "tarot-rws-1909-003",
+   "orientation": "rev",
+   "text_zh": "付出太多会耗空自己，先补足精力再继续。",
+   "basis": "皇后逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-04-up",
+   "record_id": "tarot-rws-1909-004",
+   "orientation": "up",
+   "text_zh": "立规矩、定计划，稳定的结构会帮你走得更远。",
+   "basis": "皇帝正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-04-rev",
+   "record_id": "tarot-rws-1909-004",
+   "orientation": "rev",
+   "text_zh": "控制太紧反而僵硬，适当放手，留出调整的空间。",
+   "basis": "皇帝逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-05-up",
+   "record_id": "tarot-rws-1909-005",
+   "orientation": "up",
+   "text_zh": "向有经验的人请教，按成熟的方法走不会错。",
+   "basis": "教皇正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-05-rev",
+   "record_id": "tarot-rws-1909-005",
+   "orientation": "rev",
+   "text_zh": "规矩不一定都适合你，可以想想有没有更合适的做法。",
+   "basis": "教皇逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-06-up",
+   "record_id": "tarot-rws-1909-006",
+   "orientation": "up",
+   "text_zh": "面对选择时听从真心，也重视与人的连接和承诺。",
+   "basis": "恋人正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-06-rev",
+   "record_id": "tarot-rws-1909-006",
+   "orientation": "rev",
+   "text_zh": "心里有两种声音在拉扯，先想清楚自己真正在意什么。",
+   "basis": "恋人逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-07-up",
+   "record_id": "tarot-rws-1909-007",
+   "orientation": "up",
+   "text_zh": "目标明确就全力推进，意志会带你越过阻碍。",
+   "basis": "战车正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-07-rev",
+   "record_id": "tarot-rws-1909-007",
+   "orientation": "rev",
+   "text_zh": "方向不清时用力越猛越容易偏，先停下来校准方向。",
+   "basis": "战车逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-08-up",
+   "record_id": "tarot-rws-1909-008",
+   "orientation": "up",
+   "text_zh": "温和而坚定的力量最持久，耐心比强硬更有效。",
+   "basis": "力量正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-08-rev",
+   "record_id": "tarot-rws-1909-008",
+   "orientation": "rev",
+   "text_zh": "别对自己太苛刻，信心不足时先从小事找回节奏。",
+   "basis": "力量逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-09-up",
+   "record_id": "tarot-rws-1909-009",
+   "orientation": "up",
+   "text_zh": "适合独处与沉淀，给自己一点安静的时间想清楚。",
+   "basis": "隐士正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-09-rev",
+   "record_id": "tarot-rws-1909-009",
+   "orientation": "rev",
+   "text_zh": "闭门太久会与外界脱节，适时走出来听听别人的看法。",
+   "basis": "隐士逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-10-up",
+   "record_id": "tarot-rws-1909-010",
+   "orientation": "up",
+   "text_zh": "局面正在转动，留意变化中出现的新机会。",
+   "basis": "命运之轮正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-10-rev",
+   "record_id": "tarot-rws-1909-010",
+   "orientation": "rev",
+   "text_zh": "一时的不顺是周期的一部分，稳住节奏等风向回转。",
+   "basis": "命运之轮逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-11-up",
+   "record_id": "tarot-rws-1909-011",
+   "orientation": "up",
+   "text_zh": "公平看待每一方，按事实和原则做决定。",
+   "basis": "正义正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-11-rev",
+   "record_id": "tarot-rws-1909-011",
+   "orientation": "rev",
+   "text_zh": "留意是否有偏颇或遗漏，把条款和细节再核对一遍。",
+   "basis": "正义逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-12-up",
+   "record_id": "tarot-rws-1909-012",
+   "orientation": "up",
+   "text_zh": "暂停不是浪费，换个角度看，答案可能就在眼前。",
+   "basis": "倒吊人正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-12-rev",
+   "record_id": "tarot-rws-1909-012",
+   "orientation": "rev",
+   "text_zh": "别在原地耗太久，该做的取舍就做出来。",
+   "basis": "倒吊人逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-13-up",
+   "record_id": "tarot-rws-1909-013",
+   "orientation": "up",
+   "text_zh": "一个阶段在结束，放下旧的，才有空间迎接新的。",
+   "basis": "死神正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-13-rev",
+   "record_id": "tarot-rws-1909-013",
+   "orientation": "rev",
+   "text_zh": "抗拒改变只会拖长不适，试着接受正在发生的转变。",
+   "basis": "死神逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-14-up",
+   "record_id": "tarot-rws-1909-014",
+   "orientation": "up",
+   "text_zh": "找到平衡点，慢慢调和，比一步到位更稳妥。",
+   "basis": "节制正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-14-rev",
+   "record_id": "tarot-rws-1909-014",
+   "orientation": "rev",
+   "text_zh": "节奏有点失衡，留意哪里用力过猛、哪里被忽视了。",
+   "basis": "节制逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-15-up",
+   "record_id": "tarot-rws-1909-015",
+   "orientation": "up",
+   "text_zh": "留意让你欲罢不能的习惯或关系，看清它的代价。",
+   "basis": "恶魔正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-15-rev",
+   "record_id": "tarot-rws-1909-015",
+   "orientation": "rev",
+   "text_zh": "你已经意识到束缚所在，现在是松开它的时候。",
+   "basis": "恶魔逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-16-up",
+   "record_id": "tarot-rws-1909-016",
+   "orientation": "up",
+   "text_zh": "突来的变化会打乱计划，先保护好最重要的部分。",
+   "basis": "高塔正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-16-rev",
+   "record_id": "tarot-rws-1909-016",
+   "orientation": "rev",
+   "text_zh": "风暴的余波还在，别急着重建，先确认地基稳固。",
+   "basis": "高塔逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-17-up",
+   "record_id": "tarot-rws-1909-017",
+   "orientation": "up",
+   "text_zh": "希望还在，保持信念，慢慢修复、慢慢靠近目标。",
+   "basis": "星星正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-17-rev",
+   "record_id": "tarot-rws-1909-017",
+   "orientation": "rev",
+   "text_zh": "暂时看不到光也别放弃，给自己一点耐心和鼓励。",
+   "basis": "星星逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-18-up",
+   "record_id": "tarot-rws-1909-018",
+   "orientation": "up",
+   "text_zh": "信息还不清楚，别被不安牵着走，多确认再判断。",
+   "basis": "月亮正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-18-rev",
+   "record_id": "tarot-rws-1909-018",
+   "orientation": "rev",
+   "text_zh": "迷雾正在散去，之前的疑虑会慢慢有答案。",
+   "basis": "月亮逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-19-up",
+   "record_id": "tarot-rws-1909-019",
+   "orientation": "up",
+   "text_zh": "状态明朗，适合大方展示自己，好事值得分享。",
+   "basis": "太阳正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-19-rev",
+   "record_id": "tarot-rws-1909-019",
+   "orientation": "rev",
+   "text_zh": "好运仍在，只是来得慢一点，保持乐观继续做。",
+   "basis": "太阳逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-20-up",
+   "record_id": "tarot-rws-1909-020",
+   "orientation": "up",
+   "text_zh": "是时候回应内心的召唤，为过去的努力做个总结。",
+   "basis": "审判正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-20-rev",
+   "record_id": "tarot-rws-1909-020",
+   "orientation": "rev",
+   "text_zh": "别困在自我怀疑里，旧事可以翻篇，重新出发。",
+   "basis": "审判逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-21-up",
+   "record_id": "tarot-rws-1909-021",
+   "orientation": "up",
+   "text_zh": "一段旅程即将圆满，享受成果，也准备下一个起点。",
+   "basis": "世界正位，参考常见现代牌义",
+   "status": "示例待审校"
+  },
+  {
+   "id": "n-tarot-21-rev",
+   "record_id": "tarot-rws-1909-021",
+   "orientation": "rev",
+   "text_zh": "只差最后一步，把收尾的细节补齐再庆祝。",
+   "basis": "世界逆位，参考常见现代牌义",
+   "status": "示例待审校"
+  }
+ ]
+}

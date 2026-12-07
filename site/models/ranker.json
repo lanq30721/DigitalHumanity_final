@@ -1,0 +1,19 @@
+{
+ "bias": -2.0,
+ "w": {
+  "cat": 2.0,
+  "tag": 2.5,
+  "bind": 3.0,
+  "sim": 1.0,
+  "conflict": -3.0
+ },
+ "trained": false,
+ "features": [
+  "cat",
+  "tag",
+  "bind",
+  "sim",
+  "conflict"
+ ],
+ "_说明": "手设默认权重。人工标注满 60 行后运行 python3 training/train_ranker.py 重新训练。"
+}

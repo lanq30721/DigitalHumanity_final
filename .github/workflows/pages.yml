@@ -1,0 +1,37 @@
+# 把 site/ 发布到 GitHub Pages。仓库 Settings → Pages → Source 选「GitHub Actions」后生效。
+# site/data 与 site/assets 里的生成文件需要先在本地导出并提交（见 README）。
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check generated files
+        run: |
+          for f in site/data/draw-pools.json site/data/variants.json site/data/kiyomizu.json site/assets/bg/hero.jpg; do
+            test -f "$f" || { echo "缺少 $f：请先运行 python3 tools/build_site.py --src .. --assets 并提交"; exit 1; }
+          done
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
