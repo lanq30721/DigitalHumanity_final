@@ -1,0 +1,4 @@
+{
+  "_说明": "背景音乐曲目。只放可以公开发布的音频：CC0、CC BY（在 artist、license、url 里署名）、公有领域录音等，文件放 site/assets/audio/。scene：home=首页与抽签，detail=其余页面，both=两处都可选。网易云、QQ 音乐等平台下载的歌曲只授权个人收听，不要放进来。示例：{\"id\": \"satie-gym1\", \"title\": \"Gymnopédie No.1\", \"artist\": \"Erik Satie\", \"license\": \"公有领域录音\", \"url\": \"https://…\", \"file\": \"assets/audio/gymnopedie-1.mp3\", \"scene\": \"detail\"}",
+  "tracks": []
+}
