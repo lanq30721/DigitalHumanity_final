@@ -3,6 +3,7 @@ import { loadNormMap, norm } from './text.js';
 import { IntentModel } from './intent.js';
 import { Ranker } from './ranker.js';
 import { draw } from './draw.js';
+import { initBgm, setBgmScene, bgmTracks } from './bgm.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -163,6 +164,7 @@ async function boot() {
   bindExplore();
   bindHistory();
   bindRack();
+  initBgm();
   window.addEventListener('hashchange', route);
   try {
     const [pools, , intent, ranker, sites] = await Promise.all([
@@ -176,7 +178,7 @@ async function boot() {
     f.textContent = `缺少数据文件 ${e.message}。请在仓库根目录运行 python3 tools/build_site.py --src <赛博占卜目录>，再用 python3 -m http.server 打开 site/。`;
     return;
   }
-  loadLunar().then(() => { updateLunar(); const v = document.body.dataset.view; if (v === 'result') renderResult(); if (v === 'history') renderHistory(); });
+  loadLunar().then(() => { updateLunar(); renderMingpan(); const v = document.body.dataset.view; if (v === 'result') renderResult(); if (v === 'history') renderHistory(); });
   classify();
   route();
 }
@@ -194,14 +196,75 @@ function route() {
     a.setAttribute('aria-current', cur ? 'page' : 'false');
   });
   window.scrollTo(0, 0);
+  setBgmScene(v);
+  placeNotes(v);
   if (!S.data) return;
   ({ draw: renderDraw, result: renderResult, history: renderHistory, rack: renderRackView, explore: renderExplore, variants: renderVariants, sources: renderSources })[v]?.();
+}
+
+// 浮动音符：首页、结果页、来源页的背景里，一枚蓝色渐变、带金光的大音符，周围小音符慢慢飘
+const NOTE_VIEWS = new Set(['ask', 'result', 'sources']);
+const NOTES_SVG = `<svg width="0" height="0" style="position:absolute"><defs>
+    <linearGradient id="nb-blue" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#d6e6ff"/><stop offset=".42" stop-color="#5b8fdc"/><stop offset="1" stop-color="#16397a"/></linearGradient>
+    <symbol id="nb-1" viewBox="0 0 32 40"><ellipse cx="10" cy="32" rx="6.4" ry="4.6" transform="rotate(-22 10 32)"/><rect x="14.4" y="5" width="2.2" height="27" rx="1"/><path d="M16.6 5c5.6 3.2 9.6 7.2 6.6 16.2.8-6-2.2-9.4-6.6-10.6z"/></symbol>
+    <symbol id="nb-2" viewBox="0 0 40 44"><ellipse cx="8.6" cy="36" rx="6.2" ry="4.5" transform="rotate(-22 8.6 36)"/><ellipse cx="28.6" cy="32" rx="6.2" ry="4.5" transform="rotate(-22 28.6 32)"/>
+      <rect x="12.9" y="9" width="2.2" height="27" rx="1"/><rect x="32.9" y="5" width="2.2" height="27" rx="1"/><path d="M12.9 9 35.1 4.4v5.6L12.9 14.6z"/></symbol></defs></svg>
+  <div class="nb-cluster"><span class="nb-halo"></span>
+    <svg class="nb-big" viewBox="0 0 40 44"><use href="#nb-2" fill="url(#nb-blue)"/></svg>
+    ${[[1, 8, 18, 22, 0], [2, 74, 10, 30, 2.4], [1, 86, 58, 18, 4.8], [1, 14, 70, 20, 1.6], [2, 52, 82, 24, 6], [1, 30, 2, 14, 3.4], [1, 92, 30, 13, 7.2], [2, 4, 44, 16, 5.4]]
+      .map(([k, x, y, w, dl], i) => `<svg class="nb-s ${i % 3 ? 'gold' : 'pearl'}" style="left:${x}%;top:${y}%;width:${w}px;animation-delay:-${dl}s" viewBox="0 0 ${k === 1 ? '32 40' : '40 44'}"><use href="#nb-${k}"/></svg>`).join('')}
+  </div>`;
+let notesEl = null;
+function placeNotes(v) {
+  if (!notesEl) {
+    notesEl = document.createElement('div');
+    notesEl.className = 'notes-bg';
+    notesEl.setAttribute('aria-hidden', 'true');
+    notesEl.innerHTML = NOTES_SVG;
+  }
+  if (!NOTE_VIEWS.has(v)) { notesEl.remove(); return; }
+  // 首页的星图在 .ask 自己的层里，音符要放进去才不会被盖住
+  const host = v === 'ask' ? $('.view.ask') : document.body;
+  if (notesEl.parentNode !== host) host.append(notesEl);
 }
 
 // ---------------------------------------------------------------------------
 // P2 · 输入页
 // ---------------------------------------------------------------------------
-function updateLunar() { $('#lunar').textContent = lunarLine(S.date); }
+function updateLunar() {
+  $('#lunar').textContent = lunarLine(S.date);
+  // 今日黄历：节气、值宿、宜忌
+  const al = $('#almanac');
+  if (!window.Solar || !S.date) { al.innerHTML = ''; return; }
+  const { y, m, d } = ymd(S.date);
+  const l = window.Solar.fromYmd(y, m, d).getLunar();
+  const jq = l.getJieQi() || l.getPrevJieQi().getName();
+  const list = a => a.slice(0, 4).map(esc).join('　');
+  al.innerHTML = `<span class="alm-k">节气·${esc(jq)}</span><span class="alm-k">值宿·${esc(l.getXiu() + l.getZheng() + l.getAnimal())}</span>
+    <span class="alm yi"><i>宜</i>${list(l.getDayYi())}</span><span class="alm ji"><i>忌</i>${list(l.getDayJi())}</span>`;
+}
+
+// 生辰命盘：依节气排四柱（立春换岁、交节换月），附纳音与日主五行
+const WX = { 甲: '木', 乙: '木', 丙: '火', 丁: '火', 戊: '土', 己: '土', 庚: '金', 辛: '金', 壬: '水', 癸: '水', 寅: '木', 卯: '木', 巳: '火', 午: '火', 申: '金', 酉: '金', 亥: '水', 子: '水', 辰: '土', 戌: '土', 丑: '土', 未: '土' };
+const WXC = { 木: 'mu', 火: 'huo', 土: 'tu', 金: 'jin', 水: 'shui' };
+function renderMingpan() {
+  const el = $('#mingpan');
+  if (!S.birth || !window.Solar) { el.hidden = true; el.innerHTML = ''; return; }
+  const { y, m, d } = ymd(S.birth);
+  const hasHour = S.hour !== '';
+  const l = window.Solar.fromYmdHms(y, m, d, hasHour ? Number(S.hour) : 12, 0, 0).getLunar();
+  const ec = l.getEightChar();
+  const cols = [['年柱', ec.getYear(), ec.getYearNaYin()], ['月柱', ec.getMonth(), ec.getMonthNaYin()], ['日柱', ec.getDay(), ec.getDayNaYin()],
+    ['时柱', hasHour ? ec.getTime() : '', hasHour ? ec.getTimeNaYin() : '未填时辰']];
+  const ch = c => `<b class="wx-${WXC[WX[c]]}" title="${c} · ${WX[c]}">${c}</b>`;
+  const dg = ec.getDayGan();
+  el.innerHTML = `<p class="mp-head"><span>农历 ${l.getYearInChinese()}年 ${l.getMonthInChinese()}月${l.getDayInChinese()}${hasHour ? ` · ${l.getTimeZhi()}时` : ''}</span>
+      <span>生肖${l.getYearShengXiaoByLiChun()} · 日主 ${dg}${WX[dg]}</span></p>
+    <div class="mp-cols">${cols.map(([lab, gz, ny]) => `<div class="mp-col${gz ? '' : ' empty'}"><span class="mp-lab">${lab}</span>${gz ? ch(gz[0]) + ch(gz[1]) : '<b>？</b><b>？</b>'}<span class="mp-ny">${ny}</span></div>`).join('')}</div>
+    <p class="mp-foot">依节气排盘 · 立春换岁</p>`;
+  el.hidden = false;
+  el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal');
+}
 
 let tq = 0;
 function bindAsk() {
@@ -209,8 +272,8 @@ function bindAsk() {
   $('#f-date').addEventListener('change', e => { S.date = e.target.value || todayStr(); updateLunar(); });
   $('#f-q').addEventListener('input', e => { S.question = e.target.value; clearTimeout(tq); tq = setTimeout(classify, 120); });
   $('#f-name').addEventListener('input', e => { S.name = e.target.value; });
-  $('#f-birth').addEventListener('change', e => { S.birth = e.target.value; loadLunar(); });
-  $('#f-hour').addEventListener('change', e => { S.hour = e.target.value; });
+  $('#f-birth').addEventListener('change', e => { S.birth = e.target.value; loadLunar().then(renderMingpan); });
+  $('#f-hour').addEventListener('change', e => { S.hour = e.target.value; renderMingpan(); });
   $('#f-seed').addEventListener('change', e => { S.seed = e.target.checked; });
   f.addEventListener('submit', e => { e.preventDefault(); startDraw(ORDER); });
   $('#b-one').addEventListener('click', e => {
@@ -954,7 +1017,8 @@ async function renderSources() {
       <li>日本底图：Natural Earth 1:50m，公有领域。日本板块背景画是代码生成的原创矢量画（tools/make_shrine.py）。</li>
       <li>历法与八字：<a href="https://github.com/6tail/lunar-javascript" target="_blank" rel="noopener">lunar-javascript</a>（MIT），本地文件。</li>
       <li>字形归一表：由 OpenCC 的 jp2t 与 t2s 词典生成的单字对照，用于分类和异文比对。</li>
-      <li>字体：拉丁标题用 Cormorant Garamond（SIL OFL 1.1，字体文件随网站发布）；中文用访问者设备上的宋体与无衬线字体。</li></ul>`;
+      <li>字体：拉丁标题用 Cormorant Garamond（SIL OFL 1.1，字体文件随网站发布）；中文用访问者设备上的宋体与无衬线字体。</li>
+      <li>背景音乐：「星夜」「签堂」由本站用 Web Audio 在浏览器里实时生成，原创，无版权限制；默认不播放。${bgmTracks().map(t => `<br>${esc(t.title)}${t.artist ? ` · ${esc(t.artist)}` : ''}${t.license ? `（${esc(t.license)}）` : ''}${t.url ? ` <a href="${esc(t.url)}" target="_blank" rel="noopener">来源</a>` : ''}`).join('')}</li></ul>`;
 }
 
 boot();
