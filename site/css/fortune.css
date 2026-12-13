@@ -1,0 +1,106 @@
+.result.has-fortune {
+  position: relative;
+  isolation: isolate;
+}
+.result.has-fortune::before, .result.has-fortune::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: center / cover no-repeat;
+}
+.result.has-fortune::before {
+  background-color: #d4eafa;
+  background-image: linear-gradient(#b4ddf346, #9dd6f34f), url(../assets/fortune/aqua.webp);
+}
+.result.has-fortune::after {
+  background-color: #101a48;
+  background-image: linear-gradient(#10194355, #10183ca6), url(../assets/fortune/night.webp);
+  opacity: var(--fortune-darkness, 0);
+  transition: opacity .65s ease;
+}
+.result.has-fortune .r-head {
+  padding: clamp(16px, 2.6vw, 32px);
+  border-radius: var(--radius);
+  background: #f2f7fff0;
+}
+.result.has-fortune .compare:not(:empty) { background: #f3f6ffed; }
+.result.has-fortune .rack-line a { color: #152748; background: #edf5ff; padding: .2em .6em; border-radius: 4px; }
+.fortune-score { margin: .65em 0 0; color: #253964; }
+.fortune-score strong { font: 700 1.8em/1 var(--latin); margin-inline: .25em; }
+.fortune-score small { display: block; color: #495b77; margin-top: .3em; }
+.fortune-egg {
+  width: min(880px, calc(100% - 28px));
+  max-height: 90dvh;
+  border: 1px solid #ddc396ad;
+  border-radius: 20px;
+  padding: clamp(22px, 5vw, 58px);
+  background: #131d45;
+  color: #fbf1df;
+  box-shadow: 0 24px 90px #070e38a6;
+}
+.fortune-egg.lucky {
+  background: linear-gradient(90deg, #141c4660, transparent 80%), url(../assets/fortune/night.webp) center / cover;
+}
+.fortune-egg.lucky img {
+  width: 100%;
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 6px 10px #16235777) drop-shadow(0 0 12px #fbe3a54d);
+}
+.fortune-egg.lucky[open] img {
+  animation: star-arrival .94s cubic-bezier(.22,.74,.26,1) both;
+}
+@keyframes star-arrival {
+  0% { opacity: 0; transform: translateY(24px) scale(.75) rotate(-7deg); }
+  65% { opacity: 1; transform: translateY(-7px) scale(1.03) rotate(2deg); }
+  100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fortune-egg.lucky[open] h2 {
+    background-size: 100% 200%;
+    animation: gilt-shine 1.25s ease-out both;
+  }
+  @keyframes gilt-shine {
+    from { background-position: center bottom; }
+    to { background-position: center 35%; }
+  }
+}
+.fortune-egg::backdrop { background: #101735aa; backdrop-filter: blur(5px); }
+.fortune-egg[open] { animation: fortune-appear .5s ease-out both; }
+.fortune-egg-content { display: grid; grid-template-columns: 1fr 1.1fr; gap: 20px; align-items: center; }
+.fortune-egg h2 { font-size: clamp(30px, 5vw, 56px); text-wrap: balance; color: #fff0d2; line-height: 1.23; }
+.fortune-egg.lucky h2 {
+  background: linear-gradient(175deg, #fff3c7 12%, #efca83 48%, #d6a263 92%);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 6px #ffcc7155);
+}
+.fortune-egg p { font-size: 18px; }
+.fortune-egg img {
+  width: min(100%, 230px);
+  max-height: 38dvh;
+  object-fit: contain;
+  justify-self: center;
+  border-radius: 14px;
+  box-shadow: 0 8px 28px #0d153a84;
+}
+.fortune-egg[open] img { animation: fortune-float .7s .08s ease-out both; }
+.fortune-egg button { cursor: pointer; border: 1px solid #ffe1ab9e; border-radius: 20px; background: #fff5ce1c; padding: 6px 19px; }
+@keyframes fortune-appear { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+@keyframes fortune-float { from { opacity: 0; transform: translateY(15px); } }
+@media (max-width: 600px) {
+  .result.has-fortune::before {
+    background-image: linear-gradient(#b4ddf346, #9dd6f34f), url(../assets/fortune/aqua-mobile.webp);
+  }
+  .result.has-fortune::after {
+    background-image: linear-gradient(#10194355, #10183ca6), url(../assets/fortune/night-mobile.webp);
+  }
+  .fortune-egg-content { grid-template-columns: 1fr; gap: 12px; text-align: center; }
+  .fortune-egg img { grid-row: 1; max-width: 68vw; }
+  .fortune-egg.lucky {
+    background: linear-gradient(transparent, #10173beb 65%), url(../assets/fortune/night-mobile.webp) center / cover;
+  }
+}
+@media (forced-colors: active) { .fortune-egg.lucky h2 { color: CanvasText; } }
