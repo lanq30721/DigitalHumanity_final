@@ -106,8 +106,11 @@ function fadeAudio(el, to, ms, done) {
   requestAnimationFrame(step);
 }
 
-const optionsFor = sc => [SCENES[sc], ...tracks.filter(t => t.scene === sc || t.scene === 'both')];
-const chosen = sc => optionsFor(sc).find(o => o.id === prefs[sc]) || SCENES[sc];
+const optionsFor = sc => [...tracks.filter(t => t.scene === sc || t.scene === 'both'), SCENES[sc] || SCENES.detail];
+const localPre = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+let presenting = localPre && new URLSearchParams(location.search).has('pre');
+const personal = [['宝船','3451003254'], ['马 · 昆明现场','2613681664'], ['超度我 · 昆明现场','2613680867'], ['荒唐谣','3368793123']];
+const chosen = sc => optionsFor(sc).find(o => o.id === prefs[sc]) || optionsFor(sc)[0];
 
 function stopCurrent() {
   if (gen) { stopGen(gen); gen = null; }
@@ -129,7 +132,10 @@ function playChoice(choice) {
   } else {
     file = new Audio(choice.file);
     file.loop = true; file.volume = 0;
-    file.play().then(() => fadeAudio(file, prefs.vol, 1200)).catch(() => { file = null; });
+    const active = file;
+    active.play().then(() => { if (file === active) fadeAudio(active, prefs.vol, 900); }).catch(() => {
+      if (file === active) { stopCurrent(); playing = false; render(); }
+    });
   }
 }
 
@@ -137,14 +143,19 @@ let ui = {};
 function render() {
   ui.btn.setAttribute('aria-pressed', String(playing));
   ui.btn.setAttribute('aria-label', playing ? '暂停背景音乐' : '播放背景音乐');
+  const note = document.querySelector('.nb-big');
+  note?.setAttribute('aria-pressed', String(playing));
+  note?.setAttribute('aria-label', ui.btn.getAttribute('aria-label'));
   document.body.classList.toggle('bgm-on', playing);
   if (ui.pop.hidden) return;
   const cur = chosen(scene);
-  ui.pop.innerHTML = `<p class="bgm-title">背景音乐 · ${scene === 'home' ? '首页' : '详情页'}</p>
+  ui.pop.innerHTML = `<p class="bgm-title">背景音乐 · ${({home:'首页',detail:'详情页',sources:'来源',japan:'日本灵签'})[scene]}</p>
     <div class="bgm-list" role="radiogroup" aria-label="曲目">${optionsFor(scene).map(o => `<label class="bgm-item"><input type="radio" name="bgm-track" value="${esc(o.id)}"${o.id === cur.id ? ' checked' : ''}>
       <span><b>${esc(o.title)}</b><small>${o.id.startsWith('gen:') ? '本站实时生成 · 无版权限制' : `${esc(o.artist || '')}${o.license ? ` · ${esc(o.license)}` : ''}`}</small></span></label>`).join('')}</div>
     <label class="bgm-vol">音量<input type="range" min="0" max="1" step="0.05" value="${prefs.vol}" id="bgm-vol"></label>
-    <button type="button" class="btn sm-text${playing ? '' : ' primary'}" id="bgm-play">${playing ? '暂停' : '播放'}</button>`;
+    <button type="button" class="btn sm-text${playing ? '' : ' primary'}" id="bgm-play">${playing ? '暂停' : '播放'}</button>
+    ${localPre ? '<button class="link" type="button" id="pre-toggle">'+(presenting?'退出演示':'演示模式')+'</button>' : ''}
+    ${presenting ? '<details class="personal"><summary>私货</summary>'+personal.map(([name,id])=>'<a href="orpheus://song/'+id+'/?autoplay=1">'+name+'</a>').join('')+'</details>' : ''}`;
 }
 
 function toggle() {
@@ -171,6 +182,19 @@ export async function initBgm() {
   ui.pop.addEventListener('click', e => {
     e.stopPropagation();
     if (e.target.id === 'bgm-play') toggle();
+    if (e.target.id === 'pre-toggle') { presenting = !presenting; render(); }
+    const link = e.target.closest('.personal a');
+    if (link) {
+      const native = new URLSearchParams(location.search).get('native');
+      if (native && localPre) {
+        e.preventDefault();
+        const id = new URL(link.href).pathname.split('/')[1];
+        fetch('/native/' + id, {method:'POST', headers:{'X-Preview-Token':native}})
+          .then(r => { if (!r.ok) throw Error(); })
+          .catch(() => { ui.pop.insertAdjacentHTML('beforeend', '<p role="status">未能打开网易云音乐，请重新启动本机演示。</p>'); });
+      }
+      if (playing) toggle();
+    }
   });
   ui.pop.addEventListener('change', e => {
     if (e.target.name === 'bgm-track') {
@@ -196,7 +220,7 @@ export async function initBgm() {
 
 // 页面切换时换场景：首页与抽签用「首页」曲目，其余页面用「详情页」曲目
 export function setBgmScene(v) {
-  const next = v === 'ask' || v === 'draw' ? 'home' : 'detail';
+  const next = v === 'sources' || v === 'japan' ? v : v === 'ask' || v === 'draw' ? 'home' : 'detail';
   if (next === scene) return;
   scene = next;
   if (playing) {
