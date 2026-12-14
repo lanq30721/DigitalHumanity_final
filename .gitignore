@@ -8,6 +8,3 @@ node_modules/
 /asset/
 /dist/
 
-# 角色贴图（玉桂狗、游戏角色表情包）有版权，只留在本地汇报用，不进公开仓库
-site/assets/fortune/cinnamoroll*.webp
-site/assets/fortune/encouragement-*.webp
