@@ -3,7 +3,7 @@ import { loadNormMap, norm } from './text.js';
 import { IntentModel } from './intent.js';
 import { Ranker } from './ranker.js';
 import { draw } from './draw.js';
-import { initBgm, setBgmScene, setBgmDemo, bgmTracks } from './bgm.js';
+import { initBgm, setBgmScene, setBgmDemo, bgmTracks, bgmCredits } from './bgm.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -1019,7 +1019,8 @@ async function renderSources() {
       <li>历法与八字：<a href="https://github.com/6tail/lunar-javascript" target="_blank" rel="noopener">lunar-javascript</a>（MIT），本地文件。</li>
       <li>字形归一表：由 OpenCC 的 jp2t 与 t2s 词典生成的单字对照，用于分类和异文比对。</li>
       <li>字体：拉丁标题用 Cormorant Garamond（SIL OFL 1.1，字体文件随网站发布）；中文用访问者设备上的宋体与无衬线字体。</li>
-      <li>背景音乐：「星夜」「签堂」由本站用 Web Audio 在浏览器里实时生成，原创，无版权限制；默认不播放。${bgmTracks().map(t => `<br>${esc(t.title)}${t.artist ? ` · ${esc(t.artist)}` : ''}${t.license ? `（${esc(t.license)}）` : ''}${t.url ? ` <a href="${esc(t.url)}" target="_blank" rel="noopener">来源</a>` : ''}`).join('')}</li></ul>`;
+      <li>背景音乐：「星夜」「签堂」由本站用 Web Audio 在浏览器里实时生成，原创，无版权限制；默认不播放。${bgmTracks().filter(t => !t.group).map(t => `<br>${esc(t.title)}${t.artist ? ` · ${esc(t.artist)}` : ''}${t.license ? `（${esc(t.license)}）` : ''}${t.url ? ` <a href="${esc(t.url)}" target="_blank" rel="noopener">来源</a>` : ''}`).join('')}</li>
+      ${bgmCredits().length ? `<li>中式、日式、塔罗三类背景音乐选自以下曲目，均来自 <a href="https://pixabay.com/music/" target="_blank" rel="noopener">Pixabay</a>，按 Pixabay Content License 使用：<ul class="credits">${bgmCredits().map(c => `<li>${esc(c.title)}${c.artist ? ` · ${esc(c.artist)}` : ''}${c.id ? `（Pixabay #${esc(c.id)}）` : ''}</li>`).join('')}</ul></li>` : ''}</ul>`;
 }
 
 boot();
