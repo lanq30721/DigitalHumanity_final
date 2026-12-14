@@ -140,3 +140,22 @@
   #ex-var .dh-turn {padding-inline:9px}
   #ex-var .dh-turn button {width:24px}
 }
+
+/* 吉凶与人事 */
+.dd-legend {display:flex;gap:18px;font-size:14px;color:#445569;margin-block:6px 2px}
+.dd-legend i {display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:-1px}
+.dd-row {display:grid;grid-template-columns:9em 1fr;gap:10px;align-items:center;padding-block:10px;border-bottom:1px solid var(--line)}
+.dd-row>b {font-size:16px}
+.dd-row>b small {display:block;font-size:12px;font-weight:normal;color:#596776}
+.dd-track {position:relative;height:54px;background:repeating-linear-gradient(to right,#b3925c33 0 1px,transparent 1px 25%)}
+.dd-axis {border-bottom:0;padding-block:0}
+.dd-axis .dd-track {height:18px;background:none}
+.dd-axis span {position:absolute;transform:translateX(-50%);font-size:12px;color:#596776}
+.dd-ci {position:absolute;height:2px;background:var(--c);opacity:.75}
+#ex-var .dd-dot {position:absolute;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--c);color:white;font-size:11px;line-height:18px;text-align:center;box-shadow:0 0 0 2px #fffdf8}
+#ex-var .dd-dot:is(:hover,:focus-visible,[aria-pressed=true]) {box-shadow:0 0 0 2px #fffdf8,0 0 0 4px #25343f;outline:0;z-index:1}
+.dd-table {border-collapse:collapse;font-size:13px;margin-top:14px;color:#445569}
+.dd-table caption {text-align:left;font-size:12px;color:#596776}
+.dd-table :is(th,td) {padding:3px 10px 3px 0;text-align:left;font-weight:normal}
+.dd-table th:first-child {font-weight:600}
+@media (max-width:760px){.dd-row{grid-template-columns:6.5em 1fr}.dd-row>b small{display:none}}
