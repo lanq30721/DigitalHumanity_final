@@ -30,6 +30,7 @@ export function renderFortune(results, { celebrate = false } = {}) {
   const result = readout.closest('.result');
   readout.hidden = !score;
   result.classList.toggle('has-fortune', !!score);
+  result.classList.toggle('dark-fortune', !!score && score.total < 50);
   if (!score) return;
 
   result.style.setProperty('--fortune-darkness', 1 - score.total / 100);
