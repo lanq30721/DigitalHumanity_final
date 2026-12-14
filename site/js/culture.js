@@ -1,5 +1,5 @@
 // 文化展只读本地语料，不接入抽签逻辑。
-const names = ['判词分布','意象共现','主题提取','跨本寻句','签诗细读','版本校勘'];
+const names = ['判词分布','意象共现','主题提取','跨本寻句','签诗细读','版本校勘','吉凶与人事'];
 const groups = ['上段','中段','下段','不明'];
 const rules = {
   gy:[['上签','中上签'],['中签'],['中下签','下签']],
@@ -16,7 +16,7 @@ const btn = (type,value,label,on=false,attrs='') =>
 const options = (list,current) => list.map(([v,l])=>`<option value="${esc(v)}" ${v===current?'selected':''}>${esc(l)}</option>`).join('');
 const toggle = (type,labels,sel) => `<div class="dh-switch">${labels.map((l,i)=>btn(type,i,l,i===sel)).join('')}</div>`;
 const pct = (n,d) => Number((100*n/d).toFixed(1))+'%';
-const state = {page:0, echo:'gy38-ss38', length:4, mode:0, set:'ss', grade:2, word:'月', near:'云', focus:'', topic:3, story:0, pos:0};
+const state = {page:0, echo:'gy38-ss38', length:4, mode:0, set:'ss', grade:2, word:'月', near:'云', focus:'', topic:3, story:0, pos:0, dm:'any', db:0};
 let data, pending;
 const box = () => document.querySelector('#dh-body');
 const shell = () => document.querySelector('#ex-var');
@@ -44,7 +44,7 @@ function reader(rows,title,words=[]) {
     <div><button type="button" data-dh="prev" aria-label="上一签" ${state.pos?'':'disabled'}>‹</button>
     <select id="dh-pos" aria-label="跳至签诗">${options(rows.map((r,i)=>[i,`${i+1} / ${rows.length}`]),state.pos)}</select>
     <button type="button" data-dh="next" aria-label="下一签" ${state.pos+1===rows.length?'disabled':''}>›</button></div></div>
-    ${poem(rows[state.pos],words)}</aside>`;
+    ${poem(rows[state.pos],typeof words==='function'?words(rows[state.pos]):words)}</aside>`;
 }
 
 function grades(){
@@ -198,6 +198,75 @@ function reading(){
     ${state.story===3?`<div class="dh-fs">${reader(f,'伏见稻荷 · 和歌逐番读')}<p>本地第 1 至 32 番缺第 25 番。所收 31 支中，各原级的数量如下。<br>${[...new Set(f.map(r=>r.g))].map(g=>esc(g)+' '+f.filter(r=>r.g===g).length).join('　')}</p></div>`:''}
     <p class="dh-note">以上为本展的文本解读。高亮沿用统一字形检索，正文保留原字。</p>`;
 }
+
+// 「吉凶与人事」：按词表给每首签诗标出对人提出的要求，与等级三档交叉。
+// 词表与课程报告中的 Python 版一致；统一字形后逐首匹配，同首同类只计一次。
+const lexicon = {
+  ACT: '须(?!臾)|宜|莫|勿|休(?!休)|劝|切莫|好将|好把|且|不可|何须|勤|努力|用心|守|谨|慎|忍|耐|立志|坚持',
+  COND: '若|但(?!见)|只要|只须|方[能知得可为成显逢遂见是]|始[得知见逢成为可]|才[得能]|自然',
+  VIRT: '忠|(?<!真)正(?!是|值|好|当|月)|善|德|诚|孝|仁|义|志|修|积|宽心|放心|存心|心田|心地|心正|方寸|安心',
+  TURN: '终|渐|到头|他日|异日|来日|后来|一朝|自有|待|时来|云开|雾散|春来|春回|否极|回头|转'
+};
+const measures = [
+  ['any','任一要求','行动、条件或德行，至少一类','约一半签诗直接对人提出要求',
+   d=>`上段 ${d[0]}，中段 ${d[1]}，下段 ${d[2]}。上下两段相差约 6 个百分点，置换检验 p = 0.37，等级与「有没有提出要求」的关联很弱（Cramér's V = 0.06）。差距的 95% 区间从 −7 到 +20 个百分点，样本还不足以断言两段完全相同。能说的是：看不出等级决定一首签诗会不会叫人做事。`],
+  ['ACT','祈使','须 · 宜 · 莫 · 守 · 休','下签更常直接下令',
+   d=>`上段 ${d[0]}，下段 ${d[2]}。好签多说「宜」，坏签多说「莫」「守」「休」。差距不显著（p = 0.20），但方向一致：坏消息往往附带一条具体的做法。`],
+  ['COND','条件','若 · 方 · 始 · 自然','好签更爱附加条件',
+   d=>`上段 ${d[0]}，下段 ${d[2]}（p = 0.04）。观音第一签「若得此签非小可，人行忠正帝王宣」把上签写成有前提的许诺：好运要配得上。`],
+  ['VIRT','德行','忠 · 正 · 善 · 志 · 修 · 积','上签反而更常谈德行',
+   d=>`上段 ${d[0]}，下段只有 ${d[2]}（p = 0.004），是四类里差距最大的一类。好运常被写成积德、修身、守正的回报，下签则少谈德行、多谈等待。`],
+  ['TURN','转机','终 · 渐 · 待 · 自有 · 云开','转机不随等级增减',
+   d=>`上段 ${d[0]}，中段 ${d[1]}，下段 ${d[2]}（p = 0.86）。下签写「待」「渐」「终」的比例与上签相同：签诗不把未来封死。`]
+];
+let coded;
+function codeRows(){
+  if(coded) return coded;
+  const rx=Object.fromEntries(Object.entries(lexicon).map(([k,v])=>[k,new RegExp(v,'g')]));
+  coded=['gy','gd','wt','ss'].flatMap(key=>get(key).rows.filter(r=>r.t.length).map(r=>{
+    const text=r.t.join('｜'), hits={};
+    for(const k in rx) hits[k]=[...new Set([...text.matchAll(rx[k])].map(m=>m[0]))];
+    hits.any=[...hits.ACT,...hits.COND,...hits.VIRT];
+    return {r,band:rules[key].findIndex(b=>b.includes(r.g)),hits};
+  }).filter(x=>x.band>=0));
+  return coded;
+}
+function wilson(x,n){
+  const z=1.96,p=x/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;
+  return [p,c-h,c+h];
+}
+function deeds(){
+  const rows=codeRows(), max=.8, x=v=>`${(v/max*100).toFixed(1)}%`;
+  const stat=(m,b)=>{const sub=rows.filter(c=>c.band===b), k=sub.filter(c=>c.hits[m].length).length; return [k,sub.length,...wilson(k,sub.length)];};
+  const tag=s=>`${s[0]}/${s[1]}（${Math.round(100*s[2])}%）`;
+  const lines=measures.map(([m,name,words])=>`<div class="dd-row"><b>${name}<small>${words}</small></b><div class="dd-track">
+    ${[0,1,2].map(b=>{const s=stat(m,b);return `<i class="dd-ci" style="left:${x(s[3])};width:${x(s[4]-s[3])};--c:${shades[b]};top:${8+b*18}px"></i>`+
+      btn('deed',m+b,groups[b][0],state.dm===m&&state.db===b,`class="dd-dot" style="left:${x(s[2])};--c:${shades[b]};top:${b*18}px" title="${name} · ${groups[b]} ${tag(s)}" aria-label="${name} · ${groups[b]} ${tag(s)}，95% 区间 ${Math.round(100*s[3])}%–${Math.round(100*s[4])}%"`);}).join('')}
+    </div></div>`).join('');
+  const [m,name,,head,say]=measures.find(v=>v[0]===state.dm);
+  const pick=rows.filter(c=>c.band===state.db&&c.hits[m].length).map(c=>c.r);
+  const hitOf=new Map(rows.map(c=>[c.r.id,c.hits[m]]));
+  return `<div class="dh-line"><h3>上签和下签，都在叫人做什么？</h3><span class="dh-note">400 首有等级的签诗 · 词表编码</span></div>
+    <div class="dh-split"><div>
+    <p class="dh-note">观音、关帝、黄大仙、浅草寺四本，按本展的三档合并等级。圆点是含有该类字词的签诗比例，横线是 95% 置信区间（Wilson）。点圆点读对应的签。</p>
+    <div class="dd-legend">${[0,1,2].map(b=>`<span><i style="--c:${shades[b]}"></i>${groups[b]}</span>`).join('')}</div>
+    <div class="dd-chart"><div class="dd-row dd-axis"><b></b><div class="dd-track">${[0,.2,.4,.6].map(v=>`<span style="left:${x(v)}">${v*100}%</span>`).join('')}</div></div>${lines}</div>
+    <table class="dd-table"><caption>数据表</caption><tr><th></th>${groups.slice(0,3).map(g=>`<th>${g}</th>`).join('')}</tr>
+    ${measures.map(([mm,nn])=>`<tr><th>${nn}</th>${[0,1,2].map(b=>`<td>${tag(stat(mm,b))}</td>`).join('')}</tr>`).join('')}</table>
+    </div><div>
+    <h4>${head}</h4><p>${say([0,1,2].map(b=>tag(stat(m,b))))}</p>
+    ${reader(pick,`${name} · ${groups[state.db]} · ${pick.length} 首`,r=>hitOf.get(r.id)||[]).replace('dh-reader','dh-reader dd-reader')}
+    </div></div>
+    <div class="dh-coda"><h4>分数之外的那一天</h4>
+    <p>网站把中式签与日本签的等级各折成 0–100 再平均。以默认的观音签配浅草寺，一万种组合里有 24.6% 落在 30 分以下（弹出「今天要加油哦」），13.8% 在 80 分以上（换关帝签为 25.4% 与 15.5%，换黄大仙签为 32.0% 与 3.4%）。30 分以下的组合中，84% 至少有一张签写着行动、条件、德行或转机；全部组合是 88%。</p>
+    <p>低分的一天拿到的指引，几乎和平常一样多。分数由签号决定，是随机的；签纸上要人去做、去等、去守的事，并不随分数减少。这是我们给 30 分和 80 分两个彩蛋的理由：它们标记的是运气，不是这一天值不值得努力。</p>
+    <div class="dh-keys">${btn('deed','COND0','读「若得此签」的上签 →')}${btn('deed','TURN2','读写着转机的下签 →')}</div></div>
+    <details><summary>怎样编码？能信到什么程度？</summary>
+    <p>以一首签诗为单位，在统一字形后的诗句中匹配词表，同首同类只计一次。清水寺与浅草寺同源，不重复计；台南六十甲子签没有等级，伏见稻荷为和歌，都不进入统计。三档是本展的划分，观音、关帝、黄大仙、浅草寺的原级见「判词分布」。差异用置换检验（一万次，打乱等级标签）。弹窗比例由 draw-pools.json 中 100 × 100 种组合逐一计算，假设每支签被抽中的机会相同。</p>
+    <p>词表只看字面。它会漏掉隐含的要求，比如关帝第 66 签「耕耘只可在乡邦」、观音第 78 签「为有身中百艺强」；也会误判，比如「持」在「仗佛持」里不是让人坚持（已从词表删去）。「天」「运」「贵人」多半写景或指外力，没有计入要求。下一步是对随机抽出的签诗做人工双人编码，用 Cohen's κ 检验词表，再决定数字能否放大。四本合计时各本分布不同，黄大仙上段只有 13 首。所有比例只描述这批文本。</p>
+    ${Object.entries(lexicon).map(([k,v])=>`<p class="dh-note">${{ACT:'祈使',COND:'条件',VIRT:'德行',TURN:'转机'}[k]}　${esc(v.replace(/\(\?<?!.*?\)/g,'').replace(/\[([^\]]+)\]/g,'[$1]').split('|').join('、'))}</p>`).join('')}
+    </details>`;
+}
 function methods(){
   return `<details class="dh-method"><summary>语料底本与范围 · 下载网络</summary><p>7 组共 591 条记录，590 条有诗文。原签按签系与编号定位，统计只读取判词与诗文，不计故事、解签和用户记录。关帝等级去掉干支前缀，观音采用合校本的等级。两寺的诗句按 NFKC 和项目繁简、新旧字形表逐字比较。</p>
     ${Object.values(data.sets).map(s=>`<div><b>${s.name} · ${s.rows.length}</b>　${esc(s.src)} <small>data/${esc(s.path)}</small></div>`).join('')}
@@ -208,7 +277,7 @@ function paint(){
   archive.hidden=state.page!==5;
   box().hidden=!archive.hidden;
   document.querySelectorAll('#dh-nav button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===state.page)));
-  if(data && archive.hidden) box().innerHTML=[grades,network,model,echoes,reading][state.page]();
+  if(data && archive.hidden) box().innerHTML=[grades,network,model,echoes,reading,null,deeds][state.page]();
 }
 function changePage(i){
   state.page=i;
@@ -235,6 +304,7 @@ function bind(selectPair){
       if(dh==='focus') state.focus=state.focus===v?'':v;
       if(dh==='topic'){state.topic=+v[0];state.focus=v.slice(1);}
       if(dh==='story') state.story=+v;
+      if(dh==='deed'){state.dm=v.slice(0,-1);state.db=+v.slice(-1);}
       if(dh==='length') state.length=+v+4;
       if(dh==='echo') state.echo=v;
       if(dh==='word'){state.word=v;state.near='';state.focus='';}
@@ -248,7 +318,7 @@ function bind(selectPair){
     const buttonIndex=[...box().querySelectorAll('[data-dh="'+dh+'"]')].indexOf(b);
     paint();
     box().querySelectorAll('[data-dh="'+dh+'"]')[buttonIndex]?.focus({preventScroll:true});
-    if(matchMedia('(max-width: 760px)').matches && ['topic','grade','neighbor','word','focus'].includes(dh))
+    if(matchMedia('(max-width: 760px)').matches && ['topic','grade','neighbor','word','focus','deed'].includes(dh))
       box().querySelector('.dh-reader')?.scrollIntoView({block:'nearest',inline:'nearest'});
   });
   host.addEventListener('change',e=>{
