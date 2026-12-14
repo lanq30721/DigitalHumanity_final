@@ -17,6 +17,66 @@
       "title": "来源界面配乐",
       "scene": "sources",
       "file": "assets/audio/sources.m4a"
+    },
+    {
+      "scene": "cn",
+      "id": "cn-1",
+      "title": "中式 · 01",
+      "file": "assets/audio/Chinese1.mp3"
+    },
+    {
+      "scene": "cn",
+      "id": "cn-2",
+      "title": "中式 · 02",
+      "file": "assets/audio/Chinese2.mp3"
+    },
+    {
+      "scene": "cn",
+      "id": "cn-3",
+      "title": "中式 · 03",
+      "file": "assets/audio/Chinese3.mp3"
+    },
+    {
+      "scene": "cn",
+      "id": "cn-4",
+      "title": "中式 · 04",
+      "file": "assets/audio/Chinese4.mp3"
+    },
+    {
+      "scene": "jp",
+      "id": "jp-1",
+      "title": "日式 · 01",
+      "file": "assets/audio/Japan1.mp3"
+    },
+    {
+      "scene": "jp",
+      "id": "jp-2",
+      "title": "日式 · 02",
+      "file": "assets/audio/Japan2.mp3"
+    },
+    {
+      "scene": "jp",
+      "id": "jp-3",
+      "title": "日式 · 03",
+      "file": "assets/audio/Japan3.mp3"
+    },
+    {
+      "scene": "tarot",
+      "id": "tarot-1",
+      "title": "塔罗 · 01",
+      "file": "assets/audio/tarot1bgm.mp3"
+    },
+    {
+      "scene": "tarot",
+      "id": "tarot-2",
+      "title": "塔罗 · 02",
+      "file": "assets/audio/tarot2bgm.mp3"
+    },
+    {
+      "scene": "tarot",
+      "id": "tarot-3",
+      "title": "塔罗 · 03",
+      "file": "assets/audio/tarot3bgm.mp3"
     }
   ]
 }

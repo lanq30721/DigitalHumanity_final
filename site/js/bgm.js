@@ -97,137 +97,183 @@ function stopGen(g, fade = 1.2) {
 }
 
 function fadeAudio(el, to, ms, done) {
+  cancelAnimationFrame(el.fade);
   const from = el.volume, t0 = performance.now();
   const step = now => {
-    const k = Math.min(1, (now - t0) / ms);
+    const k = Math.max(0, Math.min(1, (now - t0) / ms));
     el.volume = from + (to - from) * k;
-    if (k < 1) requestAnimationFrame(step); else done?.();
+    if (k < 1) el.fade = requestAnimationFrame(step); else done?.();
   };
-  requestAnimationFrame(step);
+  el.fade = requestAnimationFrame(step);
 }
 
-const optionsFor = sc => [...tracks.filter(t => t.scene === sc || t.scene === 'both'), SCENES[sc] || SCENES.detail];
-const localPre = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-let presenting = localPre && new URLSearchParams(location.search).has('pre');
-const personal = [['宝船','3451003254'], ['马 · 昆明现场','2613681664'], ['超度我 · 昆明现场','2613680867'], ['荒唐谣','3368793123']];
-const chosen = sc => optionsFor(sc).find(o => o.id === prefs[sc]) || optionsFor(sc)[0];
-
-function stopCurrent() {
-  if (gen) { stopGen(gen); gen = null; }
-  if (file) { const el = file; file = null; fadeAudio(el, 0, 700, () => el.pause()); }
-  current = null;
+const labels = {cn:'中式',jp:'日式',tarot:'塔罗'};
+let base='home', view='', manual=null, selected=null, hover='', timer;
+let ui={};
+const pool = key => tracks.filter(t=>t.scene===key);
+const defaults = () => [...pool(labels[base]?'detail':base),SCENES[base] || SCENES.detail,...pool('japan')];
+function resolve(){
+  if(manual) return manual;
+  const candidates=pool(scene);
+  if(labels[scene] && candidates.length){
+    if(selected?.scene!==scene) selected=pick(candidates);
+    return selected;
+  }
+  return defaults().find(t=>t.id===prefs[base]) || defaults()[0];
 }
-
-function playChoice(choice) {
+function sync(){
+  const choice=resolve();
+  if(playing && current?.id!==choice.id) playChoice(choice);
+  if(ui.btn) render();
+}
+function stopCurrent(){
+  if(gen){stopGen(gen,.6);gen=null;}
+  if(file){
+    const old=file;
+    file=null;
+    old.onended=null;
+    fadeAudio(old,0,500,()=>{old.pause();old.removeAttribute('src');old.load();});
+  }
+  current=null;
+}
+function playChoice(choice){
   stopCurrent();
-  current = choice;
-  if (choice.id.startsWith('gen:')) {
+  current=choice;
+  if(choice.id.startsWith('gen:')){
     ensureCtx();
     ctx.resume();
-    gen = startGen(choice);
-    const t = ctx.currentTime;
+    gen=startGen(choice);
+    const t=ctx.currentTime;
     master.gain.cancelScheduledValues(t);
-    master.gain.setValueAtTime(master.gain.value, t);
-    master.gain.linearRampToValueAtTime(0.4 * prefs.vol, t + 1.6);
-  } else {
-    file = new Audio(choice.file);
-    file.loop = true; file.volume = 0;
-    const active = file;
-    active.play().then(() => { if (file === active) fadeAudio(active, prefs.vol, 900); }).catch(() => {
-      if (file === active) { stopCurrent(); playing = false; render(); }
-    });
+    master.gain.setValueAtTime(master.gain.value,t);
+    master.gain.linearRampToValueAtTime(.4*prefs.vol,t+.8);
+    return;
   }
-}
-
-let ui = {};
-function render() {
-  ui.btn.setAttribute('aria-pressed', String(playing));
-  ui.btn.setAttribute('aria-label', playing ? '暂停背景音乐' : '播放背景音乐');
-  const note = document.querySelector('.nb-big');
-  note?.setAttribute('aria-pressed', String(playing));
-  note?.setAttribute('aria-label', ui.btn.getAttribute('aria-label'));
-  document.body.classList.toggle('bgm-on', playing);
-  if (ui.pop.hidden) return;
-  const cur = chosen(scene);
-  ui.pop.innerHTML = `<p class="bgm-title">背景音乐 · ${({home:'首页',detail:'详情页',sources:'来源',japan:'日本灵签'})[scene]}</p>
-    <div class="bgm-list" role="radiogroup" aria-label="曲目">${optionsFor(scene).map(o => `<label class="bgm-item"><input type="radio" name="bgm-track" value="${esc(o.id)}"${o.id === cur.id ? ' checked' : ''}>
-      <span><b>${esc(o.title)}</b><small>${o.id.startsWith('gen:') ? '本站实时生成 · 无版权限制' : `${esc(o.artist || '')}${o.license ? ` · ${esc(o.license)}` : ''}`}</small></span></label>`).join('')}</div>
-    <label class="bgm-vol">音量<input type="range" min="0" max="1" step="0.05" value="${prefs.vol}" id="bgm-vol"></label>
-    <button type="button" class="btn sm-text${playing ? '' : ' primary'}" id="bgm-play">${playing ? '暂停' : '播放'}</button>
-    ${localPre ? '<button class="link" type="button" id="pre-toggle">'+(presenting?'退出演示':'演示模式')+'</button>' : ''}
-    ${presenting ? '<details class="personal"><summary>私货</summary>'+personal.map(([name,id])=>'<a href="orpheus://song/'+id+'/?autoplay=1">'+name+'</a>').join('')+'</details>' : ''}`;
-}
-
-function toggle() {
-  playing = !playing;
-  if (playing) playChoice(chosen(scene));
-  else stopCurrent();
-  render();
-}
-
-export async function initBgm() {
-  ui = { btn: document.getElementById('bgm'), more: document.getElementById('bgm-more'), pop: document.getElementById('bgm-pop') };
-  if (!ui.btn) return;
-  try {
-    const r = await fetch('data/music.json', { cache: 'no-cache' });
-    if (r.ok) tracks = ((await r.json()).tracks || []).filter(t => t.id && t.file && t.title);
-  } catch { tracks = []; }
-  ui.btn.addEventListener('click', toggle);
-  ui.more.addEventListener('click', e => {
-    e.stopPropagation();
-    ui.pop.hidden = !ui.pop.hidden;
-    ui.more.setAttribute('aria-expanded', String(!ui.pop.hidden));
+  const audio=file=new Audio(choice.file);
+  audio.volume=0;
+  audio.loop=!!manual || !labels[choice.scene];
+  audio.onended=()=>{
+    if(file!==audio || !playing) return;
+    const others=pool(scene).filter(t=>t!==choice);
+    selected=others.length?pick(others):choice;
+    playChoice(selected);
     render();
+  };
+  audio.play().then(()=>{
+    if(file===audio) fadeAudio(audio,prefs.vol,700);
+  }).catch(()=>{
+    if(file===audio){stopCurrent();playing=false;render();}
   });
-  ui.pop.addEventListener('click', e => {
-    e.stopPropagation();
-    if (e.target.id === 'bgm-play') toggle();
-    if (e.target.id === 'pre-toggle') { presenting = !presenting; render(); }
-    const link = e.target.closest('.personal a');
-    if (link) {
-      const native = new URLSearchParams(location.search).get('native');
-      if (native && localPre) {
-        e.preventDefault();
-        const id = new URL(link.href).pathname.split('/')[1];
-        fetch('/native/' + id, {method:'POST', headers:{'X-Preview-Token':native}})
-          .then(r => { if (!r.ok) throw Error(); })
-          .catch(() => { ui.pop.insertAdjacentHTML('beforeend', '<p role="status">未能打开网易云音乐，请重新启动本机演示。</p>'); });
-      }
-      if (playing) toggle();
-    }
-  });
-  ui.pop.addEventListener('change', e => {
-    if (e.target.name === 'bgm-track') {
-      prefs[scene] = e.target.value; savePrefs();
-      if (playing) playChoice(chosen(scene));
-    }
-  });
-  ui.pop.addEventListener('input', e => {
-    if (e.target.id !== 'bgm-vol') return;
-    prefs.vol = Number(e.target.value); savePrefs();
-    if (gen && master) master.gain.setTargetAtTime(0.4 * prefs.vol, ctx.currentTime, 0.1);
-    if (file) file.volume = prefs.vol;
-  });
-  document.addEventListener('click', () => { if (!ui.pop.hidden) { ui.pop.hidden = true; ui.more.setAttribute('aria-expanded', 'false'); } });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ui.pop.hidden) { ui.pop.hidden = true; ui.more.setAttribute('aria-expanded', 'false'); ui.more.focus(); } });
-  // 切到别的标签页时停下发声，回来再继续
-  document.addEventListener('visibilitychange', () => {
-    if (!ctx) return;
-    if (document.hidden) ctx.suspend(); else if (playing) ctx.resume();
-  });
-  render();
 }
-
-// 页面切换时换场景：首页与抽签用「首页」曲目，其余页面用「详情页」曲目
-export function setBgmScene(v) {
-  const next = v === 'sources' || v === 'japan' ? v : v === 'ask' || v === 'draw' ? 'home' : 'detail';
-  if (next === scene) return;
-  scene = next;
-  if (playing) {
-    const c = chosen(scene);
-    if (!current || c.id !== current.id) playChoice(c);
+function render(){
+  const cur=resolve();
+  for(const button of [ui.btn,document.querySelector('.nb-big')]){
+    if(!button) continue;
+    button.setAttribute('aria-pressed',String(playing));
+    button.setAttribute('aria-label',playing?'暂停背景音乐':'播放背景音乐');
+    button.title=(playing?'暂停 · ':'播放 · ')+cur.title;
   }
-  if (ui.pop && !ui.pop.hidden) render();
+  document.body.classList.toggle('bgm-on',playing);
+  if(ui.pop.hidden) return;
+  const opt=t=>'<option value="'+esc(t.id)+'"'+(t.id===cur.id?' selected':'')+'>'+esc(t.title)+'</option>';
+  ui.pop.innerHTML='<p class="bgm-title">背景音乐 · '+(manual?'手动选曲':'跟随场景')+'</p>'+
+    '<div class="music-styles">'+Object.entries(labels).map(([key,name])=>
+      '<button type="button" data-style="'+key+'" aria-pressed="'+(cur.scene===key)+'" '+(pool(key).length?'':'disabled')+'>'+name+'</button>').join('')+'</div>'+
+    '<select aria-label="选择曲目" id="music-song">'+Object.entries(labels).map(([k,n])=>
+      '<optgroup label="'+n+'">'+pool(k).map(opt).join('')+'</optgroup>').join('')+
+      '<optgroup label="原有配乐">'+defaults().map(opt).join('')+'</optgroup></select>'+
+    '<button type="button" id="music-auto" aria-pressed="'+!manual+'">'+(manual?'恢复跟随场景':'✓ 跟随场景 · 随机选曲')+'</button>'+
+    '<label class="bgm-vol">音量<input type="range" min="0" max="1" step="0.05" value="'+prefs.vol+'" id="bgm-vol"></label>'+
+    '<button type="button" class="btn sm-text primary" id="bgm-play">'+(playing?'暂停':'播放')+'</button>';
 }
-
-export const bgmTracks = () => tracks;
+function toggle(){
+  playing=!playing;
+  if(!playing) stopCurrent();
+  sync();
+}
+function choose(t){
+  if(!t) return;
+  manual=t;
+  if(!labels[t.scene] && t.scene!=='japan'){prefs[base]=t.id;savePrefs();}
+  playing=true;
+  if(file && current===t) file.loop=true;
+  sync();
+}
+function follow(key){
+  if(key===hover) return;
+  hover=key;
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+    const next=key || base;
+    if(scene===next) return;
+    scene=next;
+    selected=null;
+    if(!manual) sync();
+  },key?380:950);
+}
+function locate(target){
+  if(!target || target.closest('.bgm-wrap') || !ui.pop.hidden) return;
+  const zone=target.closest('[data-music],.rite[data-sys],.ex-tabs [data-i]');
+  follow(zone?.dataset.music || zone?.dataset.sys || ['cn','jp','tarot'][zone?.dataset.i] || '');
+}
+export function setBgmScene(v,panel){
+  const next=v==='sources'?'sources':['ask','draw'].includes(v)?'home':'detail';
+  const area=v==='explore'?['cn','jp','tarot'][panel]:'';
+  if(v===view && base===(area||next)) return;
+  if(v!==view) manual=null;
+  view=v;
+  clearTimeout(timer);
+  hover='';
+  base=area||next;
+  scene=base;
+  selected=null;
+  sync();
+}
+export async function initBgm(){
+  ui={btn:document.querySelector('#bgm'),more:document.querySelector('#bgm-more'),pop:document.querySelector('#bgm-pop')};
+  const close=()=>{
+    ui.pop.hidden=true;
+    ui.more.setAttribute('aria-expanded','false');
+  };
+  ui.btn.onclick=toggle;
+  ui.more.onclick=()=>{
+    clearTimeout(timer);
+    hover=scene===base?'':scene;
+    ui.pop.hidden=!ui.pop.hidden;
+    ui.more.setAttribute('aria-expanded',String(!ui.pop.hidden));
+    render();
+  };
+  ui.pop.onclick=e=>{
+    const k=e.target.dataset.style;
+    if(k){
+      const list=pool(k).filter(t=>t.id!==resolve().id);
+      choose(pick(list.length?list:pool(k)));
+    }
+    if(e.target.id==='music-auto'){
+      manual=null;
+      if(file) file.loop=!labels[scene];
+      sync();
+    }
+    if(e.target.id==='bgm-play') toggle();
+  };
+  ui.pop.onchange=e=>{
+    if(e.target.id==='music-song') choose([...tracks,...defaults()].find(t=>t.id===e.target.value));
+  };
+  ui.pop.oninput=e=>{
+    if(e.target.id!=='bgm-vol') return;
+    prefs.vol=Number(e.target.value);savePrefs();
+    if(gen) master.gain.setTargetAtTime(.4*prefs.vol,ctx.currentTime,.1);
+    if(file){cancelAnimationFrame(file.fade);file.volume=prefs.vol;}
+  };
+  document.addEventListener('click',e=>{if(!e.target.closest('.bgm-wrap'))close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ui.pop.hidden){close();ui.more.focus();}});
+  for(const event of ['pointerover','focusin','pointerdown']) document.addEventListener(event,e=>locate(e.target));
+  document.addEventListener('visibilitychange',()=>{
+    if(ctx){if(document.hidden)ctx.suspend();else if(playing)ctx.resume();}
+  });
+  try{
+    const res=await fetch('data/music.json',{cache:'no-cache'});
+    if(res.ok) tracks=(await res.json()).tracks;
+  }catch{tracks=[];}
+  sync();
+}

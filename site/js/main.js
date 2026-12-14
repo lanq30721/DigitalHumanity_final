@@ -1,3 +1,6 @@
+import { initBgm, setBgmScene } from './bgm.js?v=5';
+import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=1';
+import { culture } from './culture.js?v=1';
 import { createStarlight } from './starlight.js?v=3';
 const starlight = createStarlight(document.querySelector('.starlight'));
 // 赛博占卜 · 页面逻辑。纯静态：所有数据和模型参数都从同源 JSON 读取，运行时不请求外部接口。
@@ -5,11 +8,10 @@ import { loadNormMap, norm } from './text.js';
 import { IntentModel } from './intent.js';
 import { Ranker } from './ranker.js';
 import { draw } from './draw.js';
-import { renderFortune, japaneseRanks } from './fortune.js?v=3';
+import { renderFortune, japaneseRanks } from './fortune.js?v=4';
 
 let freshResult = null;
 
-import { initBgm, setBgmScene, bgmTracks } from './bgm.js?v=2';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -51,7 +53,7 @@ const CATS = ['学业', '求职', '人际', '感情', '其他'];
 const catLabel = c => (c === '其他' ? '通用' : c);
 const KIND = { draw: '三路收录', reading: '可查签', demo: '特色签' };
 const VIEWS = ['ask', 'draw', 'result', 'history', 'rack', 'explore', 'sources'];
-const PANELS = { explore: 0, 'explore-jp': 1, 'explore-tarot': 2, 'explore-ball': 2, 'explore-variant': 3 };
+const PANELS = { explore: 0, 'explore-jp': 1, 'explore-tarot': 2, 'explore-ball': 2, 'explore-culture': 3, 'explore-variant': 3, variants: 3 };
 
 function todayStr() {
   const d = new Date();
@@ -81,7 +83,7 @@ const S = {
   date: todayStr(), name: '', birth: '', hour: '', seed: true,
   question: '', pred: null, category: '其他', catAuto: true,
   ritualStarted: false, drawn: null, results: {}, round: 0, demo: false, rack: [], history: [], histId: null, rackSel: null, rackFresh: null,
-  varSel: 1, place: 'tokyo', region: 'tainan', panel: 0, tarotStage: 'idle', tarotExhibit: null, cnSet: 'guanyin',
+  varSel: 33, place: 'tokyo', region: 'ganzhou', panel: 0, tarotStage: 'idle', tarotExhibit: null, cnSet: 'guanyin',
 };
 
 // ---------------------------------------------------------------------------
@@ -176,6 +178,7 @@ function route() {
   if (v === 'draw' && !S.ritualStarted) { location.replace('#ask'); return; }
   const previous = document.body.dataset.view;
   document.body.dataset.view = v;
+  setBgmScene(v, S.panel);
   if (v !== 'result') document.querySelector('#fortune-egg').close();
   starlight.show(v);
   $$('.view').forEach(el => el.classList.toggle('on', el.dataset.view === v));
@@ -184,7 +187,7 @@ function route() {
     a.setAttribute('aria-current', cur ? 'page' : 'false');
   });
   window.scrollTo(0, 0);
-  setBgmScene(v === 'explore' && S.panel === 1 ? 'japan' : v);
+
   placeNotes(v);
 
   if (!S.data) return;
@@ -538,7 +541,7 @@ function slipHTML(r) {
   const foot = sys === 'jp'
     ? `<button type="button" class="btn ink" data-act="tie" data-sys="jp"${S.rack.some(x => x.id === rec.id) ? ' disabled' : ''}>${S.rack.some(x => x.id === rec.id) ? '已系上签架' : rec.rank_key === 'kyo' ? '把凶签系到签架' : '系到签架'}</button>`
     : '';
-  return `<article class="slip slip-${sys}">
+  return `<article class="slip slip-${sys}" data-music="${sys}">
     <header class="slip-head"><b>${SYS[sys].trad}</b><span>${esc(pool.name)}</span></header>
     ${main}
     <section class="sec"><h4>${{'cn':'签中指要','jp':'签言解语','tarot':'牌面真意'}[sys] || '指要'}</h4>${focus}</section>
@@ -582,8 +585,8 @@ function compareHTML(list) {
   const rows = [['抽到什么', what], ['原有术语', term], ['关注什么', r => tagsOf(r).map(esc).join('、') || '—'], ['迷津一点', hint]];
   return `<h3>一声叩问，三处回音</h3>
     <p>三种传统各执一尺：中国灵签与浅草寺签皆分吉凶等级，塔罗以牌义与正逆位辨势。</p>
-    <div class="tbl-wrap"><table class="stack"><thead><tr><th></th>${list.map(r => `<th>${SYS[r.sys].trad}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(([h, f]) => `<tr><th>${h}</th>${list.map(r => `<td data-l="${SYS[r.sys].trad}">${f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    <div class="tbl-wrap"><table class="stack"><thead><tr><th></th>${list.map(r => `<th data-music="${r.sys}">${SYS[r.sys].trad}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(([h, f]) => `<tr><th>${h}</th>${list.map(r => `<td data-music="${r.sys}" data-l="${SYS[r.sys].trad}">${f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 function renderRackLine() {
@@ -666,9 +669,9 @@ function histItem(h) {
   const tile = k => {
     const r = R[k];
     if (!r) return '';
-    if (k === 'cn') return `<div class="hr"><b>中国灵签</b><span>第${cnNum(r.rec.number)}签</span><small lang="zh-Hant">${r.rec.grade ? esc(r.rec.grade) + ' · ' : ''}${esc(r.rec.title)}</small></div>`;
-    if (k === 'jp') return `<div class="hr"><b>日本御神签</b><span>第${cnNum(r.rec.number)}番 <em class="rank${kyoCls(r.rec.rank)}" lang="ja">${esc(r.rec.rank)}</em></span><small lang="ja">${esc(r.rec.lines[0])}……</small></div>`;
-    return `<div class="hr hr-tarot"><img src="${esc(r.rec.image)}" alt="" class="${r.orient === 'rev' ? 'rev' : ''}" width="36" height="60" loading="lazy"><div><b>塔罗牌</b><span>${esc(r.rec.name_zh)} · ${r.orient === 'rev' ? '逆位' : '正位'}</span><small>${esc(r.rec.name_en)}</small></div></div>`;
+    if (k === 'cn') return `<div class="hr" data-music="${k}"><b>中国灵签</b><span>第${cnNum(r.rec.number)}签</span><small lang="zh-Hant">${r.rec.grade ? esc(r.rec.grade) + ' · ' : ''}${esc(r.rec.title)}</small></div>`;
+    if (k === 'jp') return `<div class="hr" data-music="${k}"><b>日本御神签</b><span>第${cnNum(r.rec.number)}番 <em class="rank${kyoCls(r.rec.rank)}" lang="ja">${esc(r.rec.rank)}</em></span><small lang="ja">${esc(r.rec.lines[0])}……</small></div>`;
+    return `<div class="hr hr-tarot" data-music="${k}"><img src="${esc(r.rec.image)}" alt="" class="${r.orient === 'rev' ? 'rev' : ''}" width="36" height="60" loading="lazy"><div><b>塔罗牌</b><span>${esc(r.rec.name_zh)} · ${r.orient === 'rev' ? '逆位' : '正位'}</span><small>${esc(r.rec.name_en)}</small></div></div>`;
   };
   const asked = h.date && h.date !== dayKey(h.at) ? `<span class="hi-for">问的是 ${Number(h.date.slice(5, 7))}月${Number(h.date.slice(8))}日</span>` : '';
   const jp = R.jp && !S.rack.some(x => x.id === R.jp.rec.id);
@@ -724,7 +727,7 @@ function bindHistory() {
 // ---------------------------------------------------------------------------
 // 签架：四道绳，每道十六个位置；新系上的签按固定的乱序落位，看起来像真的签架
 // ---------------------------------------------------------------------------
-const RACK = { w: 1000, h: 666.667, ropes: [251, 360, 469, 578], x0: 93, x1: 907, sag: 15, per: 16 };
+const RACK = { w: 1000, h: 666.667, ropes: [313, 400, 487, 574], x0: 94, x1: 907, sag: 10, per: 16 };
 RACK.slots = RACK.ropes.length * RACK.per;
 const SLOT_ORDER = (() => {
   const a = Array.from({ length: RACK.slots }, (_, i) => i);
@@ -735,25 +738,25 @@ const SLOT_ORDER = (() => {
 const hashOf = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
 function slotXY(slot, id) {
   const rope = Math.floor(slot / RACK.per), j = slot % RACK.per, u = hashOf(id);
-  const x = RACK.x0 + 26 + (RACK.x1 - RACK.x0 - 52) * (j + .5) / RACK.per + (u - .5) * 14;
+  const x = RACK.x0 + 26 + (RACK.x1 - RACK.x0 - 52) * (j + .5) / RACK.per + (u - .5) * 8;
   const t = (x - RACK.x0) / (RACK.x1 - RACK.x0);
-  return { x, y: RACK.ropes[rope] + 4 * t * (1 - t) * RACK.sag, r: (u - .5) * 22 };
+  return { x, y: RACK.ropes[rope] + 4 * t * (1 - t) * RACK.sag, r: (hashOf(id + ':angle') - .5) * 16 };
 }
 
 function rackFrameSVG() {
   const { w, h, x0, x1, sag } = RACK;
   const ropes = RACK.ropes.map(y => `<path d="M${x0} ${y} Q${w / 2} ${y + 2 * sag} ${x1} ${y}"/>`).join('');
   const bindings = RACK.ropes.map(y => [x0, x1].map(x =>
-    `<rect x="${x - 19}" y="${y - 7}" width="38" height="14" rx="3" fill="url(#rk-twine)"/>`
+    `<rect x="${x - 23}" y="${y - 7}" width="46" height="14" rx="3" fill="url(#rk-twine)"/>`
   ).join('')).join('');
   return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">
     <defs><pattern id="rk-twine" width="4" height="5" patternUnits="userSpaceOnUse">
       <rect width="4" height="5" fill="#967048"/><path d="M0 1H4" stroke="#ecd2a2" stroke-width="2"/>
     </pattern></defs>
     <g fill="none" stroke-linecap="round">
-      <g stroke="#856345" stroke-width="6">${ropes}</g>
-      <g stroke="#d6b583" stroke-width="4">${ropes}</g>
-      <g stroke="#ffedc9" stroke-width="2.8" stroke-dasharray="1 6">${ropes}</g>
+      <g stroke="#794636" stroke-width="5">${ropes}</g>
+      <g stroke="#c68b58" stroke-width="3.6">${ropes}</g>
+      <g stroke="#ffdfaa" stroke-width="1.8" stroke-dasharray=".7 4">${ropes}</g>
     </g>${bindings}
   </svg>`;
 }
@@ -767,8 +770,8 @@ function renderRackView() {
     const { x, y, r } = slotXY(SLOT_ORDER[i], k.id);
     const label = `第${cnNum(rec.number)}番 ${rec.rank}`;
     return `<button type="button" class="knot${k.id === S.rackSel ? ' sel' : ''}${k.id === S.rackFresh ? ' fresh' : ''}" data-id="${esc(k.id)}"
-      style="left:${pct(x, RACK.w)};top:${pct(y, RACK.h)};--r:${r.toFixed(1)}deg" aria-pressed="${k.id === S.rackSel}" aria-label="${esc(label)}">
-      <i class="k-up"></i><i class="k-band"></i><span class="k-tail${kyoCls(rec.rank)}" lang="ja">${esc(rec.rank)}</span></button>`;
+      style="left:${pct(x, RACK.w)};top:${pct(y, RACK.h)};--r:${r.toFixed(1)}deg;--length:${(.9 + hashOf(k.id + 'fold') * .13).toFixed(2)}" aria-pressed="${k.id === S.rackSel}" aria-label="${esc(label)}">
+      <span class="k-tail${kyoCls(rec.rank)}" lang="ja">${esc(rec.rank)}</span></button>`;
   }).join('');
   $('#rk-frame').style.setProperty('--ar', RACK.w / RACK.h);
   $('#rk-frame').innerHTML = rackFrameSVG() + knots;
@@ -818,13 +821,18 @@ function bindRack() {
 // ---------------------------------------------------------------------------
 function openVariant(n) {
   S.varSel = Number(n) || 1;
-  location.hash = '#explore-variant';
+  if (location.hash === '#explore-variant') route();
+  else location.hash = '#explore-variant';
 }
 
 function bindExplore() {
   const track = $('#ex-track');
   const go = i => {
     S.panel = Math.max(0, Math.min(3, i));
+    if (S.panel === 3) {
+      culture(getJSON, n => { S.varSel=n; renderVariants(); });
+      history.replaceState(null,'','#explore-culture');
+    } else history.replaceState(null,'','#'+['explore','explore-jp','explore-tarot'][S.panel]);
     track.children[S.panel].scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'nearest', inline: 'start' });
     syncTabs();
   };
@@ -832,7 +840,7 @@ function bindExplore() {
   $('#ex-prev').addEventListener('click', () => go(S.panel - 1));
   $('#ex-next').addEventListener('click', () => go(S.panel + 1));
   track.addEventListener('keydown', e => {
-    if (e.target.closest('input, textarea, select')) return;
+    if (e.defaultPrevented || e.target.closest('input, textarea, select')) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); go(S.panel + 1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(S.panel - 1); }
   });
@@ -846,7 +854,11 @@ function bindExplore() {
     const t = e.target.closest('[data-act]');
     if (!t) return;
     const a = t.dataset.act;
-    if (a === 'region') { S.region = t.dataset.id; renderCN(); }
+    if (a === 'region') {
+      S.region = t.dataset.id;
+      renderCN();
+      $('#ex-cn .atlas-pin[aria-pressed="true"]')?.focus({preventScroll:true});
+    }
     if (a === 'place') { S.place = t.dataset.id; renderJP(); }
     if (a === 'site') { const li = $(`#site-${t.dataset.id}`); li?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'nearest' }); li?.querySelector('button, a')?.focus({ preventScroll: true }); }
     if (a === 'lookup') lookupKiyo();
@@ -865,7 +877,8 @@ function bindExplore() {
 }
 
 function syncTabs() {
-  if (document.body.dataset.view === 'explore') setBgmScene(S.panel === 1 ? 'japan' : 'explore');
+  if(document.body.dataset.view==='explore') setBgmScene('explore', S.panel);
+
   $$('.ex-tabs button').forEach(b => b.setAttribute('aria-selected', String(Number(b.dataset.i) === S.panel)));
   $('#ex-prev').disabled = S.panel === 0;
   $('#ex-next').disabled = S.panel === 3;
@@ -876,6 +889,7 @@ async function renderExplore() {
   requestAnimationFrame(() => { const t = $('#ex-track'); t.scrollTo({ left: S.panel * t.clientWidth, behavior: 'instant' }); });
   renderCN();
   renderTarotPanel();
+  culture(getJSON, n => { S.varSel=n; renderVariants(); }, ['#explore-variant','#variants'].includes(location.hash));
   renderVariants();
   $('#ex-jp').innerHTML = '<div class="info">正在载入地图…</div>';
   try {
@@ -918,18 +932,20 @@ function renderCN() {
       <h3>中国灵签与《周易》</h3>
       <div class="chart-box"><div class="chart cn-map" style="--ar:${W / H}">
         <img src="${CN_MAP.src}" alt="中国地图（自然资源部标准地图，审图号 GS(2016)2923号）" width="${W}" height="${H}" decoding="async">
-        ${regions.map(p => marker({ x: p.x * W, y: p.y * H, W, H, act: 'region', id: p.id, label: p.name, sel: p.id === sel.id, left: p.id === 'hongkong' })).join('')}
+        ${mapPins(regions, sel.id, esc)}
       </div></div>
+      ${shelf()}
     </div>
-    <div class="info"><h3>${esc(sel.name)}</h3><p class="sub">${esc(sel.intro)}</p>
+    <div class="info"><h3>${esc(sel.name)}<small>${esc(sel.role || "文化地标")}</small></h3><p class="sub">${esc(sel.intro)}</p>
       <ul class="list">${sel.corpora.map(c => {
         const n = corpusCount(c.id, c.count);
-        return `<li class="item"><h4>${esc(c.name)}<small>${esc(c.temple)}</small>${c.pool ? '<span class="kind k-draw">三路收录</span>' : '<span class="kind">已收录</span>'}</h4>
-          <p>${n ? `${n} 首` : ''}${c.pool ? ' · 原文与白话解析' : ''}</p>
+        return `<li class="item"><h4>${esc(c.name)}<small>${esc(c.temple)}</small>${c.pool ? '<span class="kind k-draw">可抽签</span>' : '<span class="kind">已收录</span>'}</h4>
+          <p>${n ? `${n} ${c.id==="yijing-64"?"卦":c.id.startsWith("tainan-")?"条":"首"}` : ''}${c.pool ? ' · 原文与白话解析' : ''}</p>
           ${c.pool ? `<a class="btn primary" href="#ask">去占卜</a>` : ''}</li>`;
       }).join('')}</ul>
       <p class="item src" style="border:0;padding:12px 0 0">${sel.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join('')}</p>
     </div>`;
+  bindAtlas($('#ex-cn'),sel,getJSON,esc);
 }
 
 function renderJP() {
@@ -986,8 +1002,11 @@ function renderTarotPanel() {
   if (S.tarotStage === 'idle') {
     el.innerHTML = `<div class="tarot-stage"><h3>塔罗牌</h3><p class="fine">Rider–Waite–Smith · 1909</p>
       <button type="button" class="deck-btn" data-act="show-deck" aria-label="打开牌堆，查看塔罗样牌">${TAROT_DECK}</button>
-      <p>打开牌堆，翻看三张样牌。</p>
+      ${suitFrame()}
+      <p class="suit-note" aria-live="polite">打开中央牌堆翻看样牌，或点选四张王牌。</p>
+      <small class="suit-credit">大阿尔卡那 22 张　·　小阿尔卡那 4 组 × 14 张</small>
       <p class="motto" lang="la">Per aspera ad astra.<span lang="zh-CN">循此苦旅，以达天际</span></p></div>`;
+    bindSuits(el);
   } else if (S.tarotStage === 'spread') {
     el.innerHTML = `<div class="tarot-stage"><h3>翻看样牌</h3><div class="spread">${TAROT_EXHIBITS.map((number, i) => `<button type="button" class="back" data-act="show-card" data-number="${number}" aria-label="翻看第 ${i + 1} 张样牌"></button>`).join('')}</div>
       <p class="motto" lang="la">Per aspera ad astra.<span lang="zh-CN">循此苦旅，以达天际</span></p></div>`;
@@ -1009,18 +1028,19 @@ async function renderVariants() {
     catch (e) { $('#var-detail').textContent = `缺少数据：${e.message}`; return; }
   }
   const { summary: s, rows } = S.variants;
+  const different = r => r && r.rk !== '不明' && r.rs !== r.rk;
   const byN = Object.fromEntries(rows.map(r => [r.n, r]));
-  $('#var-figs').innerHTML = [[s.compared, '首可对照'], [s.identical_norm, '首文字相同'], [s.differ, '首有异文'], [s.rank_diff.length, '首吉凶不同']]
+  $('#var-figs').innerHTML = [[s.compared, '首可对照'], [s.identical_norm, '首文字相同'], [s.differ, '首有异文'], [rows.filter(different).length, '对等级不同']]
     .map(([n, l]) => `<div><div class="fig-n">${n}</div><div class="fig-l">${l}</div></div>`).join('');
   $('#waffle').innerHTML = Array.from({ length: 100 }, (_, i) => {
     const n = i + 1, r = byN[n];
     const cls = !r ? 'miss' : r.ds.length || r.dk.length ? 'diff' : 'same';
-    const rank = r && r.rs !== r.rk ? ' rank' : '';
+    const rank = different(r) ? ' rank' : '';
     const label = !r ? '清水寺缺诗' : cls === 'same' ? '文字相同' : '有异文';
-    return `<button type="button" role="gridcell" class="cell ${cls}${rank}" data-n="${n}" aria-selected="${n === S.varSel}" aria-label="第 ${n} 番，${label}${rank ? '，吉凶不同' : ''}">${n}</button>`;
+    return `<button type="button" role="gridcell" class="cell ${cls}${rank}" data-n="${n}" aria-selected="${n === S.varSel}" aria-label="第 ${n} 番，${label}${rank ? '，等级不同' : ''}">${n}</button>`;
   }).join('');
   $('#legend').innerHTML = `<li><i class="cell same"></i>文字相同</li><li><i class="cell diff"></i>有异文</li>
-    <li><i style="background:var(--seal);border-radius:50%"></i>吉凶不同</li><li><i class="cell miss"></i>清水寺缺诗</li>`;
+    <li><i style="background:var(--seal);border-radius:50%"></i>等级不同</li><li><i class="cell miss"></i>清水寺缺诗</li>`;
   $('#waffle').onclick = e => { const c = e.target.closest('[data-n]'); if (c) { S.varSel = Number(c.dataset.n); renderVariants(); } };
   $('#waffle').onkeydown = e => {
     const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 10, ArrowUp: -10 }[e.key];
@@ -1038,7 +1058,8 @@ async function renderVariants() {
   else if (r.glyph_only) verdict = '文字相同，只有新旧字形之别。';
   else if (!r.ds.length && !r.dk.length) verdict = '两寺写法完全相同。';
   else verdict = `有 ${Math.max(r.ds.length, r.dk.length)} 处异文。`;
-  if (r && r.rs !== r.rk) verdict += `吉凶不同：浅草寺「${r.rs}」，清水寺「${r.rk}」。`;
+  if (r?.rk === '不明') verdict += '清水寺本等级不明，不计入分歧。';
+  if (different(r)) verdict += `等级不同：浅草寺「${r.rs}」，清水寺「${r.rk}」。`;
   $('#var-detail').innerHTML = `<p class="verdict"><b>第 ${n} 番</b>　${esc(verdict)}</p>
     <div class="pair">
       <div class="pair-col"><h4>浅草寺<span class="${kyoCls(sensoRec.rank)}" lang="ja">${esc(sensoRec.rank)}</span></h4><p class="poem" lang="ja">${r ? mark(r.s, r.ds) : sensoRec.lines.map(l => `<span>${esc(l)}</span>`).join('')}</p></div>
@@ -1046,22 +1067,42 @@ async function renderVariants() {
     </div>
     ${k.notes.length ? `<details class="notes"><summary>清水寺古注 · ${k.notes.length} 条</summary><ol lang="ja">${k.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>` : ''}`;
   renderVariantClasses();
+  renderVariantEntries();
 }
 
-async function renderVariantStats() {
-  const el = $('#var-stats');
-  if (!el) return;
-  if (!S.fstats) {
-    try { S.fstats = await getJSON('data/fortune-stats.json'); }
-    catch { el.innerHTML = ''; return; }
-  }
-  const f = S.fstats;
-  const pct = (st, k) => `${st.level3_pct?.[k] ?? 0}%`;
-  const row = (name, st) => `<tr><th>${name}</th><td data-l="吉">${pct(st, '吉')}</td><td data-l="中">${pct(st, '中')}</td><td data-l="凶">${pct(st, '凶')}</td><td data-l="均分">${st.avg_score ?? '—'}</td></tr>`;
-  el.innerHTML = `<h3>吉凶比例 · 中国 vs 日本<span class="fine">按等级折成吉 / 中 / 凶三档</span></h3>
-    <div class="tbl-wrap"><table class="stack"><thead><tr><th></th><th>吉</th><th>中</th><th>凶</th><th>均分（0–100）</th></tr></thead>
-    <tbody>${row('中国 · 观音灵签', f.chinese.stats)}${row('日本 · 浅草寺', f.japanese.stats)}${row('中国 · 关帝灵签', f.chinese.supplementary.guandi.stats)}${row('中国 · 黄大仙', f.chinese.supplementary.wongtaisin.stats)}</tbody></table></div>
-    <p class="fine">${esc(f.meta.note)}</p>`;
+async function renderVariantEntries() {
+  const el = $('#var-more');
+  if (!el || el.dataset.done) return;
+  el.dataset.done = '1';
+  let gv, jz, gj;
+  try {
+    [gv, jz, gj] = await Promise.all([
+      getJSON('data/guanyin-variants.json'),
+      getJSON('data/jiazi-variants.json'),
+      getJSON('data/guandi-jiangdong-variants.json'),
+    ]);
+  } catch (e) { el.innerHTML = `<p class="fine">缺少数据：${esc(e.message)}</p>`; return; }
+
+  const c2 = gv.meta.counts;
+  const card2 = `<section class="ve-card"><h3>条目二 · 观音灵签　三源互校<small>buyiju × zgjmorg，zhouyi 仲裁</small></h3>
+    <p class="ve-sub">${esc(gv.meta.note)}</p>
+    <ul class="ve-kv"><li><b>签诗异文</b>${c2.poem_variants} 首</li><li><b>buyiju 自注</b>${c2.self_notes} 条（${c2.self_note_lots} 签）</li><li><b>等级冲突</b>${c2.grade_diff} 处</li><li><b>人工裁定</b>${c2.special} 处</li></ul>
+    <details class="ve-d"><summary>签诗异文 ${c2.poem_variants} 首（展开）</summary><ul class="ve-list">${gv.poem_variants.map(v => `<li><b>第${v.number}签</b>${v.diffs.map(d => `<span class="ve-pair">第${d.line}句　〔${esc(d.buyiju)}〕／〔${esc(d.zgjmorg)}〕</span>`).join('')}</li>`).join('')}</ul></details>
+    <details class="ve-d"><summary>等级冲突 ${c2.grade_diff} 处与裁定 ${c2.special} 处</summary><ul class="ve-list">${gv.grade_diff.map(x => `<li><b>第${x.number}签</b>buyiju「${esc(x.buyiju)}」／zgjmorg「${esc(x.zgjmorg)}」</li>`).join('')}${gv.special.map(x => `<li class="ve-sp"><b>裁定 · 第${x.number}签</b>${x.grade ? `「${esc(x.grade)}」` : ''} ${esc(x.note)}</li>`).join('')}</ul></details>
+    <details class="ve-d"><summary>buyiju 文本自注 ${c2.self_notes} 条</summary><ul class="ve-list">${gv.buyiju_self_notes.map(x => `<li><b>第${x.number}签</b>${x.notes.map(esc).join('；')}</li>`).join('')}</ul></details></section>`;
+
+  const card3 = `<section class="ve-card"><h3>条目三 · 六十甲子签　两本对照<small>台南民政局 × 维基文库《天上聖母六十甲子籤》</small></h3>
+    <p class="ve-sub">${esc(jz.meta.note)}</p>
+    <ul class="ve-list">${jz.lots.map(l => `<li><b>第${l.number}签${l.stem ? ' · ' + esc(l.stem) : ''}</b>${l.diffs.map(d => `<span class="ve-pair">第${d.line}句　〔${esc(d.tainan)}〕／〔${esc(d.wikisource)}〕</span>`).join('')}</li>`).join('')}</ul></section>`;
+
+  const s4 = gj.meta.stats;
+  const difflots = gj.lots.filter(l => l.diffs && l.diffs.length);
+  const card4 = `<section class="ve-card"><h3>条目四 · 关帝灵签 × 江东王灵签　渊源对照<small>清刊本 × 《正统道藏》</small></h3>
+    <p class="ve-sub">${esc(gj.meta.note)}</p>
+    <ul class="ve-kv"><li><b>可对照</b>${s4.compared} / 100</li><li><b>文字全同</b>${s4.identical} 首</li><li><b>有异文</b>${s4.differ} 首</li></ul>
+    <details class="ve-d"><summary>异文 ${s4.differ} 首（展开）</summary><ul class="ve-list">${difflots.map(l => `<li><b>第${l.number}签</b>${l.diffs.map(d => `${d.line}句:${d.guandi}/${d.jiangdong}`).join('、')}</li>`).join('')}</ul></details></section>`;
+
+  el.innerHTML = card2 + card3 + card4;
 }
 
 async function renderVariantClasses() {
@@ -1071,8 +1112,8 @@ async function renderVariantClasses() {
     try { S.vcls = await getJSON('data/variants-classification.json'); }
     catch { el.innerHTML = ''; return; }
   }
-  renderVariantStats();
-  const { counts, groups } = S.vcls;
+
+  const { meta: { counts }, groups } = S.vcls;
   const names = { 字形: '同字异形', 通假: '同音借用', 形近: '疑为形讹', 传本: '两读皆通' };
   el.innerHTML = `<h3>异文分级一览<span class="fine">共 69 处 · 人工校勘</span></h3>
     <div class="vc-grid">${['字形', '通假', '形近', '传本'].map(k => `
