@@ -1,0 +1,284 @@
+// 文化展只读本地语料，不接入抽签逻辑。
+const names = ['判词分布','意象共现','主题提取','跨本寻句','签诗细读','版本校勘'];
+const groups = ['上段','中段','下段','不明'];
+const rules = {
+  gy:[['上签','中上签'],['中签'],['中下签','下签']],
+  gd:[['上上','大吉','上吉'],['中吉','上平','中平'],['下平','下吉','下下']],
+  wt:[['上上','上吉'],['中吉','中平'],['下下']],
+  ss:[['大吉','吉'],['半吉','小吉','末小吉','末吉'],['凶']]
+};
+rules.ky = [...rules.ss,['不明']];
+const shades = ['#347b79','#c69b50','#934d58','#a1acbb'];
+const topics = ['未通与转机','劳心与自省','功名与富贵','云开月明','劝君与家门','花木与春风'];
+const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const btn = (type,value,label,on=false,attrs='') =>
+  `<button type="button" data-dh="${type}" data-v="${esc(value)}" aria-pressed="${on}" ${attrs}>${label}</button>`;
+const options = (list,current) => list.map(([v,l])=>`<option value="${esc(v)}" ${v===current?'selected':''}>${esc(l)}</option>`).join('');
+const toggle = (type,labels,sel) => `<div class="dh-switch">${labels.map((l,i)=>btn(type,i,l,i===sel)).join('')}</div>`;
+const pct = (n,d) => Number((100*n/d).toFixed(1))+'%';
+const state = {page:0, echo:'gy38-ss38', length:4, mode:0, set:'ss', grade:2, word:'月', near:'云', focus:'', topic:3, story:0, pos:0};
+let data, pending;
+const box = () => document.querySelector('#dh-body');
+const shell = () => document.querySelector('#ex-var');
+const get = key => data.sets[key];
+const read = id => get(id.slice(0,2)).rows.find(r=>r.id===id);
+const has = (r,w) => r.t.some(l=>l.includes(w));
+function poem(r,words=[]) {
+  const key=r.id.slice(0,2);
+  const lines=r.l.map((line,i)=>{
+    const indices=new Set();
+    for(const w of words.filter(Boolean)){
+      for(let j=0;j<r.t[i].length;j++) if(r.t[i].startsWith(w,j))
+        for(let m=0;m<w.length;m++) indices.add(j+m);
+    }
+    return Array.from(line,(ch,j)=>indices.has(j)?`<mark>${esc(ch)}</mark>`:esc(ch)).join('');
+  });
+  return `<div class="dh-poem"><b>${get(key).name} · 第 ${r.n} ${['ss','ky','fs'].includes(key)?'番':'签'}</b><em>${esc(r.g)}</em>
+    <div lang="${key==='fs'||key==='ky'?'ja':'zh'}">${lines.join('<br>')||'本条有判词，未收录诗文'}</div></div>`;
+}
+
+function reader(rows,title,words=[]) {
+  if(!rows.length) return '<p>本组未见匹配的签诗。</p>';
+  state.pos=Math.max(0,Math.min(rows.length-1,state.pos));
+  return `<aside class="dh-reader" aria-live="polite"><div class="dh-turn"><span>${title}</span>
+    <div><button type="button" data-dh="prev" aria-label="上一签" ${state.pos?'':'disabled'}>‹</button>
+    <select id="dh-pos" aria-label="跳至签诗">${options(rows.map((r,i)=>[i,`${i+1} / ${rows.length}`]),state.pos)}</select>
+    <button type="button" data-dh="next" aria-label="下一签" ${state.pos+1===rows.length?'disabled':''}>›</button></div></div>
+    ${poem(rows[state.pos],words)}</aside>`;
+}
+
+function grades(){
+  const {mode,set,grade}=state;
+  const split = key => {
+    const bands=rules[key];
+    if(mode===1) return bands.flat().map(g=>({name:g,list:[g],color:bands.findIndex(a=>a.includes(g))}));
+    if(mode===2) return [{name:'其余已知',list:[...bands[0],...bands[1],...bands[2].slice(0,-1)],color:0},
+      {name:bands[2].at(-1),list:bands[2].slice(-1),color:2},...(key==='ky'?[{name:'不明',list:['不明'],color:3}]:[])];
+    return bands.map((list,i)=>({name:groups[i],list,color:i}));
+  };
+  const row = key =>{
+    const s=get(key);
+    const parts=split(key).map((v,i)=>{
+      const n=s.rows.filter(r=>v.list.includes(r.g)).length;
+      const label=`${v.name} ${n}`;
+      const attrs=`title="${s.name} · ${label} 支" aria-label="${s.name} · ${label} 支"`;
+      const bar=btn('grade',key+i,n>=6?n+'%':'',key===set&&i===grade,attrs+` style="width:${pct(n,s.rows.length)};background:${shades[v.color]}"`);
+      return {bar,link:btn('grade',key+i,label,key===set&&i===grade,attrs)};
+    });
+    return `<div class="dh-row"><b>${s.name}</b><div><div class="dh-bar">${parts.map(p=>p.bar).join('')}</div>
+      <div class="dh-keys">${parts.map(p=>p.link).join('')}</div></div></div>`;
+  };
+  const sel=split(set)[grade];
+  const rows=get(set).rows.filter(r=>sel.list.includes(r.g));
+  const f=get('fs').rows;
+  const follow=f.filter(r=>r.g.includes('凶後'));
+  return `<div class="dh-line"><h3>一百支签里，有多少支报忧？</h3>${toggle('mode',['三档对照','原始等级','只看最低档'],mode)}</div>
+    <div class="dh-split"><div>
+    <p class="dh-note">每行 100 支，点色带或等级读原签。${mode===1?'同色细线分隔原级，颜色按三档标记。':mode===2?'只计下签、下下或凶。':'三档为本展划分，点选可查包含的原级。'}</p>
+    <div class="dh-label">中国 · 三套百签</div>${['gy','gd','wt'].map(row).join('')}
+    <div class="dh-label">日本 · 同一百签的两个传本</div>${row('ss')}${row('ky')}
+    </div><div>${reader(rows,`${get(set).name} · ${sel.name}`)}
+    <p class="dh-note">本组原级　${sel.list.join('、')}</p>
+    <h4>${['「下吉」也算凶吗？','都是中段，语气相同吗？','最低档相差多少？'][mode]}</h4>
+    <p>${['按三档合并，三套中国百签共 67 / 300 落在下段（22.3%），浅草寺为 30 / 100。关帝的「下吉」带一个吉字，按位置归入下段仍有争议。切换到最低档，看看差距怎样变。','观音用「中签」接住一半以上的结果。黄大仙有 29 支「中吉」，清水寺有 6 支「半吉」。一旦都写成「中」，读者能听出的那点喜意就消失了。','三套中国百签共 59 / 300（19.7%），浅草寺为 30 / 100。关帝有 24 支下下，黄大仙只有 18 支。两套之间相差 6 个百分点，恰好等于关帝与浅草寺的差距。'][mode]}</p>
+    </div></div>
+    <div class="dh-coda"><h4>把「后来」写进判词</h4><p>伏见稻荷所收 ${f.length} 支和歌签，有 ${follow.length} 支明写「凶後吉」「小凶後吉」或「凶後大吉」。若只数「凶」字，一支许诺转机的签就会被读反。台南六十甲子签的资料没有独立等级，两者都另读。</p>
+    <div class="dh-keys">${btn('storyJump',3,'读伏见的月与灯火 →')}${btn('pair',33,'同诗何以异判？看第 33 番 →')}</div></div>
+    <details><summary>怎样划分三档？</summary>${['gy','gd','wt','ss'].map(key=>`<p>${key==='ss'?'浅草寺、清水寺':get(key).name}　${rules[key].map((a,i)=>groups[i]+' · '+a.join('、')).join('　')}</p>`).join('')}
+    <p>三档用于观察各本如何分配等级，彼此没有等距关系。清水寺第 19 番不明，保留在 100 支分母里。第 40 番缺诗但有等级。两寺同源，不合并为 200 个独立样本。比例描述所收版本，不能推及整个国家或实际求签频率。</p></details>`;
+}
+
+function network(){
+  const {word,near,focus}=state;
+  const links=data.edges.filter(e=>e.a===word||e.b===word).map(e=>({w:e.a===word?e.b:e.a,n:e.count})).sort((a,b)=>b.n-a.n);
+  const visible=links.slice(0,10);
+  if(near && !visible.some(v=>v.w===near)) visible[9]=links.find(v=>v.w===near);
+  const coords=visible.map(({w,n},i)=>{
+    const rad=2*Math.PI*i/visible.length;
+    return {w,n,x:250+198*Math.cos(rad),y:152+114*Math.sin(rad)};
+  });
+  const node=w=>data.nodes.find(n=>n.word===w);
+  const dot=({w,n,x,y})=>btn('neighbor',w,`${w}<small>${n}</small>`,near===w,`style="left:${x/5}%;top:${y/3.04}%;--tone:${['#35677b','#986329','#925166','#514a82'][node(w).group-1]}"`);
+  const pool=[...data.core,'ky'];
+  const hits=key=>get(key).rows.filter(r=>has(r,word)&&(!near||has(r,near)));
+  const rows=focus?hits(focus):data.core.flatMap(hits);
+  return `<div class="dh-line"><h3>哪些字，常在同一首诗里相逢？</h3>
+   <div class="dh-select"><label>中心词 <select id="dh-word">${options([...data.nodes].sort((a,b)=>b.count-a.count).map(v=>[v.word,v.word+' · '+v.count]),word)}</select></label>
+   <label>同行词 <select id="dh-near">${options([['','不限'],...links.map(v=>[v.w,v.w+' · '+v.n])],near)}</select></label></div></div>
+   <div class="dh-split"><div>
+   <div class="dh-orbit"><svg viewBox="0 0 500 304" aria-hidden="true"><ellipse cx="250" cy="152" rx="198" ry="114" fill="none" stroke="#ba914c" stroke-dasharray="2 5"/>
+   ${coords.map(c=>`<line x1="250" y1="152" x2="${c.x}" y2="${c.y}" stroke="${near===c.w?'#b27824':'#749ca8'}" stroke-opacity=".72" stroke-width="${1+4*c.n/links[0].n}"/>`).join('')}</svg>
+   ${btn('neighbor','',`${word}<small>${node(word).count} 首</small>`,!near,'class="dh-hub"')}${coords.map(dot).join('')}</div>
+   <p class="dh-note">点外围词看两词共现，点中心看单词。数字为命中首数，线越粗共现越多。只画最常见的十条邻边，另选的词会替换末位。词色表示算法分出的社群。</p>
+   <div class="dh-keys">${['月','云','君','心','贵人','春','舟','功名'].map(w=>btn('word',w,w,w===word)).join('')}</div>
+   </div><div>
+   <h4>${word} ${near?' × '+near:''}　各本所占比例</h4>
+   <div class="dh-hits">${pool.map(key=>{
+     const n=hits(key).length, total=get(key).rows.filter(r=>r.l.length).length;
+     return btn('focus',key,`<span>${get(key).name}</span><i style="--fill:${pct(n,total)}"></i><span>${n}/${total}</span>`,focus===key,n?'':'disabled');
+   }).join('')}</div>
+   <p class="dh-note">点签系单独读。再点返回五本合计，清水寺仅供对照。</p>
+   ${reader(rows,focus?get(focus).name+' · '+rows.length+' 首':'五本合计 · '+rows.length+' 首',[word,near])}</div></div>
+   <div class="dh-coda"><h4>月光有几种用法？</h4><p>「云」与「月」同现于 25 首，浅草寺占 13 首。观音第 38 签等云散，黄大仙第 10 签却要借一阵狂风。把词连在一起只找到了相似的天色，还得看谁在等，谁想改变它。</p>${btn('storyJump',0,'读三首云月诗 →')}</div>
+   <details><summary>网络怎么建？下载 Gephi 数据</summary>
+   <p>取观音、关帝、黄大仙、台南六十甲子与浅草寺共 460 首，按单字表统一繁简和日文新字体。人工选 ${data.lex.length} 个检索词，逐句匹配，同首只计一次。至少出现 6 首且与另一词共现至少 3 首才入图，跳过字面包含的词对。共 ${data.nodes.length} 个节点、${data.edges.length} 条无向边。按共现首数加权，贪心合并正模块度增益最大的社群。高频字更容易连边，线宽不代表显著性。</p>
+   <p>${[1,2,3,4].map(g=>'社群 '+g+'　'+data.nodes.filter(n=>n.group===g).map(n=>n.word).join('、')).join('<br>')}</p>${downloads()}</details>`;
+}
+function downloads(){
+  return `<div class="dh-download">${[['poems.gexf','Gephi 完整网络'],['nodes.csv','节点 CSV'],['edges.csv','边与签号 CSV'],['echoes.csv','跨本签对 CSV'],['topics.csv','主题归组 CSV']].map(([file,label])=>`<a href="data/culture-gephi/${file}" download>↓ ${label}</a>`).join('')}</div>`;
+}
+function model(){
+  const {topic,focus}=state;
+  const t=data.topics[topic];
+  const rows=t.members.filter(m=>m.startsWith(focus)).map(read);
+  return `<div class="dh-line"><h3>谁在劝人，谁在写景？</h3><span class="dh-note">460 首汉诗 · 非负矩阵分解（NMF）</span></div>
+    <div class="dh-split"><div><p>同为七言四句，关帝有 41 首归在「劝君与家门」，黄大仙却有 43 首落在「花木与春风」。把两者合成一个「中国」平均值，最鲜明的写法反而消失了。</p>
+    <div class="dh-heat"><b>主主题</b>${['观音','关帝','黄大仙','甲子','浅草'].map((n,i)=>`<b>${n}<small>${get(data.core[i]).rows.length} 首</small></b>`).join('')}
+    ${data.topics.map((t,i)=>btn('topic',i,topics[i],i===topic&&!focus)+data.core.map(key=>{
+      const n=t.members.filter(m=>m.startsWith(key)).length;
+      const total=get(key).rows.length;
+      return btn('topic',i+key,`${n}<small>${pct(n,total)}</small>`,i===topic&&focus===key,`aria-label="${get(key).name} · ${topics[i]} ${n} 首" style="--a:${n/total*1.5}" ${n?'':'disabled'}`);
+    }).join('')).join('')}</div>
+    <p class="dh-note">点色块读该签系的代表诗，点左侧题名读所有签系。深浅按列内比例，签诗按该主题权重从高到低列出。</p></div>
+    <div><h4>${topics[topic]} · ${rows.length} 首</h4><p>${t.words.join('　')}</p>
+    ${reader(rows,focus?get(focus).name:'五本合读',t.words)}
+    <p class="dh-note">高亮显示主题权重最高的十个字词。题名由人根据关键词和代表诗拟定。</p></div></div>
+    <div class="dh-coda"><h4>云何时开，月何时明？</h4><p>按比例看，台南 18 / 60，比浅草寺 21 / 100 更常落在「云开月明」。两地都让人「渐渐」看见转机。只拿观音的 11 / 100 与浅草寺比较，便会错过台南这一支呼应。</p>${btn('storyJump',2,'换一条长江读下去 →')}</div>
+    <details><summary>如何提取主题？</summary><p>沿用网络的五本汉诗。只取原诗，按行提取单字和相邻双字，去部分高频虚词等，保留至少 4 首出现的词项。使用平滑 TF-IDF 并逐首 L2 归一，固定随机种子 42，NMF 乘法更新 300 次，主题向量归一后按最高权重归组。为展陈可读性选六组，未验证最优组数。</p>
+    <p>每首可能含多个主题。字形归一无法消除多义，五言、七言的篇幅及同套重句都会影响结果。清水寺与浅草寺同源，伏见稻荷为和歌，均不参与拟合。图中分布只描述这批文本。</p></details>`;
+}
+
+const stories=[
+ ['云与月','云遮住月亮，谁来拨开？',['gy38','wt10','ss2'],['云','月','待','借','乞'],
+ '观音签把行动放在云散之后。短短一句「宽心祈待」，既安抚了读者，也替他安排了等待的时间。黄大仙签末句忽然发问，向人借一阵狂风。「我」已经有了想做的事，只少一股外力。浅草寺的「乞」又换了求助对象，把转机托付给冥冥中的护佑。',
+ '三首分别判为下签、中平、小吉，却都留下了重新见光的可能。只读等级，会漏掉签诗替求签者保留的行动余地。'],
+ ['君与我','一首签诗，向谁说话？',['gd76','wt57','ss4'],['君','听','聽','買'],
+ '关帝第 76 签两次说「君」。第一次把人请到面前，第二次把判断交还给他。善恶由君自作，祸福也就有了来由。黄大仙第 57 签没有一句告诫。听到巷口卖花声，买下一枝，脚步便慢了下来。读者得自己从这段节奏里想象「中吉」的滋味。',
+ '关帝有 31 首含「君」，黄大仙有 4 首，浅草寺只有 2 首。再细看浅草寺，第 4 番是「君恩」，第 13 番是「東君」。把字频当作直接对读者说话的次数，两处都会算错。'],
+ ['渡江','长江一样阔，相逢还是不相逢？',['tn23','tn33','ss57'],['长江','不相逢','得相逢','静'],
+ '台南两首起句相同，第 23 签手里已有钓线，担心的仍是鱼水不能相逢。第 33 签把镜头从江上移回「户内」，等到末句，鱼水「不相逢」变成了「得相逢」。同一条江，能替两种相反的期待起头。',
+ '浅草寺第 57 番的「吉」也没有抹去水深。直到第三句浪静，第四句才重新整理钓钩。把三首并读，最值得比较的是转折发生在哪里。词句相似可以提示对读，单凭相似还不能断定传播方向。'],
+ ['灯与镜','「凶」能持续多久？',['ss7','fs7','fs10'],['凶','暗','闇','月'],
+ '浅草寺第 7 番登舟等风，末句却又竖起千万重山。伏见第 7 番也先写迷途，黑暗里出现了想借来的三盏灯。判词「凶後吉」把先后两段写进同一个名字。这里的同号只为并读，两套签没有按号配对的依据。',
+ '伏见第 10 番从月缺写到月满，又从月满回到月缺，说月亮正是人的镜子。「吉凶相半」放在这首歌旁边，也可以读成一个循环。用一个分数表示吉凶，就很难留下这层时间感。']
+];
+function echoes(){
+  const len=state.length;
+  const matches=data.echoes.filter(e=>e.words[0].length>=len);
+  const current=matches.find(e=>e.a+'-'+e.b===state.echo)||matches.find(e=>e.a==='gy38')||matches[0];
+  const comment={
+    'gy38-ss38':'观音签的「静」后又添「处期」，接下去让人等云散，再行事。浅草寺把「静」留在句末，后半首转到久别在外的人。同样五字开头，一首落在行动的时机，一首落在牵挂。',
+    'gy90-ss90':'第一句都让一封信飞上天。第三句还共享「途成好事」，末尾又有「贵人推」。四字门槛能抓住前两处，三字的呼应要靠人读出来。',
+    'gd91-ss87':'关帝在句前添了「佛說」，把淘金比作读书用功。浅草寺将它和「鑿石方逢玉」排成一联，末句担忧的是意志不坚。换成清水寺的「淘汰始見金」，这条五字重合就消失了。',
+    'gd1-tn36':'关帝用这句祝寿语收束一首大吉签。台南把它放到开头，下一句才问你何须叹苦。整句一致，也可能是两本都借了熟语。',
+    'gy32-ss32':'两首都在石头里藏玉，也都等来良匠。把门槛调到五字，这对签便消失了。图里没有命中，未必意味着读者看不出联系。'
+  };
+  const label=e=>e.a+'-'+e.b;
+  const compare=(a,b)=>matches.filter(e=>e.a.startsWith(a)&&e.b.startsWith(b));
+  const list=(a,b)=>{
+    const pairs=compare(a,b);
+    return `<div><b>${get(a).name} × ${get(b).name}　${pairs.length} 对</b><div class="dh-keys">${pairs.map(e=>btn('echo',label(e),read(e.a).n+' / '+read(e.b).n+'　'+e.words.filter(w=>w.length>=len).join('、'),e===current)).join('')}</div></div>`;
+  };
+  const cn=data.core.slice(0,4);
+  return `<div class="dh-line"><h3>一句签诗，走过几本签谱？</h3>${toggle('length',['至少四字','至少五字','至少六字'],len-4)}</div>
+  <div class="dh-quick dh-keys">${matches.filter(e=>comment[label(e)]).map(e=>btn('echo',label(e),e.words[0],e===current)).join('')}</div>
+  <div class="dh-duo">${[current.a,current.b].map(id=>poem(read(id),current.words.filter(w=>w.length>=len))).join('')}</div>
+  <p>${comment[label(current)]||'把高亮的一段放回原诗，看看它在开头点出困境，还是在结尾留下转机。相同的字句可以引向不同的判词。'}</p>
+  ${current.a==='gd91'?btn('pair',87,'对照清水寺第 87 番 →'):''}
+  <p class="dh-note">逐句比较统一字形后的连续字串，点下方签号并读。每对签只计一次，列出未被更长重合覆盖的字串。清水寺缺一首，两寺间的同号对照另见「版本校勘」。重句可源于套语、共享典故或承袭，仅凭命中无法断定谱系。</p>
+  <div class="dh-lists">${['浅草寺对读','清水寺对读','中国各本互读'].map((t,i)=>`<section><h4>${t}</h4>${cn.map((a,j)=>i===2?cn.slice(j+1).map(b=>list(a,b)).join(''):list(a,i?'ky':'ss')).join('')}</section>`).join('')}</div>`;
+}
+
+function reading(){
+  const [,title,ids,words,a,b]=stories[state.story];
+  const f=get('fs').rows;
+  return `<div class="dh-line"><h3>${title}</h3>${toggle('story',stories.map(s=>s[0]),state.story)}</div>
+    <div class="dh-triptych">${ids.map(id=>poem(read(id),words)).join('')}</div>
+    <div class="dh-prose"><p>${a}</p><p>${b}</p></div>
+    ${state.story===3?`<div class="dh-fs">${reader(f,'伏见稻荷 · 和歌逐番读')}<p>本地第 1 至 32 番缺第 25 番。所收 31 支中，各原级的数量如下。<br>${[...new Set(f.map(r=>r.g))].map(g=>esc(g)+' '+f.filter(r=>r.g===g).length).join('　')}</p></div>`:''}
+    <p class="dh-note">以上为本展的文本解读。高亮沿用统一字形检索，正文保留原字。</p>`;
+}
+function methods(){
+  return `<details class="dh-method"><summary>语料底本与范围 · 下载网络</summary><p>7 组共 591 条记录，590 条有诗文。原签按签系与编号定位，统计只读取判词与诗文，不计故事、解签和用户记录。关帝等级去掉干支前缀，观音采用合校本的等级。两寺的诗句按 NFKC 和项目繁简、新旧字形表逐字比较。</p>
+    ${Object.values(data.sets).map(s=>`<div><b>${s.name} · ${s.rows.length}</b>　${esc(s.src)} <small>data/${esc(s.path)}</small></div>`).join('')}
+    ${downloads()}</details>`;
+}
+function paint(){
+  const archive=document.querySelector('#dh-archive');
+  archive.hidden=state.page!==5;
+  box().hidden=!archive.hidden;
+  document.querySelectorAll('#dh-nav button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===state.page)));
+  if(data && archive.hidden) box().innerHTML=[grades,network,model,echoes,reading][state.page]();
+}
+function changePage(i){
+  state.page=i;
+  state.pos=0;
+  state.focus='';
+  paint();
+  shell().scrollTop=0;
+}
+function bind(selectPair){
+  const host=shell();
+  host.querySelector('#dh-nav').innerHTML=names.map((name,i)=>btn('page',i,`<small>0${i+1}</small>${name}`)).join('');
+  host.addEventListener('click',e=>{
+    const b=e.target.closest('[data-dh]');
+    if(!b) return;
+    const {dh,v}=b.dataset;
+    if(dh==='page') return changePage(+v);
+    if(dh==='pair'){changePage(5);selectPair(+v);return;}
+    if(dh==='storyJump'){state.story=+v;changePage(4);return;}
+    if(dh==='next'||dh==='prev') state.pos+=dh==='next'?1:-1;
+    else {
+      state.pos=0;
+      if(dh==='mode'){state.mode=+v;state.grade=state.mode===2?1:state.mode===1?0:2;}
+      if(dh==='grade'){state.set=v.slice(0,2);state.grade=+v.slice(2);}
+      if(dh==='focus') state.focus=state.focus===v?'':v;
+      if(dh==='topic'){state.topic=+v[0];state.focus=v.slice(1);}
+      if(dh==='story') state.story=+v;
+      if(dh==='length') state.length=+v+4;
+      if(dh==='echo') state.echo=v;
+      if(dh==='word'){state.word=v;state.near='';state.focus='';}
+      if(dh==='neighbor'){state.near=v===state.near?'':v;state.focus='';}
+    }
+    if (dh==='echo'||dh==='length') {
+      paint();
+      box().querySelector('.dh-duo').scrollIntoView({block:'nearest',inline:'nearest'});
+      return;
+    }
+    const buttonIndex=[...box().querySelectorAll('[data-dh="'+dh+'"]')].indexOf(b);
+    paint();
+    box().querySelectorAll('[data-dh="'+dh+'"]')[buttonIndex]?.focus({preventScroll:true});
+    if(matchMedia('(max-width: 760px)').matches && ['topic','grade','neighbor','word','focus'].includes(dh))
+      box().querySelector('.dh-reader')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  });
+  host.addEventListener('change',e=>{
+    const {id,value}=e.target;
+    if(id==='dh-pos') state.pos=+value;
+    else if(id==='dh-word'||id==='dh-near'){
+      state.focus='';state.pos=0;
+      if(id==='dh-word'){state.word=value;state.near='';}
+      else state.near=value;
+    } else return;
+    paint();
+    document.getElementById(id)?.focus({preventScroll:true});
+  });
+}
+
+export async function culture(getJSON,selectPair,archive=false){
+  if(!shell().dataset.ready){
+    bind(selectPair);
+    shell().dataset.ready='true';
+  }
+  changePage(archive?5:0);
+  if(data) return;
+  try {
+    pending ||= getJSON('data/culture.json');
+    data=await pending;
+    document.querySelector('#dh-notes').innerHTML=methods();
+    paint();
+  } catch(e) {
+    pending=null;
+    box().textContent='文化语料载入失败，请重新打开探索。'+e.message;
+  }
+}
+

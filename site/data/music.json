@@ -1,0 +1,139 @@
+{
+  "tracks": [
+    {
+      "id": "file:home",
+      "title": "主页配乐",
+      "scene": "home",
+      "file": "assets/audio/home.m4a"
+    },
+    {
+      "id": "file:japan",
+      "title": "日本灵签配乐",
+      "scene": "japan",
+      "file": "assets/audio/japan.m4a"
+    },
+    {
+      "id": "file:sources",
+      "title": "来源界面配乐",
+      "scene": "sources",
+      "file": "assets/audio/sources.m4a"
+    },
+    {
+      "scene": "cn",
+      "id": "cn-1",
+      "title": "中式 · 01",
+      "file": "assets/audio/Chinese1.mp3"
+    },
+    {
+      "scene": "cn",
+      "id": "cn-2",
+      "title": "中式 · 02",
+      "file": "assets/audio/Chinese2.mp3"
+    },
+    {
+      "scene": "cn",
+      "id": "cn-3",
+      "title": "中式 · 03",
+      "file": "assets/audio/Chinese3.mp3"
+    },
+    {
+      "scene": "cn",
+      "id": "cn-4",
+      "title": "中式 · 04",
+      "file": "assets/audio/Chinese4.mp3"
+    },
+    {
+      "scene": "jp",
+      "id": "jp-1",
+      "title": "日式 · 01",
+      "file": "assets/audio/Japan1.mp3"
+    },
+    {
+      "scene": "jp",
+      "id": "jp-2",
+      "title": "日式 · 02",
+      "file": "assets/audio/Japan2.mp3"
+    },
+    {
+      "scene": "jp",
+      "id": "jp-3",
+      "title": "日式 · 03",
+      "file": "assets/audio/Japan3.mp3"
+    },
+    {
+      "scene": "tarot",
+      "id": "tarot-1",
+      "title": "塔罗 · 01",
+      "file": "assets/audio/tarot1bgm.mp3"
+    },
+    {
+      "scene": "tarot",
+      "id": "tarot-2",
+      "title": "塔罗 · 02",
+      "file": "assets/audio/tarot2bgm.mp3"
+    },
+    {
+      "scene": "tarot",
+      "id": "tarot-3",
+      "title": "塔罗 · 03",
+      "file": "assets/audio/tarot3bgm.mp3"
+    }
+  ],
+  "credits": [
+    {
+      "title": "Koto Japan Soundtrack (Softer Version) - Healing Anime 10",
+      "artist": "",
+      "id": "470676"
+    },
+    {
+      "title": "Koto Japan Soundtrack Versi Night Scene - Sad Anime 3",
+      "artist": "",
+      "id": "470699"
+    },
+    {
+      "title": "Moonlit Bamboo Drift (Japanese Shakuhachi and Koto)",
+      "artist": "39759064",
+      "id": ""
+    },
+    {
+      "title": "Fujisengen Mist",
+      "artist": "lunarboommusic",
+      "id": "591890"
+    },
+    {
+      "title": "Chinese Music",
+      "artist": "jonasblakewood",
+      "id": "645367"
+    },
+    {
+      "title": "China Inspiration",
+      "artist": "jonasblakewood",
+      "id": "648738"
+    },
+    {
+      "title": "Asian China Chinese Music",
+      "artist": "nastelbom",
+      "id": "452940"
+    },
+    {
+      "title": "Chinese Traditional",
+      "artist": "atlasaudio",
+      "id": "617551"
+    },
+    {
+      "title": "Celestial Drift Ambient",
+      "artist": "johnny_harvester",
+      "id": "485227"
+    },
+    {
+      "title": "Celestial Drift",
+      "artist": "megis-music",
+      "id": "433474"
+    },
+    {
+      "title": "Celestial Resonance – Deep Ambient Meditation for Inner Peace",
+      "artist": "templeoffrequencies",
+      "id": "497352"
+    }
+  ]
+}
