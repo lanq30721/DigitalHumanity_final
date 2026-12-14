@@ -3,6 +3,9 @@
 //   星夜（首页与抽签）：D 大调五声音阶的风铃，配低音长音
 //   签堂（其余页面）：都节调式（D、降E、G、A、降B）的低音风铃，偶尔一声颂钵
 // 另外可以在 data/music.json 里加有授权的音频文件（CC0、CC BY 署名、公有领域录音等）。
+// 有三个板块并排的地方（三路抽签、结果页、探索页），鼠标停在哪个板块上，就从那一类曲库里随机放一首：
+// 中式（group: cn）、日式（jp）、塔罗（tarot）；离开板块回到原来的背景音乐。示例结果页不跟随鼠标。
+// 右上角菜单可以手动锁定某一类。
 
 const SCENES = {
   home: { id: 'gen:home', title: '星夜', drone: [73.42, 110], chime: [587.33, 659.25, 739.99, 880, 987.77, 1174.66], gap: [1.8, 4.2], cutoff: 900, bowl: 0 },
@@ -18,8 +21,11 @@ let gen = null;         // 正在播放的生成音乐 { bus, nodes, timers }
 let file = null;        // 正在播放的音频文件 <audio>
 let playing = false, scene = 'home', current = null;
 let tracks = [];
+let zone = null, zoneTimer = 0, demo = false;
+const GROUPS = { cn: '中式', jp: '日式', tarot: '塔罗' };
 const prefs = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
 prefs.vol ??= 0.6;
+prefs.mode ??= 'auto';
 const savePrefs = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* 存不了就只在本次有效 */ } };
 
 function ensureCtx() {
@@ -106,7 +112,21 @@ function fadeAudio(el, to, ms, done) {
   requestAnimationFrame(step);
 }
 
-const optionsFor = sc => [SCENES[sc], ...tracks.filter(t => t.scene === sc || t.scene === 'both')];
+const optionsFor = sc => [SCENES[sc], ...tracks.filter(t => !t.group && (t.scene === sc || t.scene === 'both'))];
+const pool = g => tracks.filter(t => t.group === g);
+// 现在该放什么：手动锁定的类别 > 鼠标所在的板块 > 本页原来的背景音乐
+function effective() {
+  const g = prefs.mode !== 'auto' ? prefs.mode : demo ? null : zone;
+  const list = g ? pool(g) : [];
+  if (!list.length) return chosen(scene);
+  if (current && current.group === g) return current; // 同一类里已经在放，就不换歌
+  return list[Math.floor(Math.random() * list.length)];
+}
+function update() {
+  if (!playing) return;
+  const c = effective();
+  if (!current || c.id !== current.id) playChoice(c);
+}
 const chosen = sc => optionsFor(sc).find(o => o.id === prefs[sc]) || SCENES[sc];
 
 function stopCurrent() {
@@ -129,7 +149,8 @@ function playChoice(choice) {
   } else {
     file = new Audio(choice.file);
     file.loop = true; file.volume = 0;
-    file.play().then(() => fadeAudio(file, prefs.vol, 1200)).catch(() => { file = null; });
+    const el = file;
+    el.play().then(() => fadeAudio(el, prefs.vol, 1200)).catch(() => { if (file === el) { file = null; current = null; playChoice(chosen(scene)); } });
   }
 }
 
@@ -140,7 +161,10 @@ function render() {
   document.body.classList.toggle('bgm-on', playing);
   if (ui.pop.hidden) return;
   const cur = chosen(scene);
-  ui.pop.innerHTML = `<p class="bgm-title">背景音乐 · ${scene === 'home' ? '首页' : '详情页'}</p>
+  const modes = [['auto', '跟随板块'], ...Object.entries(GROUPS).filter(([g]) => pool(g).length)];
+  ui.pop.innerHTML = `<p class="bgm-title">风格</p>
+    <div class="bgm-modes" role="radiogroup" aria-label="风格">${modes.map(([k, t]) => `<label><input type="radio" name="bgm-mode" value="${k}"${prefs.mode === k ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
+    <p class="bgm-title">背景音乐 · ${scene === 'home' ? '首页' : '详情页'}${current?.group ? `<small>正在放：${esc(GROUPS[current.group])} · ${esc(current.title)}</small>` : ''}</p>
     <div class="bgm-list" role="radiogroup" aria-label="曲目">${optionsFor(scene).map(o => `<label class="bgm-item"><input type="radio" name="bgm-track" value="${esc(o.id)}"${o.id === cur.id ? ' checked' : ''}>
       <span><b>${esc(o.title)}</b><small>${o.id.startsWith('gen:') ? '本站实时生成 · 无版权限制' : `${esc(o.artist || '')}${o.license ? ` · ${esc(o.license)}` : ''}`}</small></span></label>`).join('')}</div>
     <label class="bgm-vol">音量<input type="range" min="0" max="1" step="0.05" value="${prefs.vol}" id="bgm-vol"></label>
@@ -149,7 +173,7 @@ function render() {
 
 function toggle() {
   playing = !playing;
-  if (playing) playChoice(chosen(scene));
+  if (playing) playChoice(effective());
   else stopCurrent();
   render();
 }
@@ -175,14 +199,22 @@ export async function initBgm() {
   ui.pop.addEventListener('change', e => {
     if (e.target.name === 'bgm-track') {
       prefs[scene] = e.target.value; savePrefs();
-      if (playing) playChoice(chosen(scene));
+      if (playing && !current?.group) playChoice(chosen(scene));
     }
+    if (e.target.name === 'bgm-mode') { prefs.mode = e.target.value; savePrefs(); update(); render(); }
   });
   ui.pop.addEventListener('input', e => {
     if (e.target.id !== 'bgm-vol') return;
     prefs.vol = Number(e.target.value); savePrefs();
     if (gen && master) master.gain.setTargetAtTime(0.4 * prefs.vol, ctx.currentTime, 0.1);
     if (file) file.volume = prefs.vol;
+  });
+  // 跟随鼠标：停在某个板块上 0.5 秒才换，离开 1 秒后回到原来的背景音乐，免得来回划过时频繁切歌
+  document.addEventListener('pointerover', e => {
+    const z = e.target.closest?.('[data-bgm]')?.dataset.bgm || null;
+    if (z === zone) { clearTimeout(zoneTimer); return; }
+    clearTimeout(zoneTimer);
+    zoneTimer = setTimeout(() => { zone = z; update(); if (!ui.pop.hidden) render(); }, z ? 500 : 1000);
   });
   document.addEventListener('click', () => { if (!ui.pop.hidden) { ui.pop.hidden = true; ui.more.setAttribute('aria-expanded', 'false'); } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ui.pop.hidden) { ui.pop.hidden = true; ui.more.setAttribute('aria-expanded', 'false'); ui.more.focus(); } });
@@ -197,13 +229,13 @@ export async function initBgm() {
 // 页面切换时换场景：首页与抽签用「首页」曲目，其余页面用「详情页」曲目
 export function setBgmScene(v) {
   const next = v === 'ask' || v === 'draw' ? 'home' : 'detail';
-  if (next === scene) return;
+  zone = null;
+  clearTimeout(zoneTimer);
   scene = next;
-  if (playing) {
-    const c = chosen(scene);
-    if (!current || c.id !== current.id) playChoice(c);
-  }
+  update();
   if (ui.pop && !ui.pop.hidden) render();
 }
+
+export function setBgmDemo(on) { demo = !!on; update(); }
 
 export const bgmTracks = () => tracks;

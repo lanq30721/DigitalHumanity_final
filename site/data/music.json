@@ -1,4 +1,95 @@
 {
-  "_说明": "背景音乐曲目。只放可以公开发布的音频：CC0、CC BY（在 artist、license、url 里署名）、公有领域录音等，文件放 site/assets/audio/。scene：home=首页与抽签，detail=其余页面，both=两处都可选。网易云、QQ 音乐等平台下载的歌曲只授权个人收听，不要放进来。示例：{\"id\": \"satie-gym1\", \"title\": \"Gymnopédie No.1\", \"artist\": \"Erik Satie\", \"license\": \"公有领域录音\", \"url\": \"https://…\", \"file\": \"assets/audio/gymnopedie-1.mp3\", \"scene\": \"detail\"}",
-  "tracks": []
+ "_说明": "背景音乐曲目。只放可以公开发布的音频：CC0、CC BY（在 artist、license、url 里署名）、公有领域录音等，文件放 site/assets/audio/。scene：home=首页与抽签，detail=其余页面，both=两处都可选。网易云、QQ 音乐等平台下载的歌曲只授权个人收听，不要放进来。示例：{\"id\": \"satie-gym1\", \"title\": \"Gymnopédie No.1\", \"artist\": \"Erik Satie\", \"license\": \"公有领域录音\", \"url\": \"https://…\", \"file\": \"assets/audio/gymnopedie-1.mp3\", \"scene\": \"detail\"} 有 group 字段（cn 中式、jp 日式、tarot 塔罗）的曲目只在对应板块或手动锁定该风格时播放，同组随机选一首。",
+ "tracks": [
+  {
+   "id": "cn1",
+   "group": "cn",
+   "title": "中式 1",
+   "artist": "（作者待填）",
+   "license": "（授权待填，如 CC BY 4.0）",
+   "url": "",
+   "file": "assets/audio/chinese1.mp3"
+  },
+  {
+   "id": "cn2",
+   "group": "cn",
+   "title": "中式 2",
+   "artist": "（作者待填）",
+   "license": "（授权待填，如 CC BY 4.0）",
+   "url": "",
+   "file": "assets/audio/chinese2.mp3"
+  },
+  {
+   "id": "cn3",
+   "group": "cn",
+   "title": "中式 3",
+   "artist": "（作者待填）",
+   "license": "（授权待填，如 CC BY 4.0）",
+   "url": "",
+   "file": "assets/audio/chinese3.mp3"
+  },
+  {
+   "id": "cn4",
+   "group": "cn",
+   "title": "中式 4",
+   "artist": "（作者待填）",
+   "license": "（授权待填，如 CC BY 4.0）",
+   "url": "",
+   "file": "assets/audio/chinese4.mp3"
+  },
+  {
+   "id": "jp1",
+   "group": "jp",
+   "title": "日式 1",
+   "artist": "（作者待填）",
+   "license": "（授权待填，如 CC BY 4.0）",
+   "url": "",
+   "file": "assets/audio/japan1.mp3"
+  },
+  {
+   "id": "jp2",
+   "group": "jp",
+   "title": "日式 2",
+   "artist": "（作者待填）",
+   "license": "（授权待填，如 CC BY 4.0）",
+   "url": "",
+   "file": "assets/audio/japan2.mp3"
+  },
+  {
+   "id": "jp3",
+   "group": "jp",
+   "title": "日式 3",
+   "artist": "（作者待填）",
+   "license": "（授权待填，如 CC BY 4.0）",
+   "url": "",
+   "file": "assets/audio/japan3.mp3"
+  },
+  {
+   "id": "tarot1",
+   "group": "tarot",
+   "title": "塔罗 1",
+   "artist": "（作者待填）",
+   "license": "（授权待填，如 CC BY 4.0）",
+   "url": "",
+   "file": "assets/audio/tarot1.mp3"
+  },
+  {
+   "id": "tarot2",
+   "group": "tarot",
+   "title": "塔罗 2",
+   "artist": "（作者待填）",
+   "license": "（授权待填，如 CC BY 4.0）",
+   "url": "",
+   "file": "assets/audio/tarot2.mp3"
+  },
+  {
+   "id": "tarot3",
+   "group": "tarot",
+   "title": "塔罗 3",
+   "artist": "（作者待填）",
+   "license": "（授权待填，如 CC BY 4.0）",
+   "url": "",
+   "file": "assets/audio/tarot3.mp3"
+  }
+ ]
 }
