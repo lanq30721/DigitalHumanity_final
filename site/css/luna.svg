@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 330" preserveAspectRatio="none">
+<defs>
+<linearGradient id="silk" x2=".7" y2="1"><stop stop-color="#647497"/><stop offset=".24" stop-color="#334774"/><stop offset=".59" stop-color="#19294e"/><stop offset=".84" stop-color="#27355b"/><stop offset="1" stop-color="#141e3c"/></linearGradient>
+<linearGradient id="foil" x2=".85" y2=".5"><stop stop-color="#b58650"/><stop offset=".23" stop-color="#ffe7b0"/><stop offset=".48" stop-color="#fff5d3"/><stop offset=".78" stop-color="#c0945b"/><stop offset="1" stop-color="#f5d8a1"/></linearGradient>
+<radialGradient id="pearl" cx=".3" cy=".26" r=".8"><stop stop-color="#fff"/><stop offset=".35" stop-color="#fff2d7"/><stop offset=".76" stop-color="#d5bba9"/><stop offset="1" stop-color="#765e55"/></radialGradient>
+<filter id="grain"><feTurbulence baseFrequency=".55" numOctaves="3" stitchTiles="stitch"/></filter>
+<path id="spark" d="M0-12 Q1-1 8 0 Q1 1 0 12 Q-1 1-8 0 Q-1-1 0-12" fill="url(#foil)"/>
+<g id="ends">
+<use href="#spark" x="100" y="33"/>
+<path d="M65 35Q100 57 135 35M92 58L100 67 108 58" stroke="#eed7a4" stroke-width="1.5" opacity=".65" fill="none"/>
+<g fill="#f3dba6"><circle cx="32" cy="52" r="2.3"/><circle cx="170" cy="89" r="1.8"/><circle cx="58" cy="75" r="1.5"/><circle cx="151" cy="54" r="2.6"/><circle cx="21" cy="132" r="1.6"/></g>
+<use href="#spark" transform="translate(34 94) scale(.72)"/>
+</g>
+</defs>
+<path fill="url(#silk)" d="M0 0h200v330H0z"/>
+<path filter="url(#grain)" opacity=".17" d="M0 0h200v330H0z"/>
+<use href="#ends"/><use href="#ends" transform="rotate(180 100 165)"/>
+<g transform="translate(100 165)">
+<circle r="68" fill="none" stroke="#dbc6ab" stroke-dasharray="2 7" stroke-width="1.8" opacity=".56"/>
+<path fill="#111934" d="M-6-55A58 58 0 1 0 56 12 C-8 52 -45 -13 -6 -55"/>
+<path fill="url(#foil)" d="M-7-58A58 58 0 1 0 56 9 C-9 49 -46 -16 -7 -58"/>
+<use href="#spark" transform="translate(15 -15) scale(2.25)"/>
+<use href="#spark" transform="translate(15 -15) rotate(45) scale(1.48)"/>
+<circle cx="15" cy="-15" r="7" fill="url(#pearl)"/>
+<use href="#spark" x="-11" y="8"/><use href="#spark" x="44" y="-36"/>
+</g></svg>
