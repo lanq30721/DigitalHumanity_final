@@ -121,12 +121,16 @@ def orbits(cx, cy, rx, ry, n, op):
 
 # 主星涟在右，次星涟在左下，小星涟在右下；正中留给内容
 SYSTEMS = [("sa", 1525, 400, 30, 500, 1.5), ("sb", 150, 770, 22, 340, 1.6)]
+night_traces = []
 for key, cx, cy, r0, r1, dens in SYSTEMS:
-    parts += ripple(key, cx, cy, r0, r1, dens)
+    rings = ripple(key, cx, cy, r0, r1, dens)
+    parts.extend(rings)
+    night_traces.extend(rings[2:])
 # 正中一组很淡的小涟漪，衬在签筒和标题后面
 parts.append(f'<g opacity=".55">{"".join(ripple("sd", 820, 560, 14, 150, 1.2))}</g>')
-parts.append(orbits(1525, 400, 320, 84, 8, .5))
-parts.append(orbits(150, 770, 200, 58, 6, .42))
+ellipses = [orbits(1525, 400, 320, 84, 8, .5), orbits(150, 770, 200, 58, 6, .42)]
+parts.extend(ellipses)
+night_traces.extend(ellipses)
 parts.append(burst(1525, 400, 34, 130, 110, .8))
 parts.append(burst(150, 770, 24, 78, 72, .7))
 
@@ -178,6 +182,8 @@ parts.append('<path d="M-80 660 Q 760 205 1700 440" fill="none" stroke="#ffffff"
 parts.append('<path d="M-60 120 Q 520 380 1660 40" fill="none" stroke="#7fa8da" stroke-width=".45" opacity=".45"/>')
 
 
+night_traces.extend(parts[-3:])
+
 # ---------------------------------------------------------------- 3. 星体
 def bead(cx, cy, r):
     """哑光旧金珠：低饱和铜金色、细颗粒、边缘暗下去融进底色、含蓄的高光。"""
@@ -205,12 +211,15 @@ def pearl(cx, cy, r):
             f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="#9fbde2" stroke-width=".5" opacity=".6"/>')
 
 
+planets_start = len(parts)
 for cx, cy, r in [(1525, 400, 30), (150, 770, 19), (95, 300, 11)]:
     parts.append(bead(cx, cy, r))
 for cx, cy, r in [(58, 545, 15), (1578, 640, 11), (330, 955, 9), (1400, 60, 8)]:
     parts.append(lapis(cx, cy, r))
 for cx, cy, r in [(1455, 225, 7), (40, 175, 6), (1330, 690, 6)]:
     parts.append(pearl(cx, cy, r))
+
+night_planets = parts[planets_start:]
 
 # ---------------------------------------------------------------- 4. 星空：小星点、金色泼点、星芒、小星座
 def near_edge():
@@ -285,3 +294,31 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserve
 '''
 OUT.write_text(svg, encoding="utf-8")
 print(f"{OUT}  {len(svg) // 1024} KB")
+
+# 夜景叠层沿用原有圆环、椭圆星轨与黄道，底色由 CSS 独立控制。
+# 弯曲的细星带集中在画幅外侧，保留正文后的暗部。
+dust = []
+for i in range(1150):
+    t = R.random()
+    x = 80 + 1370 * t
+    y = 195 + 550 * math.sin(t * math.pi * 1.45 + .65)
+    spread = 9 + 18 * math.sin(t * math.pi) ** 2
+    x += R.gauss(0, spread)
+    y += R.gauss(0, spread * (1 + .65 * math.sin(t * 22)))
+    fill = R.choice(["#fff5d8", "#dcb36c", "#c0dfff"])
+    dust.append(f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(R.uniform(.35, 1.4))}" fill="{fill}" opacity="{f(R.uniform(.34, .9))}"/>')
+material_defs = svg.split("<defs>", 1)[1].split("</defs>", 1)[0]
+night_svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="none">
+<defs>
+{material_defs}
+</defs>
+<g opacity=".83">
+{chr(10).join(night_traces)}
+</g>
+{"".join(dust)}
+{"".join(night_planets)}
+</svg>
+'''
+night_path = OUT.with_name("night-orbits.svg")
+night_path.write_text(night_svg, encoding="utf-8")
+print(f"{night_path}  {len(night_svg) // 1024} KB")
