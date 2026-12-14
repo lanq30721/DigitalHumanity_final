@@ -21,6 +21,7 @@ let gen = null;         // 正在播放的生成音乐 { bus, nodes, timers }
 let file = null;        // 正在播放的音频文件 <audio>
 let playing = false, scene = 'home', current = null;
 let tracks = [];
+let credits = [];
 let zone = null, zoneTimer = 0, demo = false;
 const GROUPS = { cn: '中式', jp: '日式', tarot: '塔罗' };
 const prefs = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
@@ -183,7 +184,7 @@ export async function initBgm() {
   if (!ui.btn) return;
   try {
     const r = await fetch('data/music.json', { cache: 'no-cache' });
-    if (r.ok) tracks = ((await r.json()).tracks || []).filter(t => t.id && t.file && t.title);
+    if (r.ok) { const d = await r.json(); tracks = (d.tracks || []).filter(t => t.id && t.file && t.title); credits = d.credits || []; }
   } catch { tracks = []; }
   ui.btn.addEventListener('click', toggle);
   ui.more.addEventListener('click', e => {
@@ -239,3 +240,4 @@ export function setBgmScene(v) {
 export function setBgmDemo(on) { demo = !!on; update(); }
 
 export const bgmTracks = () => tracks;
+export const bgmCredits = () => credits;

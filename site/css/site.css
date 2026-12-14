@@ -494,6 +494,7 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .sources h3 { font-size: 21px; margin: 30px 0 10px; color: var(--ultra); }
 .sources p, .sources li { font-size: 16px; color: var(--ink-2); }
 .sources .tbl-wrap { background: var(--pearl); border-radius: 18px; padding: 6px; }
+.sources ul.credits { margin: 6px 0 0; padding-left: 1.2em; font-size: 14px; }
 .sources code { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
 
 /* ---------- 页脚 ---------- */
