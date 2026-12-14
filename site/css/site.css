@@ -82,6 +82,13 @@ button { font: inherit; color: inherit; }
 .bgm-pop { position: absolute; right: 0; top: calc(100% + 8px); width: 270px; padding: 14px 16px; border-radius: 18px; background: rgba(255, 255, 255, .94); box-shadow: var(--shadow); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font-size: 14px; }
 .bgm-title { margin: 0 0 8px; font-family: var(--song); font-weight: 700; color: var(--ink); }
 .bgm-list { display: grid; gap: 4px; margin-bottom: 10px; }
+.bgm-title small { display: block; font-family: var(--sans); font-weight: 400; font-size: 12px; color: var(--gold-ink); }
+.bgm-modes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.bgm-modes label { cursor: pointer; }
+.bgm-modes input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.bgm-modes span { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--sky); color: var(--ink); font-size: 13px; }
+.bgm-modes input:checked + span { background: var(--ultra); color: #fff; }
+.bgm-modes input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
 .bgm-item { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 10px; cursor: pointer; }
 .bgm-item:hover { background: var(--sky); }
 .bgm-item input { width: 16px; min-height: 16px; height: 16px; margin-top: 4px; box-shadow: none; accent-color: var(--ultra); }

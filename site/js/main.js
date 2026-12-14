@@ -3,7 +3,7 @@ import { loadNormMap, norm } from './text.js';
 import { IntentModel } from './intent.js';
 import { Ranker } from './ranker.js';
 import { draw } from './draw.js';
-import { initBgm, setBgmScene, bgmTracks } from './bgm.js';
+import { initBgm, setBgmScene, setBgmDemo, bgmTracks } from './bgm.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -197,6 +197,7 @@ function route() {
   });
   window.scrollTo(0, 0);
   setBgmScene(v);
+  setBgmDemo(v === 'result' && S.demo);
   placeNotes(v);
   if (!S.data) return;
   ({ draw: renderDraw, result: renderResult, history: renderHistory, rack: renderRackView, explore: renderExplore, variants: renderVariants, sources: renderSources })[v]?.();
@@ -351,7 +352,7 @@ function renderDraw() {
   $('#draw-q').textContent = S.question.trim() ? `「${S.question.trim()}」` : '没有写问题，也可以抽。';
   $('#altar').innerHTML = sys.map(k => {
     const pool = S.data.pools[k];
-    return `<div class="rite ${SYS[k].rite}" data-sys="${k}">
+    return `<div class="rite ${SYS[k].rite}" data-sys="${k}" data-bgm="${k}">
       <div class="rite-obj">${RITE_SVG[SYS[k].rite]}</div>
       <div class="rite-cap">${SYS[k].trad}<small>${esc(pool.name)} · <span class="nw">${pool.count} ${k === 'tarot' ? '张' : '首'}</span></small></div>
       <div class="rite-out" aria-live="polite"></div>
@@ -503,7 +504,7 @@ function slipHTML(r) {
   const foot = sys === 'jp'
     ? `<button type="button" class="btn ink" data-act="tie" data-sys="jp"${S.rack.some(x => x.id === rec.id) ? ' disabled' : ''}>${S.rack.some(x => x.id === rec.id) ? '已系上签架' : rec.rank_key === 'kyo' ? '把凶签系到签架' : '系到签架'}</button>`
     : '';
-  return `<article class="slip slip-${sys}">
+  return `<article class="slip slip-${sys}" data-bgm="${sys}">
     <header class="slip-head"><b>${SYS[sys].trad}</b><span>${esc(pool.name)}</span></header>
     ${main}
     <section class="sec"><h4>它提醒我关注什么</h4>${focus}</section>
