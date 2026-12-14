@@ -84,6 +84,7 @@ const S = {
   question: '', pred: null, category: '其他', catAuto: true,
   ritualStarted: false, drawn: null, results: {}, round: 0, demo: false, rack: [], history: [], histId: null, rackSel: null, rackFresh: null,
   varSel: 33, place: 'tokyo', region: 'ganzhou', panel: 0, tarotStage: 'idle', tarotExhibit: null, cnSet: 'guanyin',
+  lotWords: null,
 };
 
 // ---------------------------------------------------------------------------
@@ -154,10 +155,11 @@ async function boot() {
   initBgm();
   window.addEventListener('hashchange', route);
   try {
-    const [pools, , intent, ranker, sites] = await Promise.all([
+    const [pools, , intent, ranker, sites, lotWords] = await Promise.all([
       getJSON('data/draw-pools.json'), loadNormMap(), IntentModel.load(), Ranker.load(), getJSON('data/sites.json'),
+      getJSON('data/lot-interpretations.json').catch(() => null),
     ]);
-    S.data = pools; S.intent = intent; S.ranker = ranker; S.sites = sites;
+    S.data = pools; S.intent = intent; S.ranker = ranker; S.sites = sites; S.lotWords = lotWords;
     loadSaved();
   } catch (e) {
     const f = $('#fatal');
@@ -504,6 +506,7 @@ function slipHTML(r) {
   const pool = sys === 'cn' ? cnPool() : S.data.pools[sys];
   const pick = S.ranker.select(rec, r.orient, S.category);
   const note = S.ranker.note(rec, r.orient);
+  const w = S.lotWords?.by_id?.[rec.id] || null;
   const tags = tagsOf(r);
   const tagLine = `<p class="tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</p>`;
   let main, focus, basis;
@@ -512,7 +515,9 @@ function slipHTML(r) {
     const star = rec.has_variant ? '<sup>＊</sup>' : '';
     const grade = rec.grade ? `<span class="grade">${esc(rec.grade)}</span>` : '';
     main = `<div class="slip-main">${paperFace(sys, rec)}<div class="facts">第${cnNum(rec.number)}签${star} ${grade}<small>${esc(rec.title)} · ${esc(pool.name)}</small></div></div>`;
-    focus = `${tagLine}<p lang="zh-Hant">${esc(rec.reading_src[0] || '')}</p><p class="cite">项目短解</p>`;
+    focus = `${tagLine}${w?.解语
+      ? `<p lang="zh-Hant">${esc(w.解语)}</p><p class="cite">本签解语 · ${esc(pool.name)}</p>`
+      : `<p lang="zh-Hant">${esc(rec.reading_src[0] || '')}</p><p class="cite">项目短解</p>`}`;
     const ann = (rec.full_reading || []).map(a => `<dt>${esc(a.label)}</dt><dd lang="zh-Hant">${esc(a.text)}</dd>`).join('');
     const vnote = rec.variant?.note ? `<dt>校勘／异文</dt><dd lang="zh-Hant">${esc(rec.variant.note)}</dd>` : '';
     basis = `<dt>原诗</dt><dd class="orig" lang="zh-Hant">${rec.lines.map(esc).join('<br>')}</dd>
@@ -521,7 +526,7 @@ function slipHTML(r) {
   } else if (sys === 'jp') {
     const kyo = rec.rank_key === 'kyo';
     main = `<div class="slip-main">${paperFace(sys, rec)}<div class="facts">第${cnNum(rec.number)}番 · ${esc(rec.rank)}<small>浅草寺观音百签</small></div></div>`;
-    focus = `${tagLine}<p>本签为「${esc(rec.rank)}」。浅草寺签分七级：大吉、吉、半吉、小吉、末小吉、末吉、凶${kyo ? '；寺方说明抽到凶签可系在签架上' : ''}。</p>`;
+    focus = `${tagLine}${w?.解语 ? `<p lang="zh-Hant">${esc(w.解语)}</p><p class="cite">本签解语 · 浅草寺百签</p>` : ''}<p>本签为「${esc(rec.rank)}」。浅草寺签分七级：大吉、吉、半吉、小吉、末小吉、末吉、凶${kyo ? '；寺方说明抽到凶签可系在签架上' : ''}。</p>`;
     basis = `<dt>签诗（校合本）</dt><dd class="orig" lang="ja">${rec.lines.map(esc).join('<br>')}</dd>
       <dt>清水寺同号</dt><dd><button type="button" class="link" data-act="variant" data-n="${rec.number}">看第 ${rec.number} 番的两寺异文对照</button></dd>`;
   } else {
@@ -529,14 +534,16 @@ function slipHTML(r) {
     main = `<div class="slip-main" style="grid-template-columns:1fr"><div class="tarot-fig">
       <img src="${esc(rec.image)}" alt="${esc(rec.name_zh)}（${rev ? '逆位' : '正位'}）" class="${rev ? 'rev' : ''}" width="132" height="222" loading="lazy">
       <div><div class="tarot-name">${roman(rec.number)} · ${esc(rec.name_zh)} · ${rev ? '逆位' : '正位'}<small>${esc(rec.name_en)}</small></div></div></div></div>`;
-    focus = `${tagLine}${note ? `<p>${esc(note.text_zh)}</p>` : ''}`;
+    const tw = w ? (rev ? w['逆位'] : w['正位']) : null;
+    focus = `${tagLine}${tw ? `<p lang="zh-Hant">${esc(tw.解语)}</p><p class="cite">本牌真意 · 塔罗</p>` : note ? `<p>${esc(note.text_zh)}</p>` : ''}`;
     const corr = rec.correspondence || {};
     basis = `<dt>Waite 牌义（${rev ? 'Reversed' : 'Upright'}，${esc(rec.section || 'Part III')}）</dt><dd lang="en">${esc(rev ? rec.meaning_rev : rec.meaning_up)}</dd>
       ${corr.title ? `<dt>金色黎明对应</dt><dd lang="en">${esc([corr.title, corr.hebrew_letter, corr.planet, corr.zodiac].filter(Boolean).join(' · '))}</dd>` : ''}
       <dt>牌图</dt><dd>1909 年 Rider–Waite–Smith 版，公版扫描。<a href="${esc(rec.image_src_url)}" target="_blank" rel="noopener">Commons 文件页</a></dd>`;
   }
 
-  const hint = pick ? `<p class="hint-text">${sentence(pick.item.text_zh)}</p>` : '<p>参考上面的签意即可。</p>';
+  const mj = lotMijin(r);
+  const hint = mj ? `<p class="hint-text">${esc(mj)}</p>` : (pick ? `<p class="hint-text">${sentence(pick.item.text_zh)}</p>` : '<p>参考上面的签意即可。</p>');
   const src = pool.source;
   const foot = sys === 'jp'
     ? `<button type="button" class="btn ink" data-act="tie" data-sys="jp"${S.rack.some(x => x.id === rec.id) ? ' disabled' : ''}>${S.rack.some(x => x.id === rec.id) ? '已系上签架' : rec.rank_key === 'kyo' ? '把凶签系到签架' : '系到签架'}</button>`
@@ -578,10 +585,17 @@ function renderResult() {
   renderRackLine();
 }
 
+// 解签语料里每签（塔罗分正逆位）专属的「迷津一点」；没有时退回分类器挑的短句
+function lotMijin(r) {
+  const w = S.lotWords?.by_id?.[r.rec.id];
+  if (!w) return null;
+  return (r.sys === 'tarot' ? w[r.orient === 'rev' ? '逆位' : '正位']?.迷津 : w.迷津) || null;
+}
+
 function compareHTML(list) {
   const what = r => r.sys === 'cn' ? `第${cnNum(r.rec.number)}签 · ${esc(r.rec.title)}` : r.sys === 'jp' ? `浅草寺第${cnNum(r.rec.number)}番` : `${esc(r.rec.name_zh)} ${esc(r.rec.name_en)}`;
   const term = r => r.sys === 'cn' ? `吉凶「${esc(r.rec.grade || '—')}」` : r.sys === 'jp' ? `吉凶「${esc(r.rec.rank)}」` : r.orient === 'rev' ? '逆位' : '正位';
-  const hint = r => { const p = S.ranker.select(r.rec, r.orient, S.category); return p ? esc(p.item.text_zh) : '—'; };
+  const hint = r => { const m = lotMijin(r); if (m) return esc(m); const p = S.ranker.select(r.rec, r.orient, S.category); return p ? esc(p.item.text_zh) : '—'; };
   const rows = [['抽到什么', what], ['原有术语', term], ['关注什么', r => tagsOf(r).map(esc).join('、') || '—'], ['迷津一点', hint]];
   return `<h3>一声叩问，三处回音</h3>
     <p>三种传统各执一尺：中国灵签与浅草寺签皆分吉凶等级，塔罗以牌义与正逆位辨势。</p>
@@ -727,7 +741,7 @@ function bindHistory() {
 // ---------------------------------------------------------------------------
 // 签架：四道绳，每道十六个位置；新系上的签按固定的乱序落位，看起来像真的签架
 // ---------------------------------------------------------------------------
-const RACK = { w: 1000, h: 666.667, ropes: [313, 400, 487, 574], x0: 94, x1: 907, sag: 10, per: 16 };
+const RACK = { w: 1000, h: 666.667, ropes: [313, 400, 487, 574], x0: 103, x1: 895, sag: 10, per: 16 };
 RACK.slots = RACK.ropes.length * RACK.per;
 const SLOT_ORDER = (() => {
   const a = Array.from({ length: RACK.slots }, (_, i) => i);
