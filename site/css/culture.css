@@ -27,13 +27,41 @@
 .dh-split>div+div {border-left:1px solid var(--line);padding-left:clamp(20px,3vw,50px)}
 .dh-label {font-size:14px;color:var(--bronze);letter-spacing:.12em;display:flex;align-items:center;gap:15px;margin:12px 0}
 .dh-label:after {content:"";flex:1;height:1px;background:var(--line)}
-.dh-row {display:grid;grid-template-columns:6em 1fr;gap:8px;margin-block:12px}
-.dh-row>b {font-size:16px}
-.dh-bar {display:flex;height:27px;border-radius:5px;overflow:hidden}
-#ex-var .dh-bar button {font-size:14px;color:white;box-shadow:inset -1px 0 #fff9;font-weight:600}
-#ex-var .dh-bar button[style*="#c69b50"] {color:#382608}
-#ex-var .dh-bar :is(button:hover,button[aria-pressed=true],button:focus-visible) {box-shadow:inset 0 0 0 2px #25343f,inset 0 0 0 3px white;outline:0}
 .dh-keys {gap:3px 16px;margin-block:4px}
+/* Gephi 全图：左图右注 */
+.dh-gephi {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);gap:clamp(18px,3vw,44px);align-items:center;margin:26px 0 0;padding-top:20px;border-top:1px solid var(--line)}
+.dh-gephi a {display:block;background:#fff;border-radius:10px;box-shadow:0 6px 22px #3a2a1418;overflow:hidden;cursor:zoom-in}
+.dh-gephi img {display:block;width:100%;height:auto;aspect-ratio:1}
+.dh-gephi h4 {margin-top:0}
+.dh-swatch {list-style:none;padding:0;margin:10px 0;display:grid;gap:7px}
+.dh-swatch li {display:grid;grid-template-columns:14px 1fr;gap:10px;align-items:start;font-size:15px;color:#2b3a48}
+.dh-swatch i {width:14px;height:14px;border-radius:50%;margin-top:4px;background:var(--c);box-shadow:inset 0 0 0 1px #0000001f}
+.dh-swatch small {display:block;color:#6a7480;font-size:13px}
+/* 判词分布：五根签条并立，签条本体按比例分色 */
+.dh-slips {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 1px repeat(2,minmax(0,1fr));gap:6px clamp(8px,1.4vw,20px);margin-top:8px}
+.dh-slips>.dh-label {grid-row:1;grid-column:1/4;margin:4px 0 14px}
+.dh-slips>i+.dh-label {grid-column:5/7}
+.dh-slips>i {grid-row:2;grid-column:4;border-left:1px dashed var(--line)}
+.dh-slip {grid-row:2;margin:0;display:flex;flex-direction:column;align-items:center;min-width:0}
+.dh-stick {display:flex;flex-direction:column;height:clamp(220px,21vw,290px);width:100%}
+#ex-var .dh-stick button {flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr var(--w,20px) 1fr;align-items:center;gap:8px;padding:0;
+  text-align:left;font-size:12.5px;color:#5a6472;white-space:nowrap;border-radius:0}
+.dh-stick i {grid-column:2;align-self:stretch;background:var(--c);transition:filter .2s}
+.dh-stick span {grid-column:3}
+.dh-stick button+button i {border-top:1.5px solid #fffdf6}
+.dh-stick em {font-style:normal;font-weight:600;color:#33404e}
+.cn .dh-stick button:first-child i {border-radius:10px 10px 0 0}
+.cn .dh-stick button:last-child i {border-radius:0 0 2px 2px}
+.jp .dh-stick {--w:26px}
+.jp .dh-stick button:first-child i {clip-path:polygon(0 6px,50% 0,100% 6px,100% 100%,0 100%)}
+#ex-var .dh-stick button:is(:hover,:focus-visible) i {filter:brightness(1.12)}
+#ex-var .dh-stick button:focus-visible {outline:0}
+#ex-var .dh-stick button[aria-pressed=true] i {box-shadow:inset 0 0 0 2px #fff6dc,0 0 0 1.5px var(--c)}
+#ex-var .dh-stick button[aria-pressed=true] span {color:#93392d}
+.dh-slip figcaption {margin-top:10px;text-align:center}
+.dh-slip figcaption b {display:block;font-size:15px;color:#2b3a48;letter-spacing:.06em}
+.dh-slip .dh-keys {justify-content:center;gap:0 8px;margin-top:2px}
+#ex-var .dh-slip .dh-keys button {font-size:12px;color:#7a8592}
 #ex-var .dh-keys button,#ex-var .dh-coda>button {font-size:14px;color:#445569;min-height:25px;border-bottom:1px solid transparent}
 #ex-var .dh-keys :is(button:hover,button[aria-pressed=true]),#ex-var .dh-coda button {color:#93392d;border-color:#bd9558}
 .dh-turn>div {flex-wrap:nowrap}.dh-turn {justify-content:space-between;gap:4px;color:var(--bronze);font-size:14px;padding:6px 14px;border-bottom:1px solid var(--line)}
@@ -95,7 +123,11 @@
   #dh-nav small {display:none}
   .dh-triptych,.dh-prose,.dh-fs,.dh-duo,.dh-lists {grid-template-columns:1fr;gap:10px}
   #ex-var .dh-switch button {padding:6px 8px;font-size:13px}
-  .dh-row {grid-template-columns:1fr;gap:3px}
+  .dh-slips {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px}
+  .dh-slips>.dh-label,.dh-slips>i+.dh-label {grid-column:1/-1;grid-row:auto;margin-top:10px}
+  .dh-slip {grid-row:auto}
+  .dh-slips>i {display:none}
+  .dh-gephi {grid-template-columns:1fr}
   .dh-keys {gap:0 11px}
   .dh-heat {gap:2px;grid-template-columns:5.2em repeat(5,1fr)}
   .dh-heat b,.dh-heat small {font-size:11px}
