@@ -1,7 +1,9 @@
-// 占卜舆图：中国 34 个省级行政区、日本 47 个都道府县，每处一支「签」。
+// 占卜地图：中国 34 个省级行政区、日本 47 个都道府县，每处一支「签」。
+// 分别嵌在「探索」的中国灵签、日本御神签两块面板里，每块只画本国一张图。
 // 鼠标划到哪里，右侧签纸就换成那里的占卜方式、宫庙神社、签文样例和文化讲解；点一下固定，再点或按 Esc 取消。
 // 只读本地 JSON（tools/build_divmap.py 生成）；中国底图为自然资源部标准地图 GS(2016)2923 号，整幅使用。
-let S = null;
+let D = null, loading = null;
+const STATE = new WeakMap();
 const esc0 = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Number(n).toLocaleString('zh-CN');
 const CN_W = 2000, CN_H = 1414;
@@ -34,54 +36,73 @@ function bbox(d) {
   return { x0, y0, x1, y1 };
 }
 
-export async function renderDivMap(getJSON, esc = esc0) {
-  const el = document.querySelector('#ex-atlas');
-  if (!el) return;
-  if (!S) {
-    el.innerHTML = '<div class="dm-wait">正在铺开占卜舆图…</div>';
-    try {
-      const [cn, jp, jpmap, lots] = await Promise.all(['divmap-cn', 'divmap-jp', 'japan-full-map', 'divmap-lots'].map(f => getJSON(`data/${f}.json`)));
-      S = { cn, jp, jpmap, lots, mode: 'cn', active: { cn: null, jp: null }, pinned: false, filter: null, pick: {}, geo: {} };
-      S.geo.jp = jpGeometry(jpmap, jp);
-      S.geo.cn = cnGeometry(cn);
-      // 深链接：?dm=cn:fujian 或 ?dm=jp:26 直接打开某地并固定签纸（汇报时可用）
-      const q = new URLSearchParams(location.search).get('dm');
-      if (q) {
-        const [m, id] = q.split(':');
-        if ((m === 'cn' || m === 'jp') && (m === 'cn' ? cn : jp).regions.some(r => String(r.id) === id)) {
-          S.mode = m; S.active[m] = id; S.pinned = true;
-        }
-      }
-    } catch (e) {
-      el.innerHTML = `<div class="dm-wait">占卜舆图数据缺失：${esc(e.message)}</div>`;
-      return;
-    }
+// ---------- 几何 ----------
+function cnGeometry(cn) {
+  const pts = cn.regions.map(r => ({ id: String(r.id), x: r.x * CN_W, y: r.y * CN_H }));
+  return { w: CN_W, h: CN_H, vb: { x: 0, y: 0, w: CN_W, h: CN_H }, pts: spread(pts, 42, 74) };
+}
+function jpGeometry(M, jp) {
+  // 主图只框本州、北海道、四国、九州；冲绳移进左上角的插框，小笠原等远岛不显示
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const boxes = {};
+  for (const p of M.prefectures) {
+    const b = bbox(p.d); boxes[p.id] = b;
+    if (p.id === 47 || p.id === 13) continue;
+    x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1);
   }
+  const vb = { x: x0 - 14, y: y0 - 14, w: x1 - x0 + 28, h: y1 - y0 + 28 };
+  const ok = boxes[47];
+  const shift = [vb.x + 18 - ok.x0, vb.y + 34 - ok.y0];
+  const inset = { x: vb.x + 8, y: vb.y + 8, w: ok.x1 - ok.x0 + 22, h: ok.y1 - ok.y0 + 40, shift };
+  const pts = jp.regions.map(r => {
+    let [x, y] = r.xy;
+    if (r.id === 47) { x += shift[0]; y += shift[1]; }
+    return { id: String(r.id), x, y };
+  });
+  return { vb, inset, pts: spread(pts, 13, 24) };
+}
 
-  // ---------- 几何 ----------
-  function cnGeometry(cn) {
-    const pts = cn.regions.map(r => ({ id: String(r.id), x: r.x * CN_W, y: r.y * CN_H }));
-    return { w: CN_W, h: CN_H, vb: { x: 0, y: 0, w: CN_W, h: CN_H }, pts: spread(pts, 42, 74) };
+
+const CN_POINTS = [
+  `<li><b>签无定文。</b>四组同签异本逐首对齐：浅草×清水 99 首里 51 首有异文，关帝×江东王 100 首里 74 首，两个观音整理本 57 首，六十甲子两本 11 首。另有 38 处词句跨签系重出，如「事到头来」同见于观音签与关帝签。
+          <span class="dm-evs"><button type="button" class="dm-ev" data-dh="page" data-v="5">版本校勘 →</button><button type="button" class="dm-ev" data-dh="page" data-v="3">跨本寻句 →</button></span></li>`,
+  `<li><b>吉凶是后贴的标签。</b>江东王签南宋已有，《正统道藏》本 100 首无一标等级；清刊关帝本 100 首全部配上干支与等级。浅草、清水第 9、33 番诗句相同，吉凶却不同：等级可以离开诗句单独改。
+          <span class="dm-evs"><button type="button" class="dm-ev" data-sign="ganzhou">灵签源流 · 赣州 →</button></span></li>`,
+  `<li><b>签谱换了神。</b>江东王灵签与关帝灵签按号对齐，2800 字里 94% 相同，26 首一字不差，其余多只差一两字。台南祀典武庙的雷雨师百签与关帝签同号相同的有 68 首：同一套签从赣州的地方神移到关帝名下，又随关帝庙到了台湾。
+          <span class="dm-evs"><button type="button" class="dm-ev" data-sign="ganzhou">灵签源流 · 赣州 →</button></span></li>`
+];
+const JP_POINTS = [
+  `<li><b>讹字是流传的指纹。</b>两寺 69 处异文里，形近之误 25 处（閑／開、射／財、蟾／贍），音近通假只有 4 处：错在字形不在读音，是照着写本、刻本抄出来的。观音签整理本里还留着 49 条「本作／有作」自注。
+          <span class="dm-evs"><button type="button" class="dm-ev" data-dh="page" data-v="5">版本校勘 →</button></span></li>`,
+  `<li><b>同奉观音，两种分配。</b>浅草、清水的观音百签一般认为源自南宋杭州上天竺的《天竺灵签》，与中国观音签、关帝签共用 13 处词句。中国观音、关帝、黄大仙三套签都把约一半放在中段（47%–69%），日本两寺只留 18%，吉 52%、凶 30%。同国不同神的签分不出差别（p = 0.71），同神不同国的签差别显著（p &lt; 0.001）。
+          <span class="dm-evs"><button type="button" class="dm-ev" data-dh="page" data-v="0">判词分布 →</button></span></li>`,
+  `<li><b>吉凶不随诗走。</b>两寺 3 处吉凶不同，2 处诗句一字不差（第 9、33 番），唯一诗句与吉凶都变的是第 87 番：抄写改动的是诗，吉凶由寺院另行判定。
+          <span class="dm-evs"><button type="button" class="dm-ev" data-dh="page" data-v="5">版本校勘 →</button></span></li>`
+];
+
+async function load(getJSON) {
+  const [cn, jp, jpmap, lots] = await Promise.all(['divmap-cn', 'divmap-jp', 'japan-full-map', 'divmap-lots'].map(f => getJSON(`data/${f}.json`)));
+  return { cn, jp, jpmap, lots, geo: { cn: cnGeometry(cn), jp: jpGeometry(jpmap, jp) } };
+}
+
+// el：面板容器；mode：'cn' 或 'jp'；head：面板自己的标题与视图切换
+export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
+  if (!el) return;
+  if (!D) {
+    el.innerHTML = '<div class="dm-wait">正在铺开占卜地图…</div>';
+    try { D = await (loading ||= load(getJSON)); }
+    catch (e) { loading = null; el.innerHTML = `<div class="dm-wait">占卜地图数据缺失：${esc(e.message)}</div>`; return; }
   }
-  function jpGeometry(M, jp) {
-    // 主图只框本州、北海道、四国、九州；冲绳移进左上角的插框，小笠原等远岛不显示
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    const boxes = {};
-    for (const p of M.prefectures) {
-      const b = bbox(p.d); boxes[p.id] = b;
-      if (p.id === 47 || p.id === 13) continue;
-      x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1);
+  let S = STATE.get(el);
+  if (!S) {
+    S = { ...D, mode, active: { cn: null, jp: null }, pinned: false, filter: null, pick: {} };
+    // 深链接：?dm=cn:fujian 或 ?dm=jp:26 直接打开某地并固定签纸（汇报时可用）
+    const q = new URLSearchParams(location.search).get('dm');
+    if (q) {
+      const [m, id] = q.split(':');
+      if (m === mode && D[m].regions.some(r => String(r.id) === id)) { S.active[m] = id; S.pinned = true; }
     }
-    const vb = { x: x0 - 14, y: y0 - 14, w: x1 - x0 + 28, h: y1 - y0 + 28 };
-    const ok = boxes[47];
-    const shift = [vb.x + 18 - ok.x0, vb.y + 34 - ok.y0];
-    const inset = { x: vb.x + 8, y: vb.y + 8, w: ok.x1 - ok.x0 + 22, h: ok.y1 - ok.y0 + 40, shift };
-    const pts = jp.regions.map(r => {
-      let [x, y] = r.xy;
-      if (r.id === 47) { x += shift[0]; y += shift[1]; }
-      return { id: String(r.id), x, y };
-    });
-    return { vb, inset, pts: spread(pts, 13, 24) };
+    STATE.set(el, S);
   }
 
   // ---------- 渲染 ----------
@@ -97,13 +118,7 @@ export async function renderDivMap(getJSON, esc = esc0) {
     const isCN = S.mode === 'cn';
     el.innerHTML = `<div class="dm ${isCN ? 'is-cn' : 'is-jp'}">
       <section class="dm-stage">
-        <header class="dm-bar">
-          <div class="dm-title"><h3>占卜地图</h3><p>${isCN ? '中国 34 个省级行政区' : '日本 47 个都道府县'} · 每处一支签，划过即可观览</p></div>
-          <div class="dm-modes" role="tablist" aria-label="选择地图">
-            <button type="button" role="tab" data-mode="cn" aria-selected="${isCN}">中国</button>
-            <button type="button" role="tab" data-mode="jp" aria-selected="${!isCN}">日本</button>
-          </div>
-        </header>
+        <header class="dm-bar">${head}</header>
         <div class="dm-legend" role="group" aria-label="按占卜方式筛选">${legendHTML()}</div>
         <div class="dm-mapbox"><div class="dm-map" style="--ar:${isCN ? `${CN_W}/${CN_H}` : `${S.geo.jp.vb.w}/${S.geo.jp.vb.h}`}">${isCN ? cnMapHTML() : jpMapHTML()}</div></div>
       </section>
@@ -196,49 +211,35 @@ export async function renderDivMap(getJSON, esc = esc0) {
       <header class="dm-slip-h">
         <div><p class="dm-kicker">${S.mode === 'cn' ? '中国' : '日本'}${r.city ? ` · ${esc(r.city)}` : ''}</p>
           <h3>${esc(r.zh || r.region)}${r.zh && r.zh !== r.region ? ` <small lang="ja">${esc(r.region)}</small>` : ''}</h3></div>
-        <button type="button" class="dm-pin${S.pinned ? ' on' : ''}" data-pin aria-pressed="${S.pinned}" title="${S.pinned ? '取消固定' : '固定这张签纸'}">${S.pinned ? '已固定 ✕' : '固定'}</button>
+        <div class="dm-acts"><button type="button" class="dm-back" data-back>← 数据札记</button>
+          <button type="button" class="dm-pin${S.pinned ? ' on' : ''}" data-pin aria-pressed="${S.pinned}" title="${S.pinned ? '取消固定' : '固定这张签纸'}">${S.pinned ? '已固定 ✕' : '固定'}</button></div>
       </header>
       ${r.marker_note ? `<p class="dm-note">${esc(r.marker_note)}</p>` : ''}
       ${r.entries.map((e, i) => entryHTML(e, i, r)).join('')}
-      <button type="button" class="dm-back" data-back>← 数据札记</button>
     </div>`;
   }
 
   function ledgerHTML() {
-    const c = S.cn, j = S.jp, cs = c.stats, js = j.stats;
-    const n = d => d.regions.reduce((s, r) => s + r.entries.length, 0);
-    const cT = (cs.buddhist_temples || 0) + (cs.taoist_temples || 0), jT = (js.shrines || 0) + (js.temples || 0);
+    const isCN = S.mode === 'cn', d = data(), st = d.stats;
+    const n = d.regions.reduce((s, r) => s + r.entries.length, 0);
     const per = (pop, t) => (t ? fmt(Math.round(pop / t)) : '—');
     const src = (label, v, u) => v == null ? '' : `<p>${label} <b>${fmt(v)}</b> 座${u ? ` <a href="${esc(u)}" target="_blank" rel="noopener">出处 ↗</a>` : ''}</p>`;
-    const base = S.mode === 'cn'
+    const base = isCN
       ? '底图为自然资源部标准地图（审图号 GS(2016)2923号），整幅使用；签位按经纬度落在制图投影上。'
       : '底图为国土地理院「地球地図日本」，经 dataofjapan/land 整理；冲绳县移入左上框内。';
+    const total = isCN ? (st.buddhist_temples || 0) + (st.taoist_temples || 0) : (st.shrines || 0) + (st.temples || 0);
+    const temples = isCN
+      ? src('佛教寺院', st.buddhist_temples, st.buddhist_temples_url) + src('道教宫观', st.taoist_temples, st.taoist_temples_url)
+      : src('神社', st.shrines, st.shrines_url) + src('寺院', st.temples, st.temples_url);
     return `<div class="dm-slip-in dm-ledger">
-      <p class="dm-kicker">导览</p>
+      <p class="dm-kicker">数据札记</p>
       <h3>划过一支签，读一方签文</h3>
-      <p class="dm-lede">签上的字就是卜法：签、筊、卦、骨、鹿、鯛……划到哪里，这里就展开那一处的宫庙神社、签文与来历。点一下固定，Esc 取消；上方图例按卜法筛选，签文旁可「摇一支」。</p>
-      <div class="dm-cols">
-        <section><h4>中国</h4><p><b>${c.regions.length}</b> 个省级 · <b>${n(c)}</b> 处 · <b>${c.legend.length}</b> 种卜法</p>
-          ${src('佛教寺院', cs.buddhist_temples, cs.buddhist_temples_url)}${src('道教宫观', cs.taoist_temples, cs.taoist_temples_url)}
-          <p>约每 <b>${per(cs.population, cT)}</b> 人一座</p></section>
-        <section><h4>日本</h4><p><b>${j.regions.length}</b> 个都道府县 · <b>${n(j)}</b> 处 · <b>${j.legend.length}</b> 种签</p>
-          ${src('神社', js.shrines, js.shrines_url)}${src('寺院', js.temples, js.temples_url)}
-          <p>约每 <b>${per(js.population, jT)}</b> 人一座</p></section>
-      </div>
+      <p class="dm-lede">签上的字就是卜法：${isCN ? '签、筊、卦、骨……' : '签、鹿、鯛、猫……'}划到哪里，这里就展开那一处的${isCN ? '宫庙' : '神社寺院'}、签文与来历。点一下固定，Esc 取消；上方图例按卜法筛选，签文旁可「摇一支」。</p>
+      <section class="dm-stat"><p><b>${d.regions.length}</b> 个${isCN ? '省级行政区' : '都道府县'} · <b>${n}</b> 处 · <b>${d.legend.length}</b> 种${isCN ? '卜法' : '签'}</p>
+        ${temples}<p>约每 <b>${per(st.population, total)}</b> 人一座</p></section>
       <h4 class="dm-h">签诗看点</h4>
       <ol class="dm-points">
-        <li><b>签无定文。</b>四组同签异本逐首对齐：浅草×清水 99 首里 51 首有异文，关帝×江东王 100 首里 74 首，两个观音整理本 57 首，六十甲子两本 11 首。另有 38 处词句跨签系重出，如「事到头来」同见于观音签与关帝签。
-          <span class="dm-evs"><button type="button" class="dm-ev" data-dh="page" data-v="5">版本校勘 →</button><button type="button" class="dm-ev" data-dh="page" data-v="3">跨本寻句 →</button></span></li>
-        <li><b>吉凶是后贴的标签。</b>江东王签南宋已有，《正统道藏》本 100 首无一标等级；清刊关帝本 100 首全部配上干支与等级。浅草、清水第 9、33 番诗句相同，吉凶却不同：等级可以离开诗句单独改。
-          <span class="dm-evs"><a class="dm-ev" href="#explore">中国灵签 · 赣州 →</a></span></li>
-        <li><b>讹字是流传的指纹。</b>两寺 69 处异文里，形近之误 25 处（閑／開、射／財、蟾／贍），音近通假只有 4 处：错在字形不在读音，是照着写本、刻本抄出来的。观音签整理本里还留着 49 条「本作／有作」自注。
-          <span class="dm-evs"><button type="button" class="dm-ev" data-dh="page" data-v="5">版本校勘 →</button></span></li>
-        <li><b>签谱换了神。</b>江东王灵签与关帝灵签按号对齐，2800 字里 94% 相同，26 首一字不差，其余多只差一两字。台南祀典武庙的雷雨师百签与关帝签同号相同的有 68 首：同一套签从赣州的地方神移到关帝名下，又随关帝庙到了台湾。
-          <span class="dm-evs"><a class="dm-ev" href="#explore">中国灵签 · 赣州 →</a></span></li>
-        <li><b>同奉观音，两种分配。</b>浅草、清水的观音百签一般认为源自南宋杭州上天竺的《天竺灵签》，与中国观音签、关帝签共用 13 处词句。中国观音、关帝、黄大仙三套签都把约一半放在中段（47%–69%），日本两寺只留 18%，吉 52%、凶 30%。同国不同神的签分不出差别（p = 0.71），同神不同国的签差别显著（p &lt; 0.001）。
-          <span class="dm-evs"><button type="button" class="dm-ev" data-dh="page" data-v="0">判词分布 →</button></span></li>
-        <li><b>吉凶不随诗走。</b>两寺 3 处吉凶不同，2 处诗句一字不差（第 9、33 番），唯一诗句与吉凶都变的是第 87 番：抄写改动的是诗，吉凶由寺院另行判定。
-          <span class="dm-evs"><button type="button" class="dm-ev" data-dh="page" data-v="5">版本校勘 →</button></span></li>
+${(isCN ? CN_POINTS : JP_POINTS).join('')}
       </ol>
       <p class="dm-base">${base}</p>
     </div>`;
@@ -292,8 +293,11 @@ export async function renderDivMap(getJSON, esc = esc0) {
 
   el.onclick = ev => {
     const t = ev.target;
-    const mode = t.closest('[data-mode]');
-    if (mode) { if (S.mode !== mode.dataset.mode) { S.mode = mode.dataset.mode; S.filter = null; S.pinned = false; render(); } return; }
+    const link = t.closest('.dm-ev');
+    if (link) {   // 跳到「签诗文化」某章，或切回中国面板的灵签源流
+      document.dispatchEvent(new CustomEvent(link.dataset.sign ? 'dm-sign' : 'dh-goto', { detail: link.dataset.sign || +link.dataset.v }));
+      return;
+    }
     const f = t.closest('[data-filter]');
     if (f) {
       S.filter = S.filter === f.dataset.filter ? null : f.dataset.filter;
@@ -336,4 +340,10 @@ export async function renderDivMap(getJSON, esc = esc0) {
   };
 
   render();
+}
+
+// 面板切回原视图时，撤掉地图挂在容器上的事件
+export function leaveDivMap(el) {
+  if (!el) return;
+  el.onpointermove = el.onpointerleave = el.onclick = el.onkeydown = el.onfocusin = null;
 }
