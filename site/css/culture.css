@@ -28,34 +28,31 @@
 .dh-label {font-size:14px;color:var(--bronze);letter-spacing:.12em;display:flex;align-items:center;gap:15px;margin:12px 0}
 .dh-label:after {content:"";flex:1;height:1px;background:var(--line)}
 .dh-keys {gap:3px 16px;margin-block:4px}
-/* 判词分布：五支签条并立，签纸与摇签页同一张底图 */
-.dh-slips {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 6px repeat(2,minmax(0,1fr));gap:4px clamp(10px,1.6vw,22px);margin-top:8px}
-.dh-slips>.dh-label {grid-row:1;grid-column:1/4;margin:4px 0}
+/* 判词分布：五根签条并立，签条本体按比例分色 */
+.dh-slips {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 1px repeat(2,minmax(0,1fr));gap:6px clamp(8px,1.4vw,20px);margin-top:8px}
+.dh-slips>.dh-label {grid-row:1;grid-column:1/4;margin:4px 0 14px}
 .dh-slips>i+.dh-label {grid-column:5/7}
-.dh-slips>i {grid-row:2;grid-column:4;align-self:stretch;margin-block:14px 60px;border-left:1px dashed var(--line)}
+.dh-slips>i {grid-row:2;grid-column:4;border-left:1px dashed var(--line)}
 .dh-slip {grid-row:2;margin:0;display:flex;flex-direction:column;align-items:center;min-width:0}
-.dh-sheet {position:relative;isolation:isolate;width:100%;max-width:150px;aspect-ratio:444/975;font-family:var(--song-tc,var(--song)),serif;filter:drop-shadow(0 5px 5px #3a26182e)}
-.dh-sheet::after {content:"";position:absolute;inset:0;z-index:-1;background:var(--sheet) center/100% 100% no-repeat}
-.dh-sheet.paper-cn::after {filter:url(#paper-gold)}
-.dh-sheet.paper-jp::after {filter:url(#paper-sakura)}
-.dh-sheet>b {position:absolute;left:0;right:0;text-align:center;font-size:clamp(11px,.92vw,14px);letter-spacing:.1em;white-space:nowrap;line-height:1.2}
-.paper-cn.dh-sheet>b {top:13.2%;color:#873322}
-.paper-jp.dh-sheet>b {top:18.5%;color:#52466b}
-.dh-stick {position:absolute;left:14%;right:14%;top:20.5%;bottom:15.5%;display:flex;flex-direction:column;border-radius:2px;overflow:hidden;
-  box-shadow:0 0 0 1px #b08d4f55}
-.paper-jp .dh-stick {top:25%;bottom:13%;left:12%;right:12%}
-#ex-var .dh-stick button {flex:1 1 0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  padding:0;border-radius:0;color:color-mix(in srgb,var(--c) 55%,#1a1008);font-size:12px;line-height:1.15;letter-spacing:.08em;
-  background:radial-gradient(ellipse 70% 60% at 50% 50%,color-mix(in srgb,var(--c) 58%,transparent),color-mix(in srgb,var(--c) 34%,transparent));
-  mix-blend-mode:multiply;transition:background .2s}
-#ex-var .dh-stick button.thin {flex-direction:row;gap:4px}
-#ex-var .dh-stick button.thin em {font-size:13px}
-#ex-var .dh-stick button+button {border-top:1px dashed #9c7a4280}
-#ex-var .dh-stick button em {font:600 clamp(13px,1.1vw,16px)/1 var(--song-tc,var(--song)),serif;font-style:normal}
-#ex-var .dh-stick button:is(:hover,:focus-visible) {background:color-mix(in srgb,var(--c) 66%,transparent);outline:0}
-#ex-var .dh-stick button[aria-pressed=true] {background:color-mix(in srgb,var(--c) 82%,transparent);color:#fff8ea;mix-blend-mode:normal;box-shadow:inset 0 0 0 1.5px #f3d48b,inset 0 0 8px 2px #ffeab288}
-.dh-slip .dh-keys {justify-content:center;gap:0 8px;margin-top:6px;text-align:center}
-#ex-var .dh-slip .dh-keys button {font-size:12.5px;color:#596776}
+.dh-stick {display:flex;flex-direction:column;height:clamp(220px,21vw,290px);width:100%}
+#ex-var .dh-stick button {flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr var(--w,20px) 1fr;align-items:center;gap:8px;padding:0;
+  text-align:left;font-size:12.5px;color:#5a6472;white-space:nowrap;border-radius:0}
+.dh-stick i {grid-column:2;align-self:stretch;background:var(--c);transition:filter .2s}
+.dh-stick span {grid-column:3}
+.dh-stick button+button i {border-top:1.5px solid #fffdf6}
+.dh-stick em {font-style:normal;font-weight:600;color:#33404e}
+.cn .dh-stick button:first-child i {border-radius:10px 10px 0 0}
+.cn .dh-stick button:last-child i {border-radius:0 0 2px 2px}
+.jp .dh-stick {--w:26px}
+.jp .dh-stick button:first-child i {clip-path:polygon(0 6px,50% 0,100% 6px,100% 100%,0 100%)}
+#ex-var .dh-stick button:is(:hover,:focus-visible) i {filter:brightness(1.12)}
+#ex-var .dh-stick button:focus-visible {outline:0}
+#ex-var .dh-stick button[aria-pressed=true] i {box-shadow:inset 0 0 0 2px #fff6dc,0 0 0 1.5px var(--c)}
+#ex-var .dh-stick button[aria-pressed=true] span {color:#93392d}
+.dh-slip figcaption {margin-top:10px;text-align:center}
+.dh-slip figcaption b {display:block;font-size:15px;color:#2b3a48;letter-spacing:.06em}
+.dh-slip .dh-keys {justify-content:center;gap:0 8px;margin-top:2px}
+#ex-var .dh-slip .dh-keys button {font-size:12px;color:#7a8592}
 #ex-var .dh-keys button,#ex-var .dh-coda>button {font-size:14px;color:#445569;min-height:25px;border-bottom:1px solid transparent}
 #ex-var .dh-keys :is(button:hover,button[aria-pressed=true]),#ex-var .dh-coda button {color:#93392d;border-color:#bd9558}
 .dh-turn>div {flex-wrap:nowrap}.dh-turn {justify-content:space-between;gap:4px;color:var(--bronze);font-size:14px;padding:6px 14px;border-bottom:1px solid var(--line)}
