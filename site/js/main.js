@@ -1,6 +1,6 @@
 import { initBgm, setBgmScene } from './bgm.js?v=5';
 import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=1';
-import { culture } from './culture.js?v=2';
+import { culture } from './culture.js?v=5';
 import { createStarlight } from './starlight.js?v=3';
 const starlight = createStarlight(document.querySelector('.starlight'));
 // 赛博占卜 · 页面逻辑。纯静态：所有数据和模型参数都从同源 JSON 读取，运行时不请求外部接口。
@@ -53,7 +53,7 @@ const CATS = ['学业', '求职', '人际', '感情', '其他'];
 const catLabel = c => (c === '其他' ? '通用' : c);
 const KIND = { draw: '三路收录', reading: '可查签', demo: '特色签' };
 const VIEWS = ['ask', 'draw', 'result', 'history', 'rack', 'explore', 'sources'];
-const PANELS = { explore: 0, 'explore-jp': 1, 'explore-tarot': 2, 'explore-ball': 2, 'explore-culture': 3, 'explore-variant': 3, variants: 3 };
+const PANELS = { explore: 0, 'explore-jp': 1, 'explore-tarot': 2, 'explore-ball': 2, 'explore-culture': 3, 'explore-variant': 3, variants: 3, 'explore-atlas': 3 };
 
 function todayStr() {
   const d = new Date();
@@ -843,10 +843,8 @@ function bindExplore() {
   const track = $('#ex-track');
   const go = i => {
     S.panel = Math.max(0, Math.min(3, i));
-    if (S.panel === 3) {
-      culture(getJSON, n => { S.varSel=n; renderVariants(); });
-      history.replaceState(null,'','#explore-culture');
-    } else history.replaceState(null,'','#'+['explore','explore-jp','explore-tarot'][S.panel]);
+    if (S.panel === 3) culture(getJSON, n => { S.varSel=n; renderVariants(); });
+    history.replaceState(null,'','#'+['explore','explore-jp','explore-tarot','explore-culture'][S.panel]);
     track.children[S.panel].scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'nearest', inline: 'start' });
     syncTabs();
   };
@@ -1156,7 +1154,7 @@ async function renderSources() {
     <h3>图像、字体与音乐</h3>
     <ul>
       <li>塔罗牌图：1909 年 Rider–Waite–Smith 版，Wikimedia Commons 公版扫描。</li>
-      <li>中国底图：自然资源部标准地图，审图号 GS(2016)2923号，整幅使用，未作修改。日本底图：Natural Earth 1:50m，公有领域。</li>
+      <li>中国底图：自然资源部标准地图，审图号 GS(2016)2923号，整幅使用，未作修改。日本底图：Natural Earth 1:50m（公有领域）；占卜地图所用都道府县界为「地球地図日本」（国土地理院）经 dataofjapan/land 整理，注记出典。各占卜点位的官网与资料来源链接见地图卡片。</li>
       <li>历法与八字：<a href="https://github.com/6tail/lunar-javascript" target="_blank" rel="noopener">lunar-javascript</a>（MIT），本地文件。</li>
       <li>字体：Cormorant Garamond、UnifrakturMaguntia（SIL OFL 1.1，字体文件随网站发布）。</li>
       ${music.credits?.length ? `<li>中式、日式、塔罗背景音乐选自以下曲目，均来自 <a href="https://pixabay.com/music/" target="_blank" rel="noopener">Pixabay</a>，按 Pixabay Content License 使用：<ul class="credits">${music.credits.map(c => `<li>${esc(c.title)}${c.artist ? ` · ${esc(c.artist)}` : ''}${c.id ? `（Pixabay #${esc(c.id)}）` : ''}</li>`).join('')}</ul></li>` : ''}
