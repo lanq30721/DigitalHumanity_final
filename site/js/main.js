@@ -1,7 +1,7 @@
 import { initBgm, setBgmScene } from './bgm.js?v=5';
 import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=1';
 import { culture } from './culture.js?v=10';
-import { renderDivMap, leaveDivMap } from './divmap.js?v=7';
+import { renderDivMap, leaveDivMap } from './divmap.js?v=8';
 import { createStarlight } from './starlight.js?v=3';
 const starlight = createStarlight(document.querySelector('.starlight'));
 // 赛博占卜 · 页面逻辑。纯静态：所有数据和模型参数都从同源 JSON 读取，运行时不请求外部接口。
