@@ -1,6 +1,6 @@
 import { initBgm, setBgmScene } from './bgm.js?v=5';
 import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=1';
-import { culture } from './culture.js?v=8';
+import { culture } from './culture.js?v=9';
 import { renderDivMap, leaveDivMap } from './divmap.js?v=7';
 import { createStarlight } from './starlight.js?v=3';
 const starlight = createStarlight(document.querySelector('.starlight'));
