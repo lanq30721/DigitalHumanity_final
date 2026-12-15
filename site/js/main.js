@@ -1,6 +1,7 @@
 import { initBgm, setBgmScene } from './bgm.js?v=5';
 import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=1';
-import { culture } from './culture.js?v=6';
+import { culture } from './culture.js?v=7';
+import { renderDivMap, leaveDivMap } from './divmap.js?v=7';
 import { createStarlight } from './starlight.js?v=3';
 const starlight = createStarlight(document.querySelector('.starlight'));
 // 赛博占卜 · 页面逻辑。纯静态：所有数据和模型参数都从同源 JSON 读取，运行时不请求外部接口。
@@ -53,7 +54,7 @@ const CATS = ['学业', '求职', '人际', '感情', '其他'];
 const catLabel = c => (c === '其他' ? '通用' : c);
 const KIND = { draw: '三路收录', reading: '可查签', demo: '特色签' };
 const VIEWS = ['ask', 'draw', 'result', 'history', 'rack', 'explore', 'sources'];
-const PANELS = { explore: 0, 'explore-jp': 1, 'explore-tarot': 2, 'explore-ball': 2, 'explore-culture': 3, 'explore-variant': 3, variants: 3, 'explore-atlas': 3 };
+const PANELS = { explore: 0, 'explore-jp': 1, 'explore-tarot': 2, 'explore-ball': 2, 'explore-culture': 3, 'explore-variant': 3, variants: 3, 'explore-atlas': 0 };
 
 function todayStr() {
   const d = new Date();
@@ -83,7 +84,7 @@ const S = {
   date: todayStr(), name: '', birth: '', hour: '', seed: true,
   question: '', pred: null, category: '其他', catAuto: true,
   ritualStarted: false, drawn: null, results: {}, round: 0, demo: false, rack: [], history: [], histId: null, rackSel: null, rackFresh: null,
-  varSel: 33, place: 'tokyo', region: 'ganzhou', panel: 0, tarotStage: 'idle', tarotExhibit: null, cnSet: 'guanyin',
+  varSel: 33, place: 'tokyo', region: 'ganzhou', panel: 0, cnView: 'sign', jpView: 'sign', tarotStage: 'idle', tarotExhibit: null, cnSet: 'guanyin',
   lotWords: null,
 };
 
@@ -861,6 +862,8 @@ function bindExplore() {
     clearTimeout(ts);
     ts = setTimeout(() => { S.panel = Math.round(track.scrollLeft / track.clientWidth); syncTabs(); }, 80);
   });
+  document.addEventListener('dh-goto', () => go(3));
+  document.addEventListener('dm-sign', e => { S.cnView = 'sign'; S.region = e.detail; renderCN(); go(0); });
   const ex = $('.explore');
   ex.addEventListener('click', e => {
     const t = e.target.closest('[data-act]');
@@ -872,6 +875,10 @@ function bindExplore() {
       $('#ex-cn .atlas-pin[aria-pressed="true"]')?.focus({preventScroll:true});
     }
     if (a === 'place') { S.place = t.dataset.id; renderJP(); }
+    if (a === 'exview') {
+      if (t.dataset.k === 'cn') { S.cnView = t.dataset.v; renderCN(); } else { S.jpView = t.dataset.v; renderJP(); }
+      $(`#ex-${t.dataset.k} [data-act="exview"][aria-selected="true"]`)?.focus({ preventScroll: true });
+    }
     if (a === 'site') { const li = $(`#site-${t.dataset.id}`); li?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'nearest' }); li?.querySelector('button, a')?.focus({ preventScroll: true }); }
     if (a === 'lookup') lookupKiyo();
     if (a === 'to-variants') { openVariant(t.dataset.n); }
@@ -936,12 +943,34 @@ function spread(pts, min) {
 
 // 中国底图：自然资源部标准地图（审图号 GS(2016)2923号），整幅显示、不裁切不改动，点位用按钮叠在上面
 const CN_MAP = { src: 'assets/map/china-gs2016-2923.jpg', w: 2000, h: 1414 };
+// 中国、日本两块面板各有两种看法：原来的签谱地图，和「占卜地图」（各地卜法，每处一支签）
+const VIEWS_OF = { cn: [['sign', '灵签源流'], ['atlas', '占卜地图']], jp: [['sign', '关西到关东'], ['atlas', '占卜地图']] };
+function viewSwitch(k) {
+  const cur = k === 'cn' ? S.cnView : S.jpView;
+  return `<div class="ex-switch" role="tablist" aria-label="切换地图">${VIEWS_OF[k].map(([v, l]) =>
+    `<button type="button" role="tab" data-act="exview" data-k="${k}" data-v="${v}" aria-selected="${v === cur}">${l}</button>`).join('')}</div>`;
+}
+function renderAtlasView(k) {
+  const el = $(k === 'cn' ? '#ex-cn' : '#ex-jp');
+  el.classList.add('is-atlas', 'dm-host');
+  const title = k === 'cn' ? '中国 · 占卜地图' : '日本 · 占卜地图';
+  const sub = k === 'cn' ? '34 个省级行政区，每处一支签，划过即可观览' : '47 个都道府县，每处一支签，划过即可观览';
+  renderDivMap(el, k, getJSON, esc, `<div class="ex-head"><h3>${title}</h3>${viewSwitch(k)}</div><p class="dm-sub">${sub}</p>`);
+}
+function leaveAtlasView(el) {
+  if (!el.classList.contains('is-atlas')) return;
+  leaveDivMap(el);
+  el.classList.remove('is-atlas', 'dm-host');
+}
+
 function renderCN() {
+  if (S.cnView === 'atlas') return renderAtlasView('cn');
+  leaveAtlasView($('#ex-cn'));
   const regions = S.sites.cn;
   const sel = regions.find(r => r.id === S.region) || regions[0];
   const { w: W, h: H } = CN_MAP;
   $('#ex-cn').innerHTML = `<div class="stage">
-      <h3>中国灵签与《周易》</h3>
+      <div class="ex-head"><h3>中国灵签与《周易》</h3>${viewSwitch('cn')}</div>
       <div class="chart-box"><div class="chart cn-map" style="--ar:${W / H}">
         <img src="${CN_MAP.src}" alt="中国地图（自然资源部标准地图，审图号 GS(2016)2923号）" width="${W}" height="${H}" decoding="async">
         ${mapPins(regions, sel.id, esc)}
@@ -961,6 +990,8 @@ function renderCN() {
 }
 
 function renderJP() {
+  if (S.jpView === 'atlas') return renderAtlasView('jp');
+  leaveAtlasView($('#ex-jp'));
   const M = S.map, sites = S.sites.jp;
   const byId = Object.fromEntries(sites.map(s => [s.id, s]));
   const place = M.places.find(p => p.id === S.place) || M.places[0];
@@ -972,7 +1003,7 @@ function renderJP() {
   const here = sites.filter(s => s.place === place.id).sort((a, b) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99));
   const far = Object.fromEntries((d.far || []).map(f => [f.id, f.km]));
   $('#ex-jp').innerHTML = `<div class="stage">
-      <h3>日本御神签 · 关西到关东</h3>
+      <div class="ex-head"><h3>日本御神签 · 关西到关东</h3>${viewSwitch('jp')}</div>
       <div class="chart-box"><div class="chart" style="--ar:${M.w / M.h}"><svg viewBox="0 0 ${M.w} ${M.h}" aria-hidden="true">
         <defs><linearGradient id="jp-fx"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".06" stop-color="#fff"/><stop offset=".94" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
         <linearGradient id="jp-fy" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".2" stop-color="#fff"/><stop offset=".86" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>

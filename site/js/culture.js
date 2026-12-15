@@ -1,9 +1,7 @@
 // 文化展只读本地语料，不接入抽签逻辑。
-import { renderDivMap } from './divmap.js?v=6';
-const names = ['判词分布','意象共现','主题提取','跨本寻句','签诗细读','版本校勘','吉凶与人事','占卜地图'];
-// 阅读顺序：签在哪里 → 吉凶怎么分 → 吉凶要人做什么 → 写了什么 → 怎么流传 → 细读一首
-const ORDER = [7,0,6,1,2,3,5,4];
-let getJ;
+const names = ['判词分布','意象共现','主题提取','跨本寻句','签诗细读','版本校勘','吉凶与人事'];
+// 阅读顺序：吉凶怎么分 → 吉凶要人做什么 → 写了什么 → 怎么流传 → 细读一首（各地卜法见中国、日本两块面板的「占卜地图」）
+const ORDER = [0,6,1,2,3,5,4];
 const groups = ['上段','中段','下段','不明'];
 const rules = {
   gy:[['上签','中上签'],['中签'],['中下签','下签']],
@@ -281,13 +279,10 @@ function deeds(){
 }
 function paint(){
   const archive=document.querySelector('#dh-archive');
-  const atlas=document.querySelector('#ex-atlas');
   archive.hidden=state.page!==5;
-  atlas.hidden=state.page!==7;
-  box().hidden=state.page===5||state.page===7;
+  box().hidden=state.page===5;
   document.querySelectorAll('#dh-nav button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===state.page)));
-  if(state.page===7) renderDivMap(getJ,esc);
-  else if(data && !box().hidden) box().innerHTML=[grades,network,model,echoes,reading,null,deeds][state.page]();
+  if(data && !box().hidden) box().innerHTML=[grades,network,model,echoes,reading,null,deeds][state.page]();
 }
 function changePage(i){
   state.page=i;
@@ -298,6 +293,7 @@ function changePage(i){
 }
 function bind(selectPair){
   const host=shell();
+  document.addEventListener('dh-goto',e=>queueMicrotask(()=>changePage(e.detail)));
   host.querySelector('#dh-nav').innerHTML=ORDER.map((p,k)=>btn('page',p,`<small>0${k+1}</small>${names[p]}`)).join('');
   host.addEventListener('click',e=>{
     const b=e.target.closest('[data-dh]');
@@ -345,12 +341,11 @@ function bind(selectPair){
 }
 
 export async function culture(getJSON,selectPair,archive=false){
-  getJ=getJSON;
   if(!shell().dataset.ready){
     bind(selectPair);
     shell().dataset.ready='true';
   }
-  changePage(archive?5:7);
+  changePage(archive?5:0);
   if(data) return;
   try {
     pending ||= getJSON('data/culture.json');
