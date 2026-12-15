@@ -796,6 +796,12 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .ex-var-in { min-height: min(76svh, 760px); background: var(--pearl); border-radius: 28px; box-shadow: var(--shadow); padding: clamp(20px, 3vw, 40px); overflow: auto; }
 .stage { position: relative; padding: 24px; display: grid; grid-template-rows: auto 1fr; gap: 10px; }
 .stage h3 { font-size: 22px; color: var(--ink); }
+/* 面板标题与视图切换同一行 */
+.ex-head { display: flex; justify-content: space-between; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
+.ex-switch { position: relative; z-index: 2; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .78); box-shadow: 0 6px 18px -12px rgba(31, 75, 140, .5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.ex-switch button { min-height: 32px; padding: 0 16px; border: 0; border-radius: 999px; background: none; cursor: pointer; font-family: var(--song); font-size: 14.5px; color: var(--ink); white-space: nowrap; }
+.ex-switch button[aria-selected="true"] { background: var(--ultra); color: #fff; }
+.ex-switch button:not([aria-selected="true"]):hover { background: rgba(31, 75, 140, .08); }
 .info { padding: 24px; overflow-y: auto; max-height: min(76svh, 760px); background: rgba(255, 255, 255, .45); }
 .info h3 { font-size: 24px; margin-bottom: 4px; color: var(--ultra); }
 .info .sub { color: var(--ink-2); font-size: 14px; margin: 0 0 14px; }
@@ -1342,7 +1348,7 @@ body[data-view="draw"] .starlight {opacity:.54}
 .ex-cn-in .stage h3 {color:#543726;letter-spacing:.09em;font-family:var(--song)}
 .ex-cn-in .stage h3::before {content:"";display:inline-block;width:5px;height:1em;background:#9b422f;margin-right:12px;vertical-align:-.1em}
 .ex-cn-in .stage::after {
-  content:"";position:absolute;top:1%;right:4%;width:20%;height:19%;pointer-events:none;
+  content:"";position:absolute;top:8%;right:6%;width:18%;height:17%;pointer-events:none;
   background:url(../assets/deco/crane.png) center/contain no-repeat;
 }
 .ex-cn-in .cn-map {background:none;box-shadow:none;border-radius:0;overflow:visible}
