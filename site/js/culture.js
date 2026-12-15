@@ -1,5 +1,9 @@
 // 文化展只读本地语料，不接入抽签逻辑。
-const names = ['判词分布','意象共现','主题提取','跨本寻句','签诗细读','版本校勘','吉凶与人事'];
+import { renderDivMap } from './divmap.js?v=6';
+const names = ['判词分布','意象共现','主题提取','跨本寻句','签诗细读','版本校勘','吉凶与人事','占卜地图'];
+// 阅读顺序：签在哪里 → 吉凶怎么分 → 吉凶要人做什么 → 写了什么 → 怎么流传 → 细读一首
+const ORDER = [7,0,6,1,2,3,5,4];
+let getJ;
 const groups = ['上段','中段','下段','不明'];
 const rules = {
   gy:[['上签','中上签'],['中签'],['中下签','下签']],
@@ -120,12 +124,7 @@ function network(){
    <p class="dh-note">点签系单独读。再点返回五本合计，清水寺仅供对照。</p>
    ${reader(rows,focus?get(focus).name+' · '+rows.length+' 首':'五本合计 · '+rows.length+' 首',[word,near])}</div></div>
    <div class="dh-coda"><h4>月光有几种用法？</h4><p>「云」与「月」同现于 25 首，浅草寺占 13 首。观音第 38 签等云散，黄大仙第 10 签却要借一阵狂风。把词连在一起只找到了相似的天色，还得看谁在等，谁想改变它。</p>${btn('storyJump',0,'读三首云月诗 →')}</div>
-   <details><summary>网络怎么建？下载 Gephi 数据</summary>
-   <p>取观音、关帝、黄大仙、台南六十甲子与浅草寺共 460 首，按单字表统一繁简和日文新字体。人工选 ${data.lex.length} 个检索词，逐句匹配，同首只计一次。至少出现 6 首且与另一词共现至少 3 首才入图，跳过字面包含的词对。共 ${data.nodes.length} 个节点、${data.edges.length} 条无向边。按共现首数加权，贪心合并正模块度增益最大的社群。高频字更容易连边，线宽不代表显著性。</p>
-   <p>${[1,2,3,4].map(g=>'社群 '+g+'　'+data.nodes.filter(n=>n.group===g).map(n=>n.word).join('、')).join('<br>')}</p>${downloads()}</details>`;
-}
-function downloads(){
-  return `<div class="dh-download">${[['poems.gexf','Gephi 完整网络'],['nodes.csv','节点 CSV'],['edges.csv','边与签号 CSV'],['echoes.csv','跨本签对 CSV'],['topics.csv','主题归组 CSV']].map(([file,label])=>`<a href="data/culture-gephi/${file}" download>↓ ${label}</a>`).join('')}</div>`;
+`;
 }
 function model(){
   const {topic,focus}=state;
@@ -267,17 +266,15 @@ function deeds(){
     ${Object.entries(lexicon).map(([k,v])=>`<p class="dh-note">${{ACT:'祈使',COND:'条件',VIRT:'德行',TURN:'转机'}[k]}　${esc(v.replace(/\(\?<?!.*?\)/g,'').replace(/\[([^\]]+)\]/g,'[$1]').split('|').join('、'))}</p>`).join('')}
     </details>`;
 }
-function methods(){
-  return `<details class="dh-method"><summary>语料底本与范围 · 下载网络</summary><p>7 组共 591 条记录，590 条有诗文。原签按签系与编号定位，统计只读取判词与诗文，不计故事、解签和用户记录。关帝等级去掉干支前缀，观音采用合校本的等级。两寺的诗句按 NFKC 和项目繁简、新旧字形表逐字比较。</p>
-    ${Object.values(data.sets).map(s=>`<div><b>${s.name} · ${s.rows.length}</b>　${esc(s.src)} <small>data/${esc(s.path)}</small></div>`).join('')}
-    ${downloads()}</details>`;
-}
 function paint(){
   const archive=document.querySelector('#dh-archive');
+  const atlas=document.querySelector('#ex-atlas');
   archive.hidden=state.page!==5;
-  box().hidden=!archive.hidden;
-  document.querySelectorAll('#dh-nav button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===state.page)));
-  if(data && archive.hidden) box().innerHTML=[grades,network,model,echoes,reading,null,deeds][state.page]();
+  atlas.hidden=state.page!==7;
+  box().hidden=state.page===5||state.page===7;
+  document.querySelectorAll('#dh-nav button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===state.page)));
+  if(state.page===7) renderDivMap(getJ,esc);
+  else if(data && !box().hidden) box().innerHTML=[grades,network,model,echoes,reading,null,deeds][state.page]();
 }
 function changePage(i){
   state.page=i;
@@ -288,7 +285,7 @@ function changePage(i){
 }
 function bind(selectPair){
   const host=shell();
-  host.querySelector('#dh-nav').innerHTML=names.map((name,i)=>btn('page',i,`<small>0${i+1}</small>${name}`)).join('');
+  host.querySelector('#dh-nav').innerHTML=ORDER.map((p,k)=>btn('page',p,`<small>0${k+1}</small>${names[p]}`)).join('');
   host.addEventListener('click',e=>{
     const b=e.target.closest('[data-dh]');
     if(!b) return;
@@ -335,16 +332,16 @@ function bind(selectPair){
 }
 
 export async function culture(getJSON,selectPair,archive=false){
+  getJ=getJSON;
   if(!shell().dataset.ready){
     bind(selectPair);
     shell().dataset.ready='true';
   }
-  changePage(archive?5:0);
+  changePage(archive?5:7);
   if(data) return;
   try {
     pending ||= getJSON('data/culture.json');
     data=await pending;
-    document.querySelector('#dh-notes').innerHTML=methods();
     paint();
   } catch(e) {
     pending=null;
