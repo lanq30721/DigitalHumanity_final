@@ -12,6 +12,10 @@ const rules = {
   ss:[['大吉','吉'],['半吉','小吉','末小吉','末吉'],['凶']]
 };
 rules.ky = [...rules.ss,['不明']];
+// Gephi 导出的两张全图，挂在「意象共现」「主题提取」两章
+const swatch = list => `<ul class="dh-swatch">${list.map(([c,t,small])=>`<li><i style="--c:${c}"></i><span>${t}${small?`<small>${small}</small>`:''}</span></li>`).join('')}</ul>`;
+const gephi = (src,alt,title,text,legend) => `<figure class="dh-gephi"><a href="${src}" target="_blank" rel="noopener" title="在新页面打开原图">
+  <img src="${src}" alt="${alt}" loading="lazy"></a><figcaption><h4>${title}</h4><p>${text}</p>${legend}<p class="dh-note">点图在新页面打开原图，可放大细读。用 Gephi 绘制。</p></figcaption></figure>`;
 const shades = ['#347b79','#c69b50','#934d58','#a1acbb'];
 const topics = ['未通与转机','劳心与自省','功名与富贵','云开月明','劝君与家门','花木与春风'];
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -60,17 +64,20 @@ function grades(){
       {name:bands[2].at(-1),list:bands[2].slice(-1),color:2},...(key==='ky'?[{name:'不明',list:['不明'],color:3}]:[])];
     return bands.map((list,i)=>({name:groups[i],list,color:i}));
   };
-  const row = key =>{
-    const s=get(key);
+  // 每套百签画成一根签条：签条长度即一百支，自上而下按段着色，数字写在签旁
+  const slip = key =>{
+    const s=get(key), jp=key==='ss'||key==='ky';
     const parts=split(key).map((v,i)=>{
       const n=s.rows.filter(r=>v.list.includes(r.g)).length;
       const label=`${v.name} ${n}`;
       const attrs=`title="${s.name} · ${label} 支" aria-label="${s.name} · ${label} 支"`;
-      const bar=btn('grade',key+i,n>=6?n+'%':'',key===set&&i===grade,attrs+` style="width:${pct(n,s.rows.length)};background:${shades[v.color]}"`);
-      return {bar,link:btn('grade',key+i,label,key===set&&i===grade,attrs)};
+      const on=key===set&&i===grade;
+      return {n,on,
+        seg:n?btn('grade',key+i,`<i></i><span>${n>=6?`${esc(v.name)} <em>${n}</em>`:''}</span>`,on,attrs+` style="flex-grow:${n};--c:${shades[v.color]}"`):'',
+        link:n&&n<6?btn('grade',key+i,label,on,attrs):''};
     });
-    return `<div class="dh-row"><b>${s.name}</b><div><div class="dh-bar">${parts.map(p=>p.bar).join('')}</div>
-      <div class="dh-keys">${parts.map(p=>p.link).join('')}</div></div></div>`;
+    return `<figure class="dh-slip ${jp?'jp':'cn'}"><div class="dh-stick">${parts.map(p=>p.seg).join('')}</div>
+      <figcaption><b>${esc(s.name)}</b>${parts.some(p=>p.link)?`<span class="dh-keys">${parts.map(p=>p.link).join('')}</span>`:''}</figcaption></figure>`;
   };
   const sel=split(set)[grade];
   const rows=get(set).rows.filter(r=>sel.list.includes(r.g));
@@ -78,9 +85,9 @@ function grades(){
   const follow=f.filter(r=>r.g.includes('凶後'));
   return `<div class="dh-line"><h3>一百支签里，有多少支报忧？</h3>${toggle('mode',['三档对照','原始等级','只看最低档'],mode)}</div>
     <div class="dh-split"><div>
-    <p class="dh-note">每行 100 支，点色带或等级读原签。${mode===1?'同色细线分隔原级，颜色按三档标记。':mode===2?'只计下签、下下或凶。':'三档为本展划分，点选可查包含的原级。'}</p>
-    <div class="dh-label">中国 · 三套百签</div>${['gy','gd','wt'].map(row).join('')}
-    <div class="dh-label">日本 · 同一百签的两个传本</div>${row('ss')}${row('ky')}
+    <p class="dh-note">一根签条即一百支签，自上而下为${mode===2?'其余与最低档':'上、中、下'}。点签条上的颜色读原签。${mode===1?'同色之间的细线分隔原级。':mode===2?'只计下签、下下或凶。':''}</p>
+    <div class="dh-slips"><div class="dh-label">中国 · 三套百签</div>${['gy','gd','wt'].map(slip).join('')}
+    <i aria-hidden="true"></i><div class="dh-label">日本 · 两个传本</div>${slip('ss')}${slip('ky')}</div>
     </div><div>${reader(rows,`${get(set).name} · ${sel.name}`)}
     <p class="dh-note">本组原级　${sel.list.join('、')}</p>
     <h4>${['「下吉」也算凶吗？','都是中段，语气相同吗？','最低档相差多少？'][mode]}</h4>
@@ -88,7 +95,7 @@ function grades(){
     </div></div>
     <div class="dh-coda"><h4>把「后来」写进判词</h4><p>伏见稻荷所收 ${f.length} 支和歌签，有 ${follow.length} 支明写「凶後吉」「小凶後吉」或「凶後大吉」。若只数「凶」字，一支许诺转机的签就会被读反。台南六十甲子签的资料没有独立等级，两者都另读。</p>
     <div class="dh-keys">${btn('storyJump',3,'读伏见的月与灯火 →')}${btn('pair',33,'同诗何以异判？看第 33 番 →')}</div></div>
-    <details><summary>怎样划分三档？</summary>${['gy','gd','wt','ss'].map(key=>`<p>${key==='ss'?'浅草寺、清水寺':get(key).name}　${rules[key].map((a,i)=>groups[i]+' · '+a.join('、')).join('　')}</p>`).join('')}
+    <details><summary>签文等级设置一览</summary>${['gy','gd','wt','ss'].map(key=>`<p>${key==='ss'?'浅草寺、清水寺':get(key).name}　${rules[key].map((a,i)=>groups[i]+' · '+a.join('、')).join('　')}</p>`).join('')}
     <p>三档用于观察各本如何分配等级，彼此没有等距关系。清水寺第 19 番不明，保留在 100 支分母里。第 40 番缺诗但有等级。两寺同源，不合并为 200 个独立样本。比例描述所收版本，不能推及整个国家或实际求签频率。</p></details>`;
 }
 
@@ -123,6 +130,9 @@ function network(){
    }).join('')}</div>
    <p class="dh-note">点签系单独读。再点返回五本合计，清水寺仅供对照。</p>
    ${reader(rows,focus?get(focus).name+' · '+rows.length+' 首':'五本合计 · '+rows.length+' 首',[word,near])}</div></div>
+   ${gephi('assets/gephi/word-network.webp','字词共现网络全图：心、君、天、月、云等字词按共现连线，分为四色社群','全图 · 字词共现网络',
+     `${data.nodes.length} 个检索词在五本汉诗中的同首共现。节点越大，出现的诗越多；连线越粗，两词同在一首诗里的次数越多。颜色是 Gephi 按模块度重新划分的四个社群，与上方环图的分组略有出入。`,
+     swatch([['#e5cbe1','劝诫与人事','心 君 时 须 莫 福 家 守'],['#cfd98c','行路与天地','天 山 日 水 路 难 风 逢'],['#febfa0','云月与光明','月 云 明 光 渐 暗 分明'],['#abdacd','花木与时令','春 花 遇 雨 秋 木']]))}
    <div class="dh-coda"><h4>月光有几种用法？</h4><p>「云」与「月」同现于 25 首，浅草寺占 13 首。观音第 38 签等云散，黄大仙第 10 签却要借一阵狂风。把词连在一起只找到了相似的天色，还得看谁在等，谁想改变它。</p>${btn('storyJump',0,'读三首云月诗 →')}</div>
 `;
 }
@@ -142,6 +152,9 @@ function model(){
     <div><h4>${topics[topic]} · ${rows.length} 首</h4><p>${t.words.join('　')}</p>
     ${reader(rows,focus?get(focus).name:'五本合读',t.words)}
     <p class="dh-note">高亮显示主题权重最高的十个字词。题名由人根据关键词和代表诗拟定。</p></div></div>
+    ${gephi('assets/gephi/theme-cluster.svg','签与主题网络全图：460 支签各连向一个主题，按签系着色','全图 · 签与主题',
+      '460 首签诗各连向 NMF 权重最高的一个主题，形成六簇。小点是签，颜色表示签系；红色大点是主题，题名按关键词与代表诗拟定。',
+      swatch([['#e6d16a','观音灵签 · 100 首'],['#ffb4d5','关帝灵签 · 100 首'],['#bfd1fb','黄大仙灵签 · 100 首'],['#70e4de','台南六十甲子签 · 60 首'],['#ffb689','浅草寺观音百签 · 100 首'],['#b22c00','主题','待时通变 · 枉费心机 · 功名富贵 · 云开月明 · 家门祸福 · 花木春风']]))}
     <div class="dh-coda"><h4>云何时开，月何时明？</h4><p>按比例看，台南 18 / 60，比浅草寺 21 / 100 更常落在「云开月明」。两地都让人「渐渐」看见转机。只拿观音的 11 / 100 与浅草寺比较，便会错过台南这一支呼应。</p>${btn('storyJump',2,'换一条长江读下去 →')}</div>
     <details><summary>如何提取主题？</summary><p>沿用网络的五本汉诗。只取原诗，按行提取单字和相邻双字，去部分高频虚词等，保留至少 4 首出现的词项。使用平滑 TF-IDF 并逐首 L2 归一，固定随机种子 42，NMF 乘法更新 300 次，主题向量归一后按最高权重归组。为展陈可读性选六组，未验证最优组数。</p>
     <p>每首可能含多个主题。字形归一无法消除多义，五言、七言的篇幅及同套重句都会影响结果。清水寺与浅草寺同源，伏见稻荷为和歌，均不参与拟合。图中分布只描述这批文本。</p></details>`;
@@ -258,9 +271,9 @@ function deeds(){
     </div></div>
     <div class="dh-coda"><h4>分数之外的那一天</h4>
     <p>网站把中式签与日本签的等级各折成 0–100 再平均。以默认的观音签配浅草寺，一万种组合里有 24.6% 落在 30 分以下（弹出「今天要加油哦」），13.8% 在 80 分以上（换关帝签为 25.4% 与 15.5%，换黄大仙签为 32.0% 与 3.4%）。30 分以下的组合中，84% 至少有一张签写着行动、条件、德行或转机；全部组合是 88%。</p>
-    <p>低分的一天拿到的指引，几乎和平常一样多。分数由签号决定，是随机的；签纸上要人去做、去等、去守的事，并不随分数减少。这是我们给 30 分和 80 分两个彩蛋的理由：它们标记的是运气，不是这一天值不值得努力。</p>
+    <p>低分的一天得到的解语指引，和平均水平相差不大。分数是随机的，随机的哈希数并不必然决定你的一天；签纸上要人去做、去等、去守的事，并不随分数减少。这也是为什么我们设计 30 分和 80 分为阈值的两个彩蛋：它们标记的是运气，不是这一天值不值得努力。</p>
     <div class="dh-keys">${btn('deed','COND0','读「若得此签」的上签 →')}${btn('deed','TURN2','读写着转机的下签 →')}</div></div>
-    <details><summary>怎样编码？能信到什么程度？</summary>
+    <details><summary>编码方式</summary>
     <p>以一首签诗为单位，在统一字形后的诗句中匹配词表，同首同类只计一次。清水寺与浅草寺同源，不重复计；台南六十甲子签没有等级，伏见稻荷为和歌，都不进入统计。三档是本展的划分，观音、关帝、黄大仙、浅草寺的原级见「判词分布」。差异用置换检验（一万次，打乱等级标签）。弹窗比例由 draw-pools.json 中 100 × 100 种组合逐一计算，假设每支签被抽中的机会相同。</p>
     <p>词表只看字面。它会漏掉隐含的要求，比如关帝第 66 签「耕耘只可在乡邦」、观音第 78 签「为有身中百艺强」；也会误判，比如「持」在「仗佛持」里不是让人坚持（已从词表删去）。「天」「运」「贵人」多半写景或指外力，没有计入要求。下一步是对随机抽出的签诗做人工双人编码，用 Cohen's κ 检验词表，再决定数字能否放大。四本合计时各本分布不同，黄大仙上段只有 13 首。所有比例只描述这批文本。</p>
     ${Object.entries(lexicon).map(([k,v])=>`<p class="dh-note">${{ACT:'祈使',COND:'条件',VIRT:'德行',TURN:'转机'}[k]}　${esc(v.replace(/\(\?<?!.*?\)/g,'').replace(/\[([^\]]+)\]/g,'[$1]').split('|').join('、'))}</p>`).join('')}
