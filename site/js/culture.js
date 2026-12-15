@@ -135,7 +135,7 @@ function network(){
     return {w,n,x:250+198*Math.cos(rad),y:152+114*Math.sin(rad)};
   });
   const node=w=>data.nodes.find(n=>n.word===w);
-  const dot=({w,n,x,y})=>btn('neighbor',w,`${w}<small>${n}</small>`,near===w,`style="left:${x/5}%;top:${y/3.04}%;--tone:${['#35677b','#986329','#925166','#514a82'][node(w).group-1]}"`);
+  const dot=({w,n,x,y})=>btn('neighbor',w,`${w}<small>${n}</small>`,near===w,`style="left:${x/5}%;top:${y/3.04}%;--tone:${['#87517f','#5f7020','#b0562e','#2a7d6a'][node(w).group-1]}"`);
   const pool=[...data.core,'ky'];
   const hits=key=>get(key).rows.filter(r=>has(r,word)&&(!near||has(r,near)));
   const rows=focus?hits(focus):data.core.flatMap(hits);
@@ -146,7 +146,7 @@ function network(){
    <div class="dh-orbit"><svg viewBox="0 0 500 304" aria-hidden="true"><ellipse cx="250" cy="152" rx="198" ry="114" fill="none" stroke="#ba914c" stroke-dasharray="2 5"/>
    ${coords.map(c=>`<line x1="250" y1="152" x2="${c.x}" y2="${c.y}" stroke="${near===c.w?'#b27824':'#749ca8'}" stroke-opacity=".72" stroke-width="${1+4*c.n/links[0].n}"/>`).join('')}</svg>
    ${btn('neighbor','',`${word}<small>${node(word).count} 首</small>`,!near,'class="dh-hub"')}${coords.map(dot).join('')}</div>
-   <p class="dh-note">点外围词看两词共现，点中心看单词。数字为命中首数，线越粗共现越多。只画最常见的十条邻边，另选的词会替换末位。词色表示算法分出的社群。</p>
+   <p class="dh-note">点外围词看两词共现，点中心看单词。数字为命中首数，线越粗共现越多。只画最常见的十条邻边，另选的词会替换末位。词色与下方全图相同，是按模块度做社群发现的结果。</p>
    <div class="dh-keys">${['月','云','君','心','贵人','春','舟','功名'].map(w=>btn('word',w,w,w===word)).join('')}</div>
    </div><div>
    <h4>${word} ${near?' × '+near:''}　各本所占比例</h4>
@@ -157,7 +157,7 @@ function network(){
    <p class="dh-note">点签系单独读。再点返回五本合计，清水寺仅供对照。</p>
    ${reader(rows,focus?get(focus).name+' · '+rows.length+' 首':'五本合计 · '+rows.length+' 首',[word,near])}</div></div>
    ${gephi('assets/gephi/word-network.webp','字词共现网络全图：心、君、天、月、云等字词按共现连线，分为四色社群','全图 · 字词共现网络',
-     `${data.nodes.length} 个检索词在五本汉诗中的同首共现。节点越大，出现的诗越多；连线越粗，两词同在一首诗里的次数越多。颜色是 Gephi 按模块度重新划分的四个社群，与上方环图的分组略有出入。`,
+     `先统一繁简与日文新字体，再用人工选定的 ${data.nodes.length} 个检索词逐句匹配五本汉诗，同一首诗只计一次。<b>节点</b>：一个字或词，大小表示出现的诗数。<b>边</b>：两个词出现在同一首签诗中，权重为共现的诗数（无向）。<b>颜色</b>：按模块度做社群发现的结果，上方环图沿用同一分组。`,
      swatch([['#e5cbe1','劝诫与人事','心 君 时 须 莫 福 家 守'],['#cfd98c','行路与天地','天 山 日 水 路 难 风 逢'],['#febfa0','云月与光明','月 云 明 光 渐 暗 分明'],['#abdacd','花木与时令','春 花 遇 雨 秋 木']]))}
    <div class="dh-coda"><h4>月光有几种用法？</h4><p>「云」与「月」同现于 25 首，浅草寺占 13 首。观音第 38 签等云散，黄大仙第 10 签却要借一阵狂风。把词连在一起只找到了相似的天色，还得看谁在等，谁想改变它。</p>${btn('storyJump',0,'读三首云月诗 →')}</div>
 `;
