@@ -191,3 +191,29 @@
 .dd-table :is(th,td) {padding:3px 10px 3px 0;text-align:left;font-weight:normal}
 .dd-table th:first-child {font-weight:600}
 @media (max-width:760px){.dd-row{grid-template-columns:6.5em 1fr}.dd-row>b small{display:none}}
+
+/* 判词分布 · 用其中，执两端 */
+.dh-shape {margin:0 0 34px;padding-bottom:26px;border-bottom:1px solid var(--line)}
+.sh-head h3 {font-size:clamp(24px,2.2vw,34px);letter-spacing:.12em;color:var(--jade)}
+.sh-head p {max-width:52em}
+.sh-pair {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(10px,2vw,30px);margin-top:6px}
+.sh-card {margin:0;text-align:center}
+.sh-card svg {width:100%;height:auto;display:block;overflow:visible}
+.sh-card.big svg {max-width:460px;margin:auto}
+.sh-card figcaption {font-size:14px;color:#5a4a33;margin-top:4px}
+.sh-card figcaption b {color:var(--jade);font-weight:600}
+.sh-vs {display:grid;justify-items:center;gap:8px;font:600 22px var(--song);color:var(--bronze);letter-spacing:.1em}
+.sh-vs i {width:1px;height:90px;background:var(--line)}
+.sh-row {display:grid;grid-template-columns:auto repeat(2,minmax(0,150px)) auto minmax(0,150px);align-items:end;justify-content:center;gap:10px 22px;margin-top:20px}
+.sh-lab {font-size:13px;color:var(--bronze);letter-spacing:.06em;align-self:center;text-align:right}
+.sh-st {stroke:#c9a86a;stroke-width:2.2;stroke-linecap:round}
+.sh-ground {stroke:var(--line);stroke-width:1}
+.sh-curve {fill:none;stroke:#885e27;stroke-width:2;stroke-dasharray:5 4}
+.sh-n {font:600 15px Georgia,serif;fill:#3a2f22;text-anchor:middle}
+.sh-row .sh-n {font-size:12px}
+.sh-b {font:600 17px var(--song);fill:#5a4a33;text-anchor:middle}
+@media (max-width:760px){
+  .sh-pair {grid-template-columns:1fr}
+  .sh-vs {grid-auto-flow:column;align-items:center}.sh-vs i {width:60px;height:1px}
+  .sh-row {grid-template-columns:repeat(3,minmax(0,1fr))}.sh-lab {display:none}
+}
