@@ -56,17 +56,20 @@ function grades(){
       {name:bands[2].at(-1),list:bands[2].slice(-1),color:2},...(key==='ky'?[{name:'不明',list:['不明'],color:3}]:[])];
     return bands.map((list,i)=>({name:groups[i],list,color:i}));
   };
-  const row = key =>{
-    const s=get(key);
+  // 每套百签画成一支签条：签纸即一百支签，自上而下按上、中、下段染色
+  const slip = key =>{
+    const s=get(key), jp=key==='ss'||key==='ky';
     const parts=split(key).map((v,i)=>{
       const n=s.rows.filter(r=>v.list.includes(r.g)).length;
       const label=`${v.name} ${n}`;
       const attrs=`title="${s.name} · ${label} 支" aria-label="${s.name} · ${label} 支"`;
-      const bar=btn('grade',key+i,n>=6?n+'%':'',key===set&&i===grade,attrs+` style="width:${pct(n,s.rows.length)};background:${shades[v.color]}"`);
-      return {bar,link:btn('grade',key+i,label,key===set&&i===grade,attrs)};
+      const ink=n>=9?`<span>${esc(v.name)}</span><em>${n}</em>`:'';
+      const band=btn('grade',key+i,ink,key===set&&i===grade,attrs+` style="flex-grow:${n};--c:${shades[v.color]}"${n?'':' hidden'}${n>=9&&n<20?' class="thin"':''}`);
+      return {band,link:btn('grade',key+i,label,key===set&&i===grade,attrs)};
     });
-    return `<div class="dh-row"><b>${s.name}</b><div><div class="dh-bar">${parts.map(p=>p.bar).join('')}</div>
-      <div class="dh-keys">${parts.map(p=>p.link).join('')}</div></div></div>`;
+    return `<figure class="dh-slip"><div class="dh-sheet ${jp?'paper-jp':'paper-cn'}"><b>${esc(s.name)}</b>
+      <div class="dh-stick">${parts.map(p=>p.band).join('')}</div></div>
+      <figcaption class="dh-keys">${parts.map(p=>p.link).join('')}</figcaption></figure>`;
   };
   const sel=split(set)[grade];
   const rows=get(set).rows.filter(r=>sel.list.includes(r.g));
@@ -74,9 +77,9 @@ function grades(){
   const follow=f.filter(r=>r.g.includes('凶後'));
   return `<div class="dh-line"><h3>一百支签里，有多少支报忧？</h3>${toggle('mode',['三档对照','原始等级','只看最低档'],mode)}</div>
     <div class="dh-split"><div>
-    <p class="dh-note">每行 100 支，点色带或等级读原签。${mode===1?'同色细线分隔原级，颜色按三档标记。':mode===2?'只计下签、下下或凶。':'三档为本展划分，点选可查包含的原级。'}</p>
-    <div class="dh-label">中国 · 三套百签</div>${['gy','gd','wt'].map(row).join('')}
-    <div class="dh-label">日本 · 同一百签的两个传本</div>${row('ss')}${row('ky')}
+    <p class="dh-note">一支签纸即一百支签，自上而下为${mode===2?'其余与最低档':'上、中、下'}。点色带或下方等级读原签。${mode===1?'同色之间的细线分隔原级。':mode===2?'只计下签、下下或凶。':''}</p>
+    <div class="dh-slips"><div class="dh-label">中国 · 三套百签</div>${['gy','gd','wt'].map(slip).join('')}
+    <i aria-hidden="true"></i><div class="dh-label">日本 · 两个传本</div>${slip('ss')}${slip('ky')}</div>
     </div><div>${reader(rows,`${get(set).name} · ${sel.name}`)}
     <p class="dh-note">本组原级　${sel.list.join('、')}</p>
     <h4>${['「下吉」也算凶吗？','都是中段，语气相同吗？','最低档相差多少？'][mode]}</h4>
