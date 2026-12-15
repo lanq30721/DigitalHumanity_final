@@ -22,7 +22,7 @@ const btn = (type,value,label,on=false,attrs='') =>
 const options = (list,current) => list.map(([v,l])=>`<option value="${esc(v)}" ${v===current?'selected':''}>${esc(l)}</option>`).join('');
 const toggle = (type,labels,sel) => `<div class="dh-switch">${labels.map((l,i)=>btn(type,i,l,i===sel)).join('')}</div>`;
 const pct = (n,d) => Number((100*n/d).toFixed(1))+'%';
-const state = {page:0, echo:'gy38-ss38', length:4, mode:0, set:'ss', grade:2, word:'月', near:'云', focus:'', topic:3, story:0, pos:0, dm:'any', db:0};
+const state = {page:0, echo:'gy38-ss38', length:4, mode:0, set:'ss', grade:2, word:'月', near:'云', focus:'', topic:3, story:0, pos:0, dm:'any', db:0, hit:86};
 let data, pending;
 const box = () => document.querySelector('#dh-body');
 const shell = () => document.querySelector('#ex-var');
@@ -224,7 +224,80 @@ function echoes(){
   <p>${comment[label(current)]||'把高亮的一段放回原诗，看看它在开头点出困境，还是在结尾留下转机。相同的字句可以引向不同的判词。'}</p>
   ${current.a==='gd91'?btn('pair',87,'对照清水寺第 87 番 →'):''}
   <p class="dh-note">逐句比较统一字形后的连续字串，点下方签号并读。每对签只计一次，列出未被更长重合覆盖的字串。清水寺缺一首，两寺间的同号对照另见「版本校勘」。重句可源于套语、共享典故或承袭，仅凭命中无法断定谱系。</p>
+  ${retrieval()}
+  <h4 class="dh-lists-h">全部重合清单</h4>
   <div class="dh-lists">${['浅草寺对读','清水寺对读','中国各本互读'].map((t,i)=>`<section><h4>${t}</h4>${cn.map((a,j)=>i===2?cn.slice(j+1).map(b=>list(a,b)).join(''):list(a,i?'ky':'ss')).join('')}</section>`).join('')}</div>`;
+}
+
+// 方法探索「藏起签号以后」：遮住中文签号，用浅草寺每一番去检索一百首中文观音签。
+// 数据由 tools/build_retrieval.py 从「中日观音签互文检索」的结果压缩而来。
+const hitNotes={
+  86:'第一、二句按原次序对上「花发……阳台」「车……进宝财」，第三句各写各的，末句又都落在「声雷」。连续四字查不到它，检索却把它排进一万对里的前二。',
+  90:'第一、三、四句的「一信向天飞」「途成好事」「贵人推」都在同一句位，只有第二句仅剩一个「归」。浅草第 96 番的「宝货满船归」反倒更像中文第 90 签的第二句：中文 90 反查，前两名正是浅草 90 和 96。',
+  44:'「盘中黑白子」对「黑白盘中未决时」，词序互换，两首都谈「一着」。中文四句都在棋局里，浅草后两句转去写天龙降雨：同一个比喻，一边展开，一边截断。',
+  82:'都从「火发连天」起笔。浅草接新愁旧愆、无船可渡，判凶；中文接「一朵莲」「终不害」，判中签。同一个开头，走向相反的判词。',
+  79:'互排第一，分数却只有 0.089，连一个连续双字都不共享。名次第一不等于有渊源，这一对留作反例。',
+  80:'浅草「忠正帝王宣」整句出现在中文第 1 签末句，所以检索先找回第 1 签；中文第 80 签也在第二句留下「帝王宣」。只看同号或只看第一名，都会漏掉一半。'
+};
+function lcsMarks(x,y){
+  const m=x.length,n=y.length,L=Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for(let i=m-1;i>=0;i--) for(let j=n-1;j>=0;j--) L[i][j]=x[i]===y[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const a=new Set(),b=new Set();
+  for(let i=0,j=0;i<m&&j<n;){
+    if(x[i]===y[j]){a.add(i);b.add(j);i++;j++;}
+    else if(L[i+1][j]>=L[i][j+1]) i++; else j++;
+  }
+  return [L[0][0],a,b];
+}
+const marked=(line,set,k)=>Array.from(line,(ch,j)=>set.has(j)&&k>=2?`<mark class="${k>=3?'':'rt-faint'}">${esc(ch)}</mark>`:esc(ch)).join('');
+function retrieval(){
+  const R=data.retrieval;
+  if(!R) return '';
+  const st=R.stats, lots=R.lots, c=st.controls;
+  const tier=d=>d.r===1&&d.top.length===1?1:d.r<=5?2:3;
+  const count=t=>lots.filter(d=>tier(d)===t).length;
+  const d=lots[state.hit-1], a=read('ss'+d.n), b=read('gy'+d.n);
+  const rows=a.t.map((x,i)=>{
+    const [k,ma,mb]=lcsMarks(x,b.t[i]);
+    return `<tr><th>${'一二三四'[i]}</th><td lang="ja">${marked(a.l[i],ma,k)}</td><td>${marked(b.l[i],mb,k)}</td><td>${k>=2?k:'—'}</td></tr>`;
+  }).join('');
+  const top=d.top.filter(n=>n!==d.n);
+  const bar=(label,v,max,note='',cls='')=>`<div class="rt-bar ${cls}"><span>${label}</span><i style="--w:${Math.max(v/max*100,1.5)}%"></i><b>${note||v}</b></div>`;
+  const max=14;
+  return `<section class="dh-rt" id="dh-rt">
+  <p class="dh-label">方法探索 · 互文检索</p>
+  <div class="dh-line"><h3>藏起签号以后，还能找回同号吗？</h3></div>
+  <p>上面的对读只认连续四字以上的重合，中日观音百签里只抓到 ${st.longpairs} 对。换一种问法：遮住中文签号，拿浅草寺每一番的五言诗，去一百首七言观音签里按字面相似度排序。如果两套签只是共用一个词库，排第一的候选会随机落在任何一号；如果有文字连同编排位置一起传下来，同号就会被找回。</p>
+  <div class="rt-fig">
+    <figure class="rt-grid-wrap"><div class="rt-grid" role="group" aria-label="浅草寺一百番，按同号中文签的检索名次着色">${lots.map(x=>`<button type="button" class="rt-c t${tier(x)}" data-dh="hit" data-v="${x.n}" aria-pressed="${x.n===state.hit}" title="第 ${x.n} 番：同号中文签排第 ${x.r}">${x.n}</button>`).join('')}</div>
+      <figcaption><span><i class="t1"></i>同号排第一 ${count(1)} 番</span><span><i class="t2"></i>第 2–5 名 ${count(2)} 番</span><span><i class="t3"></i>5 名以外 ${count(3)} 番</span><small>每格一番，点格子逐句对读</small></figcaption></figure>
+    <div class="rt-side">
+      <h4>同号排第一的番数</h4>
+      ${bar('中文观音灵签',st.top1.observed,max,'','rt-main')}
+      ${bar('随机打乱签号',st.top1.mean,max,`平均 ${st.top1.mean.toFixed(1)}`,'rt-null')}
+      ${bar('关帝灵签',c.gd.top1,max)}
+      ${bar('黄大仙灵签',c.wt.top1,max)}
+      <p class="dh-note">中文签号整首打乱 ${st.B.toLocaleString('en')} 次，95% 的情况不超过 ${st.top1.q95} 番，没有一次达到 ${st.top1.observed}。关帝、黄大仙同为百首七言，同法只找回 ${c.gd.top1}、${c.wt.top1} 番，与随机无异。</p>
+      <p><b>${st.top1.observed} 番不是 100 番。</b>大多数签找不回同号，浅草寺的观音签不是中文观音签的逐号翻译；但有一小批签，文字和位置一起留了下来。</p>
+    </div>
+  </div>
+  <div class="rt-pair">
+    <div class="rt-pair-head"><b>浅草寺第 ${d.n} 番 × 观音灵签第 ${d.n} 签</b><span>同号排第 ${d.r}${d.back!==d.r?`，反查排第 ${d.back}`:''} · 相似度 ${d.s}${top.length?` · 检索第一是观音第 ${top.join('、')} 签`:''}</span></div>
+    <table class="rt-table"><thead><tr><th>句位</th><th>浅草寺 · ${esc(a.g)}</th><th>观音灵签 · ${esc(b.g)}</th><th>顺序共字</th></tr></thead><tbody>${rows}</tbody></table>
+    <p>${hitNotes[d.n]||(d.r===1?'同号在一百个候选里排第一。把标出的字放回原句，看它们是否落在同一句位。':d.r<=5?'同号进了前五，没有排第一。相近的字句也可能来自别的号。':'这一番的同号候选在前五以外。大多数签是这样：两套签在这一号上没有可辨认的文字关系。')}</p>
+    <div class="dh-keys">${Object.keys(hitNotes).map(n=>btn('hit',n,`第 ${n} 番`,+n===state.hit)).join('')}</div>
+  </div>
+  <h4>再拆到句：相同的片段留在相同的位置</h4>
+  <p>把四百句对四百句逐一比较，按原次序至少三字对得上（中间可以插字，如「閑愁足是非」与「只恐闲愁惹是非」对上「闲愁是非」）的共 ${st.line_pairs} 组。其中同号的 ${st.position3.observed} 组全在同一句位，来自 ${new Set(R.lines.map(l=>l.pair)).size} 对签。打乱签号时，同号同句位平均只有 ${st.position3.mean.toFixed(1)} 组；门槛提到四字，实测 ${st.position4.observed} 组，随机平均 ${st.position4.mean.toFixed(1)} 组。</p>
+  <ol class="rt-method">
+    <li><b>统一字形</b>Unicode NFKC 后按本项目的繁简、日本新字体单字表归一，原文不改。</li>
+    <li><b>计分</b>单字与句内相邻双字各建一组 TF-IDF 向量，权重为词频 × (1 + ln[(诗数 + 1)/(含该词的诗数 + 1)])，两组余弦相似度等权平均。签号、等级、句位都不进分数。</li>
+    <li><b>检索</b>每一番对一百首候选排序，并列不算第一；双向各查一次，记录「互为第一」（${st.mutual} 对）。</li>
+    <li><b>置换检验</b>分数矩阵不动，把中文签号整首打乱 ${st.B.toLocaleString('en')} 次（种子 ${st.seed}），数同号独占第一的次数。另按每十号分段打乱，排除「按主题分段编排」造成的近邻：平均 ${st.block.mean.toFixed(1)}，95% 不超过 ${st.block.q95}。</li>
+    <li><b>稳健性</b>去掉含四字重合的 ${100-st.omit4.n} 番，仍有 ${st.omit4.observed}/${st.omit4.n}；只用单字 ${st.unigrams} 番，只用双字 ${st.bigrams} 番；以清水寺代浅草 ${c.ky.top1}/${c.ky.n}；以卜易居本代中文底本 ${c.by.top1}/${c.by.n}。清水寺与浅草同源，作阳性对照：${c.jp.top1}/${c.jp.n} 全部找回。</li>
+  </ol>
+  <p class="dh-note">字面相似测不到同义改写，79、92 两番是弱匹配。项目所收的中文七言本不是宋版，现有配对判断不了是五言扩成七言，还是七言缩成五言。日髙衣紅（2020）据南宋、明版与日本元禄版考察《天竺灵签》的传承（<a href="https://doi.org/10.34524/jsartdesign.1.0_3" target="_blank" rel="noopener">原文</a>），下一步可按这条线索逐字核对 86、90、95、98 与 96。</p>
+</section>`;
 }
 
 function reading(){
@@ -341,8 +414,14 @@ function bind(selectPair){
       if(dh==='deed'){state.dm=v.slice(0,-1);state.db=+v.slice(-1);}
       if(dh==='length') state.length=+v+4;
       if(dh==='echo') state.echo=v;
+      if(dh==='hit') state.hit=+v;
       if(dh==='word'){state.word=v;state.near='';state.focus='';}
       if(dh==='neighbor'){state.near=v===state.near?'':v;state.focus='';}
+    }
+    if (dh==='hit') {
+      paint();
+      box().querySelector('.rt-pair')?.scrollIntoView({block:'nearest',inline:'nearest'});
+      return;
     }
     if (dh==='echo'||dh==='length') {
       paint();
@@ -376,7 +455,7 @@ export async function culture(getJSON,selectPair,archive=false){
   changePage(archive?5:0);
   if(data) return;
   try {
-    pending ||= getJSON('data/culture.json');
+    pending ||= Promise.all([getJSON('data/culture.json'),getJSON('data/retrieval.json').catch(()=>null)]).then(([c,r])=>({...c,retrieval:r}));
     data=await pending;
     paint();
   } catch(e) {
