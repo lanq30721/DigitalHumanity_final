@@ -53,6 +53,34 @@ function reader(rows,title,words=[]) {
     ${poem(rows[state.pos],typeof words==='function'?words(rows[state.pos]):words)}</aside>`;
 }
 
+// 「用其中，执两端」：每套百签画成三只签筒（吉 · 中 · 凶），筒高即支数，筒口连成一条线——中国是山，日本是谷
+function shape(){
+  const band = key => [0,1,2].map(i=>get(key).rows.filter(r=>rules[key][i].includes(r.g)).length);
+  const tube = (key, big) => {
+    const n=band(key), W=big?360:150, H=big?250:96, base=big?205:70, top=big?150:52, w=big?66:26, xs=[W*.2,W*.5,W*.8];
+    const y=v=>base-v/100*top*1.45;
+    const P=xs.map((x,i)=>[x,y(n[i])]);
+    const cx=2*P[1][1]-(P[0][1]+P[2][1])/2;
+    const curve=`M${P[0][0]-w*.6},${P[0][1]+(P[0][1]-P[1][1])*.25} L${P[0][0]},${P[0][1]} Q${P[1][0]},${cx} ${P[2][0]},${P[2][1]} L${P[2][0]+w*.6},${P[2][1]+(P[2][1]-P[1][1])*.25}`;
+    const sticks=(x,yt,i)=>big?Array.from({length:7},(_,k)=>{const sx=x-w*.33+k*w*.11, h=10+((k*37+i*11)%9);return `<line x1="${sx}" y1="${yt}" x2="${sx+(k-3)*.8}" y2="${yt-h}" class="sh-st"/>`;}).join(''):'';
+    const tubes=n.map((v,i)=>{const x=xs[i], yt=y(v);return `${sticks(x,yt,i)}<rect x="${x-w/2}" y="${yt}" width="${w}" height="${base-yt}" rx="${big?7:3}" style="fill:${shades[i]}"/>
+      <text x="${x}" y="${yt-(big?22:6)}" class="sh-n">${v}</text>${big?`<text x="${x}" y="${base+24}" class="sh-b">${['吉','中','凶'][i]}</text>`:''}`;}).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${get(key).name}：吉 ${n[0]}、中 ${n[1]}、凶 ${n[2]}">
+      <line x1="${W*.06}" y1="${base}" x2="${W*.94}" y2="${base}" class="sh-ground"/>${tubes}<path d="${curve}" class="sh-curve"/></svg>`;
+  };
+  const card=(key,cap,big)=>`<figure class="sh-card${big?' big':''}">${tube(key,big)}<figcaption>${cap}</figcaption></figure>`;
+  return `<section class="dh-shape">
+    <div class="sh-head"><h3>用其中，执两端</h3><p>《中庸》说舜「执其两端，用其中于民」。同奉观音的两套百签，正好各取一半：中国的签把最多的一份放在中间，日本的签把吉、凶各推到一端。</p></div>
+    <div class="sh-pair">
+      ${card('gy','<b>中国 · 观音灵签</b>　中段 51 支，凶藏进「中签」','big')}
+      <div class="sh-vs" aria-hidden="true">山<i></i>谷</div>
+      ${card('ss','<b>日本 · 浅草寺观音百签</b>　两端 82 支，凶直接写出','big')}
+    </div>
+    <div class="sh-row"><span class="sh-lab">同国不同神，形状一样</span>${card('gd','关帝灵签')}${card('wt','黄大仙灵签')}<span class="sh-lab">同一签谱的另一传本</span>${card('ky','清水寺观音百签')}</div>
+    <p class="dh-note">筒高为百签中各段的支数，三档分法见下方「签文等级设置一览」。观音与关帝分不出差别（χ² 检验 p = 0.71），观音与浅草差别显著（p &lt; 0.001）。</p>
+  </section>`;
+}
+
 function grades(){
   const {mode,set,grade}=state;
   const split = key => {
@@ -81,7 +109,7 @@ function grades(){
   const rows=get(set).rows.filter(r=>sel.list.includes(r.g));
   const f=get('fs').rows;
   const follow=f.filter(r=>r.g.includes('凶後'));
-  return `<div class="dh-line"><h3>一百支签里，有多少支报忧？</h3>${toggle('mode',['三档对照','原始等级','只看最低档'],mode)}</div>
+  return shape()+`<div class="dh-line"><h3>一百支签里，有多少支报忧？</h3>${toggle('mode',['三档对照','原始等级','只看最低档'],mode)}</div>
     <div class="dh-split"><div>
     <p class="dh-note">一根签条即一百支签，自上而下为${mode===2?'其余与最低档':'上、中、下'}。点签条上的颜色读原签。${mode===1?'同色之间的细线分隔原级。':mode===2?'只计下签、下下或凶。':''}</p>
     <div class="dh-slips"><div class="dh-label">中国 · 三套百签</div>${['gy','gd','wt'].map(slip).join('')}
