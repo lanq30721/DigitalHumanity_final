@@ -9,7 +9,7 @@ import { loadNormMap, norm } from './text.js';
 import { IntentModel } from './intent.js';
 import { Ranker } from './ranker.js';
 import { draw } from './draw.js';
-import { renderFortune, japaneseRanks } from './fortune.js?v=4';
+import { renderFortune, japaneseRanks } from './fortune.js?v=5';
 
 let freshResult = null;
 
@@ -577,7 +577,7 @@ function renderResult() {
   $('#r-cats').innerHTML = catChips(S.category);
   if (!list.length) {
     $('#slips').className = 'slips';
-    $('#slips').innerHTML = '<p class="empty">还没有抽签。<a href="#ask">去问一个问题</a>，或回首页看一组示范。</p>';
+    $('#slips').innerHTML = '<p class="empty">尚未起签。<a href="#ask">先立一问</a>，或回首页试观一例。</p>';
     $('#compare').innerHTML = '';
     renderRackLine();
     return;
@@ -609,7 +609,7 @@ function compareHTML(list) {
 
 function renderRackLine() {
   const n = S.rack.length;
-  $('#r-rack').innerHTML = n ? `<a href="#rack">签架上已有 ${n} 支签，在记录页右栏 →</a>` : '';
+  $('#r-rack').innerHTML = n ? `<a href="#rack">签架已悬 ${n} 支，见谶录右栏 →</a>` : '';
 }
 
 // ---------------------------------------------------------------------------
@@ -706,7 +706,7 @@ function renderHistory() {
   $('#hist-clear').hidden = !H.length;
   if (!H.length) {
     $('#hist-sub').textContent = '';
-    $('#hist-list').innerHTML = '<div class="hist-empty"><p>还没有记录。抽过的签会按时间留在这里。</p><a class="btn primary" href="#ask">去抽一支签</a></div>';
+    $('#hist-list').innerHTML = '<div class="hist-empty"><p>谶录尚空。每起一签，皆按时序录存于此。</p><a class="btn primary" href="#ask">立问起签</a></div>';
     return;
   }
   const ranks = {};
@@ -737,7 +737,7 @@ function bindHistory() {
     if (t.dataset.act === 'del') { S.history = S.history.filter(x => x !== h); saveHistory(); renderHistory(); }
   });
   $('#hist-clear').addEventListener('click', () => {
-    if (!confirm('清空全部占卜记录？清空后无法恢复。')) return;
+    if (!confirm('清空全部谶录？清空后无法恢复。')) return;
     S.history = []; saveHistory(); renderHistory();
   });
 }
@@ -781,7 +781,7 @@ function rackFrameSVG() {
 
 function renderRackView() {
   const n = S.rack.length;
-  $('#rk-sub').innerHTML = n ? `已系上 <b class="rk-n">${n}</b> 支` : '抽到的御神签可以系在这里';
+  $('#rk-sub').innerHTML = n ? `已系上 <b class="rk-n">${n}</b> 支` : '御神签可系于此';
   $('#rk-clear').hidden = !n;
   const knots = S.rack.map((k, i) => {
     const rec = recById('jp', k.id);
@@ -802,8 +802,8 @@ function renderRackDetail() {
   const k = S.rack.find(x => x.id === S.rackSel);
   if (!k) {
     el.innerHTML = S.rack.length
-      ? `<h3>点一支签看看</h3><p class="muted">挂在签架上的签会保存作纪念，挂满 ${RACK.slots} 支，新签到来时最早的一支会先让位。</p>`
-      : '<h3>签架还空着</h3><p class="muted">在日本御神签的签纸下面点「系到签架」，签就会挂到这里。抽到凶签，按习俗把它系上，把坏运气留在寺里。</p>';
+      ? `<h3>择一签细阅</h3><p class="muted">架上之签留作纪念；满 ${RACK.slots} 支后，新签至则最早一支先让位。</p>`
+      : '<h3>签架尚空</h3><p class="muted">抽得御神签后，于签纸下点「系到签架」，签即悬于此。逢凶签，依浅草旧俗系于架上，留厄于寺。</p>';
     return;
   }
   const rec = recById('jp', k.id);
@@ -985,7 +985,7 @@ function renderCN() {
         const n = corpusCount(c.id, c.count);
         return `<li class="item"><h4>${esc(c.name)}<small>${esc(c.temple)}</small>${c.pool ? '<span class="kind k-draw">可抽签</span>' : '<span class="kind">已收录</span>'}</h4>
           <p>${n ? `${n} ${c.id==="yijing-64"?"卦":c.id.startsWith("tainan-")?"条":"首"}` : ''}${c.pool ? ' · 原文与白话解析' : ''}</p>
-          ${c.pool ? `<a class="btn primary" href="#ask">去占卜</a>` : ''}</li>`;
+          ${c.pool ? `<a class="btn primary" href="#ask">往此问签</a>` : ''}</li>`;
       }).join('')}</ul>
       <p class="item src" style="border:0;padding:12px 0 0">${sel.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join('')}</p>
     </div>`;
@@ -1023,7 +1023,7 @@ function renderJP() {
 
 function siteItem(s, num, farKm) {
   let act = '';
-  if (s.kind === 'draw') act = `<a class="btn primary" href="#ask">去占卜</a>`;
+  if (s.kind === 'draw') act = `<a class="btn primary" href="#ask">往此问签</a>`;
   if (s.id === 'kiyomizu') act = `<div class="lookup"><label class="fine" for="kiyo-n" style="align-self:center">查第</label><input id="kiyo-n" type="number" min="1" max="100" value="1" inputmode="numeric"><button type="button" class="btn" data-act="lookup">番</button><button type="button" class="btn" data-act="to-variants" data-n="1" id="kiyo-to">与浅草对照</button></div><div class="lookup-out" id="kiyo-out"></div>`;
   if (s.id === 'fushimi') act = `<p class="fine">收录 ${corpusCount('fushimiinaritaisha-omikuji', 31)} 番。</p>`;
   return `<li class="item" id="site-${esc(s.id)}"><h4>${num ? `<span class="no">${num}</span>` : ''}${esc(s.name_zh)}<small lang="ja">${esc(s.name_local)}</small>${KIND[s.kind] ? `<span class="kind k-${s.kind}">${KIND[s.kind]}</span>` : ''}</h4>
@@ -1060,7 +1060,7 @@ function renderTarotPanel() {
   } else {
     const r = { sys: 'tarot', rec: S.tarotExhibit, orient: 'up' };
     el.innerHTML = `<div class="tarot-stage"><div class="tarot-result">${slipHTML(r)}</div>
-      <div class="actions center"><button type="button" class="btn" data-act="tarot-reset">看其他样牌</button><a class="btn primary" href="#ask">去占卜</a></div></div>`;
+      <div class="actions center"><button type="button" class="btn" data-act="tarot-reset">另观样牌</button><a class="btn primary" href="#ask">往此问签</a></div></div>`;
   }
 }
 
