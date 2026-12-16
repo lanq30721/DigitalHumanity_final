@@ -1,6 +1,6 @@
 import { initBgm, setBgmScene } from './bgm.js?v=5';
 import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=1';
-import { culture } from './culture.js?v=10';
+import { culture } from './culture.js?v=11';
 import { renderDivMap, leaveDivMap } from './divmap.js?v=8';
 import { createStarlight } from './starlight.js?v=3';
 const starlight = createStarlight(document.querySelector('.starlight'));
@@ -1177,7 +1177,7 @@ async function renderSources() {
   const pool = p => `<tr><td data-l="抽取池">${esc(p.name)}</td><td data-l="条数">${p.count}</td><td data-l="来源"><a href="${esc(p.source.url)}" target="_blank" rel="noopener">${esc(p.source.title)}</a></td><td data-l="授权与说明">${esc(p.source.license)}</td></tr>`;
   const drawPools = ORDER.flatMap(k => k === 'cn' ? Object.values(P.cn.sets || {}).map(s => ({ ...s, name: '中国灵签 · ' + s.name })) : [P[k]]);
   $('#src-body').innerHTML = `
-    <p>这个网站让同一个问题经过三种占卜传统。原文、来源解析和本项目写的解读在页面上分开标明：原文与来源解析照录并注明出处；解签页的「本签解语」与「迷津一点」覆盖 609 支签与牌（塔罗正逆位各一），共 687 组，由 DeepSeek 按各签系文风逐条生成，人工抽查 50 条。它们是今人的解读，不是寺方原文。</p>
+    <p>这个网站让同一个问题经过三种占卜传统。原文、来源解析和本项目写的解读在页面上分开标明：原文与来源解析照录并注明出处；解签页的「本签解语」与「迷津一点」覆盖 609 支签与牌（塔罗正逆位各一），共 687 组，由 DeepSeek 按各签系文风逐条生成。它们是今人的解读，不是寺方原文。</p>
     <h3>首发抽取池</h3>
     <div class="tbl-wrap"><table class="stack"><thead><tr><th>抽取池</th><th>条数</th><th>来源</th><th>授权与说明</th></tr></thead><tbody>${drawPools.map(pool).join('')}</tbody></table></div>
     <h3>本地收录的全部语料</h3>
