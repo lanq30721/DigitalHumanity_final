@@ -27,7 +27,7 @@ export function fortuneScore(results) {
 const fmt = n => String(Math.round(n * 10) / 10);
 const eggs = {
   lucky: ['上上之兆', '月满星明。好运来时，正是用力的时候。'],
-  unlucky: ['否极泰来', '灯在手中，云会散开。签上要你做的事，一件也没少。']
+  unlucky: ['否极泰来', '灯在手中，云会散开。行动起来，会有好消息！']
 };
 export function renderFortune(results, celebrate) {
   const score = fortuneScore(results);
