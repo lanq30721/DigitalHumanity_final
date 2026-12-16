@@ -10,7 +10,7 @@ import { loadNormMap, norm } from './text.js';
 import { IntentModel } from './intent.js';
 import { Ranker } from './ranker.js';
 import { draw } from './draw.js';
-import { compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=17';
+import { compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=18';
 // 刚抽出的签才弹吉凶彩蛋；从记录里重开不弹
 let freshResult = null;
 
