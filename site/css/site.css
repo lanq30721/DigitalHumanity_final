@@ -108,20 +108,37 @@ input, select { font-family: inherit; }
 .btn.primary { background: linear-gradient(135deg, #1f4b8c, #3a72b5); color: #fff; font-weight: 600; letter-spacing: .06em; box-shadow: 0 14px 28px -14px rgba(31, 75, 140, .8); }
 .btn.primary:hover { background: linear-gradient(135deg, #1a417b, #3268a8); }
 .btn.primary.start-divination {
+  position: relative;
   gap: 12px;
   min-height: 52px;
   border: 1px solid #ddbd7c;
-  background: radial-gradient(ellipse at 50% 100%, #687eb370, transparent 69%), linear-gradient(126deg, #1b3d75, #28528c 54%, #223c68);
-  box-shadow: inset 0 0 0 2px #b5d3ff20, 0 0 0 3px #ffffff75, 0 12px 26px -14px #254b81;
+  background:
+    radial-gradient(circle at 9% 36%, #ffe9b9 0.8px, transparent 1.3px),
+    radial-gradient(circle at 14% 64%, #d5e6ff 0.6px, transparent 1.1px),
+    radial-gradient(circle at 24% 17%, #fff6dfb8 0.6px, transparent 1.2px),
+    radial-gradient(circle at 34% 85%, #dde6ff99 0.6px, transparent 1.1px),
+    radial-gradient(circle at 63% 12%, #fff3cfb3 0.6px, transparent 1.1px),
+    radial-gradient(circle at 76% 81%, #ffe6a9 0.7px, transparent 1.3px),
+    radial-gradient(circle at 86% 27%, #fff6e2 0.8px, transparent 1.4px),
+    radial-gradient(circle at 92% 61%, #d5e6ff 0.7px, transparent 1.2px),
+    radial-gradient(ellipse at 44% 115%, #818bc380, transparent 66%),
+    linear-gradient(128deg, #192f60, #274e89 54%, #222e5b);
+  box-shadow: inset 0 1px 5px #a6bffa35, 0 4px 7px -3px #1c264875, 0 10px 19px -7px #35427680;
 }
 .btn.primary.start-divination:hover {
-  background: radial-gradient(ellipse at 50% 100%, #8198d27d, transparent 72%), linear-gradient(126deg, #213f79, #2e5c99 54%, #2b4679);
-  box-shadow: inset 0 0 0 2px #c7ddff39, 0 0 0 3px #ffffffa0, 0 12px 28px -12px #254b81;
+  box-shadow: inset 0 1px 10px #b7cfff54, 0 5px 8px -3px #1c26487a, 0 13px 23px -7px #3542768c;
 }
-.start-divination { position: relative; }
 .start-divination .rim-star { position: absolute; color: #ffe6a9; font-size: 15px; line-height: 1; text-shadow: 0 1px 2px #805a24; pointer-events: none; }
 .rim-star:first-child { top: -7px; right: 23%; }
 .rim-star:last-child { bottom: -5px; left: 19%; font-size: 11px; }
+.start-divination .rim-star::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 2px; height: 2px; border-radius: 50%;
+  box-shadow: -10px 4px #ffebbd, 7px -3px #d7ae66, 12px 5px #fff6dfb8;
+}
+.start-divination .rim-star:last-child::after {
+  box-shadow: -11px -5px #ffebbd, -6px 3px #ffe1a3, 9px -4px #d0dcff;
+}
 .start-divination::before,
 .start-divination::after {
   content: "";
@@ -712,15 +729,22 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .hist-empty { text-align: center; padding: 64px 16px; margin-top: 24px; background: var(--pearl); border-radius: var(--radius); box-shadow: var(--shadow); }
 .hist-empty p { font-family: var(--song); font-size: 18px; margin: 0 0 18px; color: var(--ink); }
 
-/* ---------- 签架：林荫里的木架，四道草绳，系着折好的签纸 ---------- */
+/* ---------- 签架：晨湖前的鸟居，四道草绳，系着折好的签纸 ---------- */
 .rackview { padding: calc(var(--hdr) + clamp(14px, 3vh, 32px)) max(4vw, 16px) 40px; }
 .rk-head { margin-bottom: 16px; }
 .rk-head h2 { font-size: clamp(24px, 3vw, 32px); color: var(--ink); }
 .rk-sub { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); }
 .rk-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .rk-body { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(260px, 1fr); gap: 20px; }
-.rk-stage { display: grid; align-self: center; overflow: hidden; border-radius: 20px; box-shadow: var(--shadow); }
-.rk-frame { --fu: calc((100vw - 2 * max(4vw, 16px)) / 100); background: url(../assets/bg/musubi-lake.webp?v=2) center / 100% 100% no-repeat; border-radius: 20px; }
+.rk-stage { display: grid; align-self: center; }
+.rk-frame { --fu: calc((100vw - 2 * max(4vw, 16px)) / 100); isolation: isolate; }
+.rk-frame::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: url(../assets/bg/rack-asagiri.webp) center / 100% 100% no-repeat;
+  mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent),
+              linear-gradient(to bottom, transparent, black 6%, black 96%, transparent);
+  mask-composite: intersect;
+}
 .rk-frame svg { filter: drop-shadow(0 2px 2px #61381c30); }
 /* 御神签折结位于纸高的 21%，与系绳的落点重合。 */
 .knot {
@@ -772,6 +796,12 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .ex-var-in { min-height: min(76svh, 760px); background: var(--pearl); border-radius: 28px; box-shadow: var(--shadow); padding: clamp(20px, 3vw, 40px); overflow: auto; }
 .stage { position: relative; padding: 24px; display: grid; grid-template-rows: auto 1fr; gap: 10px; }
 .stage h3 { font-size: 22px; color: var(--ink); }
+/* 面板标题与视图切换同一行 */
+.ex-head { display: flex; justify-content: space-between; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
+.ex-switch { position: relative; z-index: 2; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .78); box-shadow: 0 6px 18px -12px rgba(31, 75, 140, .5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.ex-switch button { min-height: 32px; padding: 0 16px; border: 0; border-radius: 999px; background: none; cursor: pointer; font-family: var(--song); font-size: 14.5px; color: var(--ink); white-space: nowrap; }
+.ex-switch button[aria-selected="true"] { background: var(--ultra); color: #fff; }
+.ex-switch button:not([aria-selected="true"]):hover { background: rgba(31, 75, 140, .08); }
 .info { padding: 24px; overflow-y: auto; max-height: min(76svh, 760px); background: rgba(255, 255, 255, .45); }
 .info h3 { font-size: 24px; margin-bottom: 4px; color: var(--ultra); }
 .info .sub { color: var(--ink-2); font-size: 14px; margin: 0 0 14px; }
@@ -1284,7 +1314,8 @@ body[data-view="result"] .starlight {opacity:.48}
   mask-image:linear-gradient(transparent,#000 19%,#000 82%,transparent),linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);
   mask-composite:intersect;
 }
-.result .compare h3 {color:#44365f}
+.result .compare h3 {color:#562e54;font-size:clamp(22px,2.2vw,28px);text-shadow:var(--letter-light)}
+.result .compare > p {color:#182e5a;font-size:clamp(15px,1.25vw,18px);font-weight:600;text-shadow:var(--letter-light)}
 .result .compare tbody th,.result .r-label {color:#724c1e}
 @media(max-width:700px){
   .result .compare:not(:empty)::before {inset:-2% -3%}
@@ -1317,7 +1348,7 @@ body[data-view="draw"] .starlight {opacity:.54}
 .ex-cn-in .stage h3 {color:#543726;letter-spacing:.09em;font-family:var(--song)}
 .ex-cn-in .stage h3::before {content:"";display:inline-block;width:5px;height:1em;background:#9b422f;margin-right:12px;vertical-align:-.1em}
 .ex-cn-in .stage::after {
-  content:"";position:absolute;top:1%;right:4%;width:20%;height:19%;pointer-events:none;
+  content:"";position:absolute;top:8%;right:6%;width:18%;height:17%;pointer-events:none;
   background:url(../assets/deco/crane.png) center/contain no-repeat;
 }
 .ex-cn-in .cn-map {background:none;box-shadow:none;border-radius:0;overflow:visible}
