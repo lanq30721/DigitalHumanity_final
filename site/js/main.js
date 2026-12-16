@@ -10,8 +10,9 @@ import { loadNormMap, norm } from './text.js';
 import { IntentModel } from './intent.js';
 import { Ranker } from './ranker.js';
 import { draw } from './draw.js';
-import { compareBooks, setReading, stopReading, japaneseRanks } from './fortune.js?v=16';
-
+import { compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=17';
+// 刚抽出的签才弹吉凶彩蛋；从记录里重开不弹
+let freshResult = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -188,7 +189,7 @@ function route() {
   const previous = document.body.dataset.view;
   document.body.dataset.view = v;
   setBgmScene(v, v==='result'?0:S.panel);
-  if (v !== 'result') { stopReading(); delete document.body.dataset.reading; }
+  if (v !== 'result') { stopReading(); delete document.body.dataset.reading; const egg = $('#fortune-egg'); if (egg.open) egg.close(); }
   starlight.show(v);
   $$('.view').forEach(el => el.classList.toggle('on', el.dataset.view === v));
   $$('.top nav a').forEach(a => {
@@ -458,6 +459,7 @@ function bindDraw() {
   $('#b-open').addEventListener('click', e => {
     if (!S.drawn || e.currentTarget.hidden) return;
     S.results = S.drawn;
+    freshResult = S.results;
 
     S.drawn = null;
     addHistory(S.results);
@@ -602,6 +604,9 @@ function renderResult() {
     .filter(Boolean).join('　');
   $('#r-meta').innerHTML = meta;
   $('#r-cats').innerHTML = catChips(S.category);
+  const celebrate = freshResult === S.results;
+  freshResult = null;
+  renderFortune(S.results, celebrate);
   if (!list.length) {
     $('#slips').className = 'slips';
     $('#slips').innerHTML = '<p class="empty">尚未起签。<a href="#ask">先立一问</a>，或回首页试观一例。</p>';

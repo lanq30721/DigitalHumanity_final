@@ -2,6 +2,52 @@ import { lexicon } from './culture.js?v=16';
 import { norm } from './text.js';
 
 export const japaneseRanks = ['凶','末吉','末小吉','小吉','半吉','吉','大吉'];
+
+// 吉凶得分：中式签与日本签各按本签谱等级折成 0–100，再平均。≥80、≤30 时弹出彩蛋。
+const chineseRanks = [
+  ['下签','中下签','中签','中上签','上签'],
+  ['下下','下平','下吉','中平','上平','中吉','上吉',['大吉','上上']],
+  ['下下','中平','中吉','上吉','上上'],
+];
+const LUCKY = 80, UNLUCKY = 30;
+function normalize(rank, scale) {
+  const index = scale.findIndex(level => Array.isArray(level) ? level.includes(rank) : level === rank);
+  return index < 0 ? null : index / (scale.length - 1) * 100;
+}
+export function fortuneScore(results) {
+  const record = results.cn && results.cn.rec;
+  const g = record && record.grade ? record.grade.trim().split(/\s+/).pop() : '';
+  const scale = record && record.id.includes('wongtaisin') ? chineseRanks[2]
+    : g.endsWith('签') ? chineseRanks[0] : chineseRanks[1];
+  const china = normalize(g, scale);
+  const japan = normalize(results.jp && results.jp.rec.rank ? results.jp.rec.rank.trim() : '', japaneseRanks);
+  if (china === null || japan === null) return null;
+  return { china, japan, total: (china + japan) / 2 };
+}
+const fmt = n => String(Math.round(n * 10) / 10);
+const eggs = {
+  lucky: ['上上之兆', '月满星明。好运来时，正是用力的时候。'],
+  unlucky: ['否极泰来', '灯在手中，云会散开。签上要你做的事，一件也没少。']
+};
+export function renderFortune(results, celebrate) {
+  const score = fortuneScore(results);
+  const readout = document.querySelector('#fortune-score');
+  readout.hidden = !score;
+  if (!score) return;
+  readout.querySelector('strong').textContent = fmt(score.total);
+  readout.querySelector('small').textContent = '中式签 ' + fmt(score.china) + ' · 日本签 ' + fmt(score.japan) + ' · 各占一半';
+  const kind = score.total >= LUCKY ? 'lucky' : score.total <= UNLUCKY ? 'unlucky' : '';
+  const dialog = document.querySelector('#fortune-egg');
+  if (!celebrate || !kind || !dialog.showModal) return;
+  dialog.className = 'fortune-egg ' + kind;
+  dialog.querySelector('h2').textContent = eggs[kind][0];
+  dialog.querySelector('.egg-score strong').textContent = fmt(score.total);
+  dialog.querySelector('.egg-line').textContent = eggs[kind][1];
+  const btn = dialog.querySelector('.egg-btn');
+  btn.onclick = () => dialog.close();
+  if (!dialog.open) dialog.showModal();
+  btn.focus();
+}
 const phone = matchMedia('(max-width:849px)');
 const names = { cn:'灵签', jp:'御神签', tarot:'塔罗', compare:'对读' };
 let observer;
