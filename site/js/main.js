@@ -2,7 +2,7 @@ import { initBgm, setBgmScene } from './bgm.js?v=5';
 import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=1';
 import { culture } from './culture.js?v=11';
 import { renderDivMap, leaveDivMap } from './divmap.js?v=8';
-import { createStarlight } from './starlight.js?v=3';
+import { createStarlight } from './starlight.js?v=4';
 const starlight = createStarlight(document.querySelector('.starlight'));
 // 赛博占卜 · 页面逻辑。纯静态：所有数据和模型参数都从同源 JSON 读取，运行时不请求外部接口。
 import { loadNormMap, norm } from './text.js';
@@ -53,7 +53,7 @@ function cnPicker() {
 const CATS = ['学业', '求职', '人际', '感情', '其他'];
 const catLabel = c => (c === '其他' ? '通用' : c);
 const KIND = { draw: '三路收录', reading: '可查签', demo: '特色签' };
-const VIEWS = ['ask', 'draw', 'result', 'history', 'rack', 'explore', 'sources'];
+const VIEWS = ['ask', 'draw', 'result', 'history', 'explore', 'sources'];
 const PANELS = { explore: 0, 'explore-jp': 1, 'explore-tarot': 2, 'explore-ball': 2, 'explore-culture': 3, 'explore-variant': 3, variants: 3, 'explore-atlas': 0 };
 
 function todayStr() {
@@ -177,6 +177,8 @@ function route() {
   let v = location.hash.slice(1) || 'ask';
   if (v === 'demo' && S.data) { showDemo(); return; } // 可直接打开的示范：…/#demo
   if (v in PANELS) { S.panel = PANELS[v]; v = 'explore'; }
+  const toRack = v === 'rack'; // 签架已并入占卜记录的右栏
+  if (toRack) v = 'history';
   if (!VIEWS.includes(v)) v = 'ask';
   if (v === 'draw' && !S.ritualStarted) { location.replace('#ask'); return; }
   const previous = document.body.dataset.view;
@@ -194,7 +196,8 @@ function route() {
   placeNotes(v);
 
   if (!S.data) return;
-  ({ draw: renderDraw, result: renderResult, history: renderHistory, rack: renderRackView, explore: renderExplore, sources: renderSources })[v]?.();
+  ({ draw: renderDraw, result: renderResult, history: () => { renderHistory(); renderRackView(); }, explore: renderExplore, sources: renderSources })[v]?.();
+  if (toRack) $('#rack').scrollIntoView({ block: 'start' });
   if (v === 'result' && previous !== v && !reduced()) {
     $$('#slips .slip').forEach((card, i) => card.animate([
       { opacity: .15, transform: 'translateY(18px)' },
@@ -606,7 +609,7 @@ function compareHTML(list) {
 
 function renderRackLine() {
   const n = S.rack.length;
-  $('#r-rack').innerHTML = n ? `<a href="#rack">签架上已有 ${n} 支签，去看看 →</a>` : '';
+  $('#r-rack').innerHTML = n ? `<a href="#rack">签架上已有 ${n} 支签，在记录页右栏 →</a>` : '';
 }
 
 // ---------------------------------------------------------------------------
@@ -730,7 +733,7 @@ function bindHistory() {
       if (h.date) { S.date = h.date; $('#f-date').value = h.date; updateLunar(); }
       location.hash = '#result';
     }
-    if (t.dataset.act === 'tie') { const r = resultsOf(h).jp; if (r) { tie(r.rec); renderHistory(); } }
+    if (t.dataset.act === 'tie') { const r = resultsOf(h).jp; if (r) { tie(r.rec); renderHistory(); renderRackView(); } }
     if (t.dataset.act === 'del') { S.history = S.history.filter(x => x !== h); saveHistory(); renderHistory(); }
   });
   $('#hist-clear').addEventListener('click', () => {
@@ -823,11 +826,11 @@ function bindRack() {
     const t = e.target.closest('[data-act]');
     if (!t) return;
     if (t.dataset.act === 'variant') { openVariant(t.dataset.n); }
-    if (t.dataset.act === 'untie') { S.rack = S.rack.filter(x => x.id !== S.rackSel); S.rackSel = null; saveRack(); renderRackView(); }
+    if (t.dataset.act === 'untie') { S.rack = S.rack.filter(x => x.id !== S.rackSel); S.rackSel = null; saveRack(); renderRackView(); renderHistory(); }
   });
   $('#rk-clear').addEventListener('click', () => {
     if (!confirm('把签架上的签全部取下？')) return;
-    S.rack = []; S.rackSel = null; saveRack(); renderRackView();
+    S.rack = []; S.rackSel = null; saveRack(); renderRackView(); renderHistory();
   });
 }
 

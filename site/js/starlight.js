@@ -57,7 +57,7 @@ export function createStarlight(canvas) {
   function resize() {
     if (!scene || !ctx) return;
     const box = canvas.getBoundingClientRect();
-    const nextRatio = Math.min(devicePixelRatio || 1, 2);
+    const nextRatio = Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1.25 : 2);
     if (width === box.width && height === box.height && ratio === nextRatio && rain.length) return;
     width = box.width;
     height = box.height;
