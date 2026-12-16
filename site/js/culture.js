@@ -3,7 +3,7 @@ const names = ['判词分布','意象共现','主题提取','跨本寻句','签�
 // 阅读顺序：吉凶怎么分 → 吉凶要人做什么 → 写了什么 → 怎么流传 → 细读一首（各地卜法见中国、日本两块面板的「占卜地图」）
 const ORDER = [0,6,1,2,3,5,4];
 const groups = ['上段','中段','下段','不明'];
-const rules = {
+export const rules = {
   gy:[['上签','中上签'],['中签'],['中下签','下签']],
   gd:[['上上','大吉','上吉'],['中吉','上平','中平'],['下平','下吉','下下']],
   wt:[['上上','上吉'],['中吉','中平'],['下下']],
@@ -39,7 +39,7 @@ function poem(r,words=[]) {
     }
     return Array.from(line,(ch,j)=>indices.has(j)?`<mark>${esc(ch)}</mark>`:esc(ch)).join('');
   });
-  return `<div class="dh-poem"><b>${get(key).name} · 第 ${r.n} ${['ss','ky','fs'].includes(key)?'番':'签'}</b><em>${esc(r.g)}</em>
+  return `<div class="dh-poem" data-book="${key}"><b>${get(key).name} · 第 ${r.n} ${['ss','ky','fs'].includes(key)?'番':'签'}</b><em>${esc(r.g)}</em>
     <div lang="${key==='fs'||key==='ky'?'ja':'zh'}">${lines.join('<br>')||'本条有判词，未收录诗文'}</div></div>`;
 }
 
@@ -70,14 +70,14 @@ function shape(){
   };
   const card=(key,cap,big)=>`<figure class="sh-card${big?' big':''}">${tube(key,big)}<figcaption>${cap}</figcaption></figure>`;
   return `<section class="dh-shape">
-    <div class="sh-head"><h3>用其中，执两端</h3><p>《中庸》说舜「执其两端，用其中于民」。同奉观音的两套百签，正好各取一半：中国的签把最多的一份放在中间，日本的签把吉、凶各推到一端。</p></div>
+    <div class="sh-head"><h3>用其中，执两端</h3><p>《中庸》说舜「执其两端，用其中于民」。同是观音百签，为什么一本有一半写着「中签」，另一本却有三成直书「凶」？</p></div>
     <div class="sh-pair">
-      ${card('gy','<b>中国 · 观音灵签</b>　中段 51 支，凶藏进「中签」','big')}
+      ${card('gy','<b>中国 · 观音灵签</b>　51 支标作「中签」','big')}
       <div class="sh-vs" aria-hidden="true">山<i></i>谷</div>
       ${card('ss','<b>日本 · 浅草寺观音百签</b>　两端 82 支，凶直接写出','big')}
     </div>
-    <div class="sh-row"><span class="sh-lab">同国不同神，形状一样</span>${card('gd','关帝灵签')}${card('wt','黄大仙灵签')}<span class="sh-lab">同一签谱的另一传本</span>${card('ky','清水寺观音百签')}</div>
-    <p class="dh-note">筒高为百签中各段的支数，三档分法见下方「签文等级设置一览」。观音与关帝分不出差别（χ² 检验 p = 0.71），观音与浅草差别显著（p &lt; 0.001）。</p>
+    <div class="sh-row"><span class="sh-lab">再看关帝与黄大仙签</span>${card('gd','关帝灵签')}${card('wt','黄大仙灵签')}<span class="sh-lab">同一签谱的另一传本</span>${card('ky','清水寺观音百签')}</div>
+    <p class="dh-note">筒高为百签中各段的支数，三档分法见下方「签文等级设置一览」。观音与关帝的三档分布差异不显著（χ² 检验 p = 0.71），观音与浅草差别显著（p &lt; 0.001）。</p>
   </section>`;
 }
 
@@ -312,7 +312,7 @@ function reading(){
 
 // 「吉凶与人事」：按词表给每首签诗标出对人提出的要求，与等级三档交叉。
 // 词表与课程报告中的 Python 版一致；统一字形后逐首匹配，同首同类只计一次。
-const lexicon = {
+export const lexicon = {
   ACT: '须(?!臾)|宜|莫|勿|休(?!休)|劝|切莫|好将|好把|且|不可|何须|勤|努力|用心|守|谨|慎|忍|耐|立志|坚持',
   COND: '若|但(?!见)|只要|只须|方[能知得可为成显逢遂见是]|始[得知见逢成为可]|才[得能]|自然',
   VIRT: '忠|(?<!真)正(?!是|值|好|当|月)|善|德|诚|孝|仁|义|志|修|积|宽心|放心|存心|心田|心地|心正|方寸|安心',
@@ -368,12 +368,11 @@ function deeds(){
     <h4>${head}</h4><p>${say([0,1,2].map(b=>tag(stat(m,b))))}</p>
     ${reader(pick,`${name} · ${groups[state.db]} · ${pick.length} 首`,r=>hitOf.get(r.id)||[]).replace('dh-reader','dh-reader dd-reader')}
     </div></div>
-    <div class="dh-coda"><h4>分数之外的那一天</h4>
-    <p>网站把中式签与日本签的等级各折成 0–100 再平均。以默认的观音签配浅草寺，一万种组合里有 24.6% 落在 30 分以下（弹出「今天要加油哦」），13.8% 在 80 分以上（换关帝签为 25.4% 与 15.5%，换黄大仙签为 32.0% 与 3.4%）。30 分以下的组合中，84% 至少有一张签写着行动、条件、德行或转机；全部组合是 88%。</p>
-    <p>低分的一天得到的解语指引，和平均水平相差不大。分数是随机的，随机的哈希数并不必然决定你的一天；签纸上要人去做、去等、去守的事，并不随分数减少。这也是为什么我们设计 30 分和 80 分为阈值的两个彩蛋：它们标记的是运气，不是这一天值不值得努力。</p>
+    <div class="dh-coda"><h4>如果只看签头，会错过什么？</h4>
+    <p>先读一支上签，找找“若”字后面跟着什么条件。再读一支下签，看看诗里有没有留下转机。把签头遮住，你会给问签的人怎样的建议？</p>
     <div class="dh-keys">${btn('deed','COND0','读「若得此签」的上签 →')}${btn('deed','TURN2','读写着转机的下签 →')}</div></div>
     <details><summary>编码方式</summary>
-    <p>以一首签诗为单位，在统一字形后的诗句中匹配词表，同首同类只计一次。清水寺与浅草寺同源，不重复计；台南六十甲子签没有等级，伏见稻荷为和歌，都不进入统计。三档是本展的划分，观音、关帝、黄大仙、浅草寺的原级见「判词分布」。差异用置换检验（一万次，打乱等级标签）。弹窗比例由 draw-pools.json 中 100 × 100 种组合逐一计算，假设每支签被抽中的机会相同。</p>
+    <p>以一首签诗为单位，在统一字形后的诗句中匹配词表，同首同类只计一次。清水寺与浅草寺同源，不重复计；台南六十甲子签没有等级，伏见稻荷为和歌，都不进入统计。三档是本展的划分，观音、关帝、黄大仙、浅草寺的原级见「判词分布」。差异用置换检验（一万次，打乱等级标签）。</p>
     <p>词表只看字面。它会漏掉隐含的要求，比如关帝第 66 签「耕耘只可在乡邦」、观音第 78 签「为有身中百艺强」；也会误判，比如「持」在「仗佛持」里不是让人坚持（已从词表删去）。「天」「运」「贵人」多半写景或指外力，没有计入要求。四本合计时各本分布不同，黄大仙上段只有 13 首。所有比例只描述这批文本。</p>
     ${Object.entries(lexicon).map(([k,v])=>`<p class="dh-note">${{ACT:'祈使',COND:'条件',VIRT:'德行',TURN:'转机'}[k]}　${esc(v.replace(/\(\?<?!.*?\)/g,'').replace(/\[([^\]]+)\]/g,'[$1]').split('|').join('、'))}</p>`).join('')}
     </details>`;
@@ -401,8 +400,13 @@ function bind(selectPair){
     if(!b) return;
     const {dh,v}=b.dataset;
     if(dh==='page') return changePage(+v);
-    if(dh==='pair'){changePage(5);selectPair(+v);return;}
-    if(dh==='storyJump'){state.story=+v;changePage(4);return;}
+    if(dh==='pair'){if(state.page!==5) changePage(5);selectPair(+v);return;}
+    if(dh==='storyJump'){
+      state.story=+v;
+      changePage(4);
+      host.querySelector('#dh-nav').scrollIntoView({block:'start',inline:'nearest'});
+      return;
+    }
     if(dh==='next'||dh==='prev') state.pos+=dh==='next'?1:-1;
     else {
       state.pos=0;
@@ -452,7 +456,7 @@ export async function culture(getJSON,selectPair,archive=false){
     bind(selectPair);
     shell().dataset.ready='true';
   }
-  changePage(archive?5:0);
+  changePage(archive?5:location.hash==='#deeds'?6:0);
   if(data) return;
   try {
     pending ||= Promise.all([getJSON('data/culture.json'),getJSON('data/retrieval.json').catch(()=>null)]).then(([c,r])=>({...c,retrieval:r}));

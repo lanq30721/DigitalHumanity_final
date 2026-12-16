@@ -6,7 +6,7 @@
 .dh-header h2 { color:#244b4c; font-size:clamp(28px,2.6vw,42px);line-height:1.2;letter-spacing:.16em; }
 .dh-header p { font-size:14px;color:#624822;margin:7px 0 0; }
 #dh-nav,.dh-line,.dh-switch,.dh-select,.dh-turn,.dh-turn>div,.dh-keys,.dh-download {display:flex;align-items:center;flex-wrap:wrap}
-#dh-nav {gap:clamp(5px,1vw,20px);background:#fffdf3ce;border-radius:6px;padding:4px 12px}
+#dh-nav {scroll-margin-top:calc(var(--hdr) + 10px);gap:clamp(5px,1vw,20px);background:#fffdf3ce;border-radius:6px;padding:4px 12px}
 #ex-var :is([data-dh],select){cursor:pointer;background:transparent;border:0;font:inherit;padding:0}
 #ex-var :disabled {cursor:default;opacity:.55}
 #ex-var #dh-nav button {font-weight:600;letter-spacing:.04em;padding:8px 5px;border-bottom:2px solid transparent}
@@ -259,4 +259,43 @@
   .rt-fig {grid-template-columns:1fr}
   .rt-bar {grid-template-columns:6.5em minmax(0,1fr) 4.5em}
   .rt-pair {padding:12px}
+}
+
+/* 章节跳转与签诗翻页 */
+#ex-var .dh-coda .dh-keys {gap:10px;align-items:stretch}
+#main #ex-var :is(.dh-coda button,:where(#dh-body) button[data-dh="pair"]) {
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;
+  padding:9px 29px 9px 34px;border:1px solid #be965b;border-radius:26px;
+  color:#fff6df;font:600 15px/1.5 var(--song);letter-spacing:.02em;text-wrap:balance;
+  background:var(--crescent) 10px center/17px 17px no-repeat,var(--orbit) right -10px center/auto 40px no-repeat,var(--night-btn);
+  box-shadow:inset 0 0 0 2px #ffdf9c32,0 4px 9px -4px #19325770
+}
+#main #ex-var .dh-coda button + button {
+  color:#573922;background-image:var(--crescent),var(--orbit),var(--day-btn);
+  background-blend-mode:multiply,multiply,normal
+}
+#ex-var .dh-turn>div {gap:4px}
+#ex-var .dh-turn button {
+  border:1px solid #ba955c;border-radius:50%;color:#fff3d3;
+  width:36px;height:36px;line-height:1;
+  background:var(--orbit) right -20px center/auto 33px no-repeat,var(--night-btn)
+}
+#ex-var .dh-turn button:not(:disabled):hover {background:var(--night-btn)}
+#ex-var .dh-turn select {min-height:36px;color:#54371c;background:var(--day-btn);padding:0 5px;border-radius:15px;border:1px solid #bb91588c}
+#main #ex-var :is(.dh-coda button,:where(#dh-body) button[data-dh="pair"],.dh-turn button):not(:disabled):is(:hover,:focus-visible) {outline:2px solid #bd924e;outline-offset:2px}
+@media(max-width:760px) {
+  #main #ex-var :is(.dh-coda button,:where(#dh-body) button[data-dh="pair"]) {width:100%;font-size:clamp(13px,3.6vw,15px)}
+  #ex-var .dh-turn {row-gap:6px}
+}
+
+#var-detail {scroll-margin-top:calc(var(--hdr) + 16px)}
+#main #dh-archive .dh-keys button[data-dh="pair"] {
+  padding:6px 17px 6px 12px;min-height:40px;color:#563a20;
+  background:var(--orbit) right -13px center/auto 32px no-repeat,var(--day-btn);
+  border:1px solid #c7a36b;border-radius:22px;font-size:14px
+}
+
+:is(.dh-reader,.dh-triptych>div,.dh-duo>div):has(>.dh-poem:is([data-book="ss"],[data-book="ky"],[data-book="fs"])) {
+  background:linear-gradient(#fff9f1ed,#fff7eff0 58%,#fff3edf2 72%,#fff3ed96),url(../assets/bg/torii-yugure.webp) center 65%/cover;
+  box-shadow:0 6px 15px -9px #68375877;
 }

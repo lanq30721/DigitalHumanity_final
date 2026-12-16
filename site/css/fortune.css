@@ -1,105 +1,330 @@
-.result.has-fortune {
-  position: relative;
-  isolation: isolate;
+/* 由本次抽签进入签谱对读 */
+#reading-nav,.read-next,.map-read {display:none}
+#compare:empty {display:none}
+/* 对读沿用 site.css 的紫雾层，签谱直接排在雾上。 */
+#compare {color:#352f34;max-width:930px;line-height:1.7}
+#compare h3,#compare h4 {font-family:var(--song);color:#533722;margin:0}
+#compare h3 {font-size:clamp(20px,4.8vw,29px);text-align:center}
+#compare p {margin:12px 0}
+.balance {width:min(75%,360px);margin:12px auto 4px;position:relative;height:89px;display:grid;place-items:center}
+.balance>div {position:absolute;width:100%;height:2px;background:#aa803b;top:31%;transform:rotate(var(--tilt))}
+.balance b {position:absolute;min-width:72px;text-align:center;line-height:2.2;font:600 16px/2.2 var(--song);border-bottom:3px solid #b08a51;border-radius:40%;color:#91472c;padding-top:12px;transform:translateX(-50%) rotate(calc(-1 * var(--tilt)))}
+.balance b:last-child {left:100%;color:#68445f}
+.balance b:before {content:"";position:absolute;left:50%;top:0;height:12px;border-left:1px solid #b68a50}
+.balance i {position:absolute;top:8%;border:1px solid #c09250;background:#24305a;color:#f4d191;font:26px/38px serif;width:38px;text-align:center;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+  body[data-reading=compare] .balance>div {animation:weigh 1.8s ease-out}
+  @media(min-width:850px){.balance>div {animation:weigh 1.8s ease-out}}
+  @keyframes weigh {0%{transform:rotate(-9deg)}30%{transform:rotate(7deg)}63%{transform:rotate(-3deg)}}
 }
-.result.has-fortune::before, .result.has-fortune::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-  background: center / cover no-repeat;
+.book-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
+.book-grid section {padding:12px 0}
+.book-bar {display:flex;gap:3px;margin:8px 0}
+.book-bar button {background:#286865;color:white;padding:0;min-height:42px;cursor:pointer;border:0;font-size:14px}
+.book-bar button:nth-child(2){background:#806336}
+.book-bar button:nth-child(3){background:#90414a}
+.book-bar button[aria-pressed=true]{outline:1px solid #fff;outline-offset:-4px}
+.book-grid blockquote {margin:6px 0 0;font-family:var(--song)}
+.book-note,#compare small {font-size:14px;color:#675541}
+.turn-meaning {padding-block:14px;border-block:1px solid #b7915e66}
+.turn-meaning button,.book-links a {background:none;color:#3e506c;border:0;padding:6px 0;font-weight:600;cursor:pointer}
+.turn-meaning small {display:block}
+.book-links {display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:12px}
+.sources details {margin-block:16px}
+.sources summary {cursor:pointer;font:600 20px var(--song);padding:12px 0}
+#altar.skipped * {animation:none!important;transition:none!important}
+.draw .rite {isolation:isolate;position:relative}
+.scene-art {position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;z-index:-1}
+.gathering .scene-art {opacity:1;transition:opacity .55s}
+.dealing .scene-art {opacity:0}
+.tube .scene-art {background:radial-gradient(ellipse,#ffc86c99,transparent 70%)}
+.box .scene-art {background:radial-gradient(ellipse,#ffd6df,transparent 72%);overflow:hidden}
+.deck .scene-art {background:radial-gradient(ellipse,#51538ec7,transparent 70%)}
+@media(prefers-reduced-motion:no-preference){
+.gathering .scene-art i {position:absolute;display:block}
+.tube.gathering .scene-art i {inset:64% 4% 4%;border:2px solid #bb8135;border-radius:50%;animation:pool-ring 2.4s calc(var(--n)*-.8s) infinite}
+.box.gathering .scene-art i {top:-10%;left:calc(var(--n)*8%);width:10px;height:16px;border-radius:80% 5%;background:#e58ea7;animation:petal 2.7s calc(var(--n)*-.61s) infinite linear}
+.deck.gathering .scene-art {animation:stars-turn 8s linear infinite;aspect-ratio:1;height:95%;width:auto;margin:auto;border:1px solid #a38cc5;box-shadow:inset 0 0 0 8px #ffffff44}
+.deck.gathering .scene-art i {inset:0;transform:rotate(calc(var(--n)*30deg))}
+.deck.gathering .scene-art i:before {content:'✦';position:absolute;left:50%;top:-.85em;color:#97743a}
+.gathering:not(.shaking,.dealing) .rite-obj {animation:drift-up 2s both}
+.draw .rite.box.shaking :is(.omikuji-case,.omikuji-stick) {animation-duration:1.8s}
+.draw .rite.tube.shaking .rite-obj {animation-iteration-count:8}
+.draw .rite.deck.shaking .deck-card {animation-duration:1.55s}
+@keyframes drift-up {50%{transform:translateY(-9px)}}
+@keyframes pool-ring {from{transform:scale(.12);opacity:1}to{transform:scale(1.25);opacity:0}}
+@keyframes petal {to{transform:translate(19px,340px) rotate(420deg)}}
+@keyframes stars-turn {to{transform:rotate(360deg)}}
 }
-.result.has-fortune::before {
-  background-color: #d4eafa;
-  background-image: linear-gradient(#b4ddf346, #9dd6f34f), url(../assets/fortune/aqua.webp);
+@media(max-width:900px){
+  .stars,.notes-bg {display:none}
+  .ex-track {align-items:flex-start;overflow-y:hidden;overflow-anchor:none}
+  .ex-panel:not(.current) {height:0;overflow:hidden;padding-block:0}
+  .ex-panel {min-width:0;padding:0 12px 12px}
+  .ex-panel>div,.tarot-stage {min-height:0}
+  .explore.on,.history.on,.sources.on {padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  .view.explore .ex-top {gap:6px;margin-bottom:10px}
+  .ex-top h2,.ex-arrows {display:none}
+  .ex-tabs {width:100%;justify-content:center;gap:0}
+  .ex-tabs button {padding:9px 6px;font-size:clamp(12px,3.6vw,16px);min-height:42px}
+  .ex-panel .info,.ex-panel .dm-slip {overflow:visible;max-height:none}
+  .map-read:not([hidden]) {display:block;min-height:40px;text-align:center}
+  .hist-item {content-visibility:auto;contain-intrinsic-size:auto 300px}
+  .hist-rack {order:1}
+  .sources table {overflow-wrap:anywhere}
+  .sources .tbl-wrap {overflow:visible}
+  .sources td {word-break:break-word}
+  body[data-view=ask] {height:auto;min-height:100svh;overflow-x:clip;overflow-y:visible}
+  .view.ask.on {height:auto;min-height:100svh;grid-template-rows:auto}
+  .ask .ask-col {overflow:visible;max-height:none}
+  .ask input,.ask textarea,.ask select {font-size:16px}
 }
-.result.has-fortune::after {
-  background-color: #101a48;
-  background-image: linear-gradient(#10194355, #10183ca6), url(../assets/fortune/night.webp);
-  opacity: var(--fortune-darkness, 0);
-  transition: opacity .65s ease;
+@media(max-width:849px){
+  body[data-view=result]::before {background:#e7dac4 url(../assets/bg/river-scroll.webp) center/cover no-repeat}
+  body[data-reading=jp]::before {background:#e1deef url(../assets/bg/torii-yugure.webp?v=2) left center/cover no-repeat}
+  body[data-reading=tarot]::before {background:#222040 url(../assets/bg/orbit-vault.webp) center/cover no-repeat}
+  body[data-reading=compare]::before {background:radial-gradient(ellipse at 24% 38%,#f5f0ff,transparent 65%),radial-gradient(ellipse at 80% 58%,#d5c6ee,transparent 73%),#e9e3f7;opacity:1}
+  .view.result {padding:calc(var(--hdr) + 8px) 12px max(18px,env(safe-area-inset-bottom))}
+  .result .r-head {max-width:510px;margin:0 auto 8px;background:#fffaf0ed;padding:10px 14px;border-radius:16px;gap:0}
+  .r-head .r-label {display:none}
+  .result #r-q {font-size:19px;line-height:1.4;overflow-wrap:anywhere}
+  .result .r-meta {font-size:13px;margin-top:3px}
+  #reading-nav:not([hidden]) {display:flex;position:sticky;top:calc(var(--hdr) + 3px);z-index:5;margin:0 auto 10px;max-width:510px;border-radius:28px;padding:3px;background:#fffaf4;box-shadow:0 2px 12px #36101320}
+  #reading-nav button {flex:1;padding:0;min-height:39px;border:0;background:none;color:#623d33;font:600 15px var(--song);border-radius:24px}
+  #reading-nav button[aria-pressed=true] {background:#283650;color:#fff2d1}
+  #slips .slip,#compare {scroll-margin-top:48px}
+  #slips .slip {filter:none;--h:clamp(170px,25svh,230px);padding:calc(31 * var(--paper-unit)) 10% calc(34 * var(--paper-unit))}
+  #slips .slip:before {border-image-width:calc(49 * var(--paper-unit)) 0 calc(39 * var(--paper-unit))}
+  #slips .slip:after {display:none}
+  #slips .slip-main {padding-top:8px;gap:4px}
+  #slips .paper {width:calc(var(--h)*.76)}
+  #slips .paper p span {font-size:calc(var(--h)*.105);letter-spacing:.1em}
+  #slips .slip-head {min-height:0}
+  #slips .slip-head b {font-size:20px}
+  #slips .slip-head span {font-size:14px}
+  #slips .facts,#slips .tarot-name {min-height:0;font-size:17px}
+  #slips .slip .sec {margin-top:9px;padding-top:8px;font-size:15px;line-height:1.65}
+  #slips .sec p {margin:5px 0;line-height:1.65}
+  .result .slips {gap:20px}
+  #compare {margin:20px auto 0;max-width:510px}
 }
-.result.has-fortune .r-head {
-  padding: clamp(16px, 2.6vw, 32px);
-  border-radius: var(--radius);
-  background: #f2f7fff0;
+@media(max-width:600px){
+  .draw.on {padding:calc(var(--hdr) + 8px) 12px 14px}
+  .draw h2 {font-size:24px}
+  .draw .echo {font-size:15px;margin-top:4px;overflow-wrap:anywhere}
+  .draw .altar {margin:10px auto;gap:8px}
+  .draw .rite {--h:clamp(116px,17svh,160px);grid-template-columns:42% 1fr;gap:3px 14px;padding:4px 10px;border-radius:18px;background:linear-gradient(105deg,#f5d58a99,#fffbf1eb)}
+  .draw .rite.box {background:linear-gradient(105deg,#ecbdcb99,#fff7fceb)}
+  .draw .rite.deck {background:linear-gradient(105deg,#9488c5aa,#f3f3ffeb)}
+  .draw .rite-stage {height:calc(var(--h) + 14px)}
+  .draw .rite-obj {height:calc(var(--h)*.85);width:90px;grid-template-rows:minmax(0,1fr);place-items:center}
+  .draw .omikuji-case {height:min(100%,108px)}
+  .draw .rite.tube .nanmu-lots {height:100%;align-self:center}
+  .draw .rite-cap {font-size:16px}
+  .draw .rite-out {min-height:0;font-size:16px}
+  .draw .rite-out small,.draw .rite-cap small {font-size:12px}
+  .draw .rite-cap .rite-count {display:none}
+  .draw .actions {margin-top:10px}
+  .draw .cn-pick {left:calc(100% - 26px)}
+  .draw .cn-pick-menu {transform:translateX(-26%)}
+  .draw .tarot-deck {transform:scale(.76)}
 }
-.result.has-fortune .rack-line a { color: #152748; background: #edf5ff; padding: .2em .6em; border-radius: 4px; }
-.fortune-score { margin: .65em 0 0; color: #253964; }
-.fortune-score strong { font: 700 1.8em/1 var(--latin); margin-inline: .25em; }
-.fortune-score small { display: block; color: #495b77; margin-top: .3em; }
-.fortune-egg {
-  width: min(880px, calc(100% - 28px));
-  max-height: 90dvh;
-  border: 1px solid #ddc396ad;
-  border-radius: 20px;
-  padding: clamp(22px, 5vw, 58px);
-  background: #131d45;
-  color: #fbf1df;
-  box-shadow: 0 24px 90px #070e38a6;
+
+.map-controls {display:none}
+@media(max-width:900px){
+  body:not([data-view=ask]) .top {background:linear-gradient(#faf7f2 0%,#faf7f2f7 74%,transparent)}
+  .map-controls {display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .map-select {min-width:0;max-width:65%;font-size:16px;padding:6px;background:#fffaf0;border:1px solid #b59a74;border-radius:12px;color:#523623;min-height:42px}
+  .dm-stage .dm-qian,.dm-stage.is-jp .dm-qian,.is-jp .dm-stage .dm-qian {height:17px;width:12px}
+  .dm-stage .dm-qian i {font-size:9px;margin:3px 0 0}
+  .dm-stage .dm-qian:before {height:3px}
+  .dm-stage .dm-mk.on {z-index:6}
+  .dm-stage .dm-chip {min-height:36px}
+  .armillary canvas {animation:none}
+  .hist-empty {padding-block:24px}
+  .result .slips .slip .sec {scroll-margin-top:56px}
+  .ex-track {scroll-behavior:auto}
 }
-.fortune-egg.lucky {
-  background: linear-gradient(90deg, #141c4660, transparent 80%), url(../assets/fortune/night.webp) center / cover;
+@media(max-height:680px) and (max-width:600px) {
+  .draw.on {padding-top:calc(var(--hdr) + 3px)}
+  .draw .rite {--h:clamp(96px,16svh,115px);grid-template-rows:auto auto;gap:0 12px}
+  .draw .rite-stage {height:calc(var(--h) + 8px)}
+  .draw .rite:not(.done) .rite-cap {grid-row:1 / 3;grid-column:2;align-self:center}
+  .draw .rite.done .rite-cap {align-self:end}
+  .draw .rite.done .rite-out {align-self:start}
+  .draw .rite:not(.done) .rite-out {display:none}
+  .draw .cn-pick summary {padding-block:5px}
+  .draw .echo.q-empty {font-size:13px}
+  .draw .altar {gap:6px}
+  .draw .actions .btn {min-height:44px;padding-block:8px}
+  .draw .tarot-deck {transform:scale(.65)}
 }
-.fortune-egg.lucky img {
-  width: 100%;
-  border-radius: 0;
-  box-shadow: none;
-  filter: drop-shadow(0 6px 10px #16235777) drop-shadow(0 0 12px #fbe3a54d);
+
+.draw .rite.tube:has(.cn-pick[open]) {z-index:4}
+
+.book-grid mark {background:#f6d691;color:#60281e;padding:0 2px}
+.book-grid blockquote small {display:block;margin-top:8px;border-top:1px dotted #b49263;padding-top:6px}
+.book-grid button {white-space:nowrap}
+@media(max-width:359px){
+  #compare {padding-inline:12px}
+  .book-bar button {font-size:12px}
 }
-.fortune-egg.lucky[open] img {
-  animation: star-arrival .94s cubic-bezier(.22,.74,.26,1) both;
+
+.map-method {display:none}
+.draw .rite:not(.gathering) .rite-obj {cursor:pointer}
+@media(max-width:900px){
+  .dm-stage .dm-legend {display:none}
+  .dm-stage .map-method {display:block;font-size:16px;min-height:40px;width:100%;padding:6px 10px;background:#fffbf3;border:1px solid #c3a373;border-radius:10px;color:#432d27}
+  .map-controls .map-read {background:#fffaf0;border-radius:22px;padding:0 10px}
+  .ex-jp-in.is-atlas .dm-map {width:min(100%,39svh)}
+  .ex-panel .dm-slip {overflow-anchor:none}
+  body[data-view=ask]:has(#more[open]) .top {background:linear-gradient(#faf7f2 0%,#faf7f2f7 74%,transparent)}
+  .ask #ask-form:has(#more[open]) {padding-bottom:36px}
+  .ask #more small {display:block;line-height:1.6}
 }
-@keyframes star-arrival {
-  0% { opacity: 0; transform: translateY(24px) scale(.75) rotate(-7deg); }
-  65% { opacity: 1; transform: translateY(-7px) scale(1.03) rotate(2deg); }
-  100% { opacity: 1; transform: none; }
+
+.vc-group summary {cursor:pointer;padding:6px;font:600 17px var(--song)}
+.vc-group summary small {font-weight:400;color:var(--ink-2)}
+@media(max-width:600px){
+  .ask .aside {font-size:14px}
+  .ask .aside a {white-space:nowrap}
+  .ask .motto-hero {font-size:16px;left:10px}
 }
-@media (prefers-reduced-motion: no-preference) {
-  .fortune-egg.lucky[open] h2 {
-    background-size: 100% 200%;
-    animation: gilt-shine 1.25s ease-out both;
+
+#ask-title {display:grid;justify-items:center;text-align:center;width:100%;padding:0;letter-spacing:normal}
+#ask-title .ask-title-en {display:flex;align-items:center;justify-content:center;gap:10px}
+#ask-title .ask-title-en::before,#ask-title .ask-title-en::after {
+  content:"";width:clamp(20px,5vw,58px);height:1px;margin:0;
+  background:linear-gradient(90deg,transparent,#b49055,var(--ultra));
+}
+#ask-title .ask-title-en::after {transform:scaleX(-1)}
+.ask .q-label {text-wrap:pretty;letter-spacing:normal}
+@media(max-width:480px){
+  .ask .q-label {font-size:clamp(14px,3.85vw,16px)}
+  .ask #ask-form .date-row:has(.date-meta) {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px}
+  .ask #f-date {min-width:0;max-width:100%;padding-inline:3px}
+}
+
+body:has(#star-passage[open]) {overflow:hidden}
+#star-passage {
+  position:fixed;inset:0;width:100%;height:100%;height:100dvh;
+  max-width:none;max-height:none;padding:0;margin:0;border:0;
+  overflow:hidden;background:#163772;color:#fff;
+}
+#star-passage::backdrop {background:#142651}
+#star-passage button {
+  position:absolute;right:max(18px,env(safe-area-inset-right));top:calc(16px + env(safe-area-inset-top));
+  border:1px solid #fffc;border-radius:28px;padding:0 17px;min-height:42px;
+  color:white;background:#10254e66;font:500 15px var(--song);letter-spacing:.08em;cursor:pointer
+}
+#star-passage button:focus-visible {outline:2px solid white;outline-offset:4px}
+
+/* 谶录中的两页共用文档滚动。 */
+.history.on {max-width:1100px}
+.history #hist-title {text-align:center;font:600 clamp(28px,3.4vw,40px)/1.3 var(--song);letter-spacing:.15em;text-indent:.15em}
+.hist-switch {display:flex;justify-content:center;gap:8px;margin:14px auto 22px}
+.history .hist-cols {display:block}
+.history .hist-head {align-items:center}
+.history .hist-sub {margin:0}
+.history .hist-rack {position:static;overflow:visible;max-height:none;max-width:760px;margin:0 auto}
+.history .rk-stage {width:100%}
+.hi-q {overflow-wrap:anywhere}
+@media(min-width:761px){.history .hi-res {grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.history .hi-res {grid-template-columns:minmax(0,1fr)}}
+
+/* 御神签原图 436 × 989。保留绳结和花边，长文只延展纸芯。 */
+.draw .rite.box .reveal-card {width:calc(var(--h) * 436 / 989);aspect-ratio:436/989}
+.draw .rite.box .paper-jp {filter:drop-shadow(1px 2px 1px #4a223e4f) drop-shadow(1px 8px 5px #49233d36)}
+.draw .paper-jp::before {
+  content:"";position:absolute;inset:21% 4% 24%;z-index:0;pointer-events:none;
+  background:url(../assets/deco/silk-clouds.webp) center/230px auto;
+  mix-blend-mode:multiply;opacity:.43;mask-image:linear-gradient(transparent,#000 24% 75%,transparent)
+}
+.draw .paper-jp b {top:19%;font-size:10.5cqw}
+.draw .paper-jp p {top:1%;height:48%}
+.draw .paper-jp p span {font-size:14cqw}
+.draw .paper-jp strong {top:73%;font-size:15cqw}
+.draw .omikuji-case img {object-fit:contain}
+#slips .slip-jp {padding-top:calc(50 * var(--paper-unit));padding-bottom:calc(50 * var(--paper-unit))}
+#slips .slip-jp::before {
+  border-image-width:calc(88.88 * var(--paper-unit)) 0 calc(60.21 * var(--paper-unit));
+  filter:url(#paper-sakura) drop-shadow(1px 2px 1px #51364555) drop-shadow(0 6px 6px #32173435)
+}
+#slips .slip-jp::after {
+  display:block;opacity:.49;
+  background:linear-gradient(105deg,#e0c5cf52,transparent 28% 70%,#b399b434),url(../assets/deco/silk-clouds.webp) center top / 380px auto repeat;
+}
+@media(max-width:849px){
+  #slips .slip-jp .paper {height:calc(var(--h)*.92)}
+  #slips .slip-jp .paper p span {letter-spacing:.25em}
+  .draw .rite.box .reveal-card {height:var(--h);width:calc(var(--h)*436/989)}
+}
+
+/* 弦月与星盘。背景随按钮伸缩，保留原文字和键盘焦点。 */
+:root {
+  --crescent:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23efcd88' d='M21 3A15 15 0 1 0 33 24A14 14 0 0 1 21 3Z'/%3E%3Cpath fill='%23ffedbd' d='M24 6Q25 15 32 15Q25 16 24 24Q23 16 16 15Q23 14 24 6M11 1l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z'/%3E%3C/svg%3E");
+  --orbit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 68 48'%3E%3Cg stroke='%23eec179' stroke-opacity='.65' stroke-width='.7' fill='none' transform='translate(61 29)'%3E%3Ccircle r='23'/%3E%3Ccircle r='19' stroke-dasharray='1 3'/%3E%3Ccircle r='12'/%3E%3Cellipse rx='53' ry='10' transform='rotate(-19)'/%3E%3C/g%3E%3Cpath fill='%23fbd996' d='M38 8Q39 19 46 19Q39 20 38 30Q37 20 30 19Q37 18 38 8'/%3E%3C/svg%3E");
+  --night-btn:radial-gradient(ellipse at 46% 110%,#526f9a,transparent 70%),linear-gradient(120deg,#18274a,#294578 56%,#222e50);
+  --day-btn:linear-gradient(125deg,#fff9e8,#fbefd6 68%,#e8cfa7);
+}
+#main :where(.actions .btn:not(.start-divination),.book-links a,.turn-meaning button,.hist-switch a,.hi-act .btn,.hist-empty a,.slip-foot .btn,.rack-line a,.item .btn:not([data-act=lookup]),.aside a,[id=b-demo],.read-next,[data-act=variant],.dm-ev,.map-read,.sources a[href^="#"],.empty a[href^="#"]) {
+  --button-base:var(--night-btn);
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:43px;max-width:100%;padding:8px 35px 8px 38px;
+  border:1px solid #bd9557;border-radius:999px;
+  background:var(--crescent) 12px center/19px 19px no-repeat,var(--orbit) right -10px center/auto 43px no-repeat,var(--button-base);
+  box-shadow:inset 0 0 0 2px #ffdf9c32,0 4px 9px -4px #19325770;
+  text-align:center;text-decoration:none;text-shadow:none;color:#fff8e8;
+  font:600 15px/1.45 var(--song);letter-spacing:.04em;cursor:pointer;
+  transition:transform .2s,box-shadow .2s
+}
+#main :is(.actions .ghost,.book-links a,.turn-meaning button,.hist-switch a:not([aria-current=page]),.hi-act [data-act=tie],.aside a,[id=b-demo],.read-next,.rack-line a,.dm-ev,.map-read,.sources a[href^="#"]) {
+  --button-base:var(--day-btn);color:#553720;
+  background-blend-mode:multiply,multiply,normal;box-shadow:inset 0 0 0 2px #fff9,0 4px 9px -5px #5433156e;
+}
+#main .hist-switch a {min-width:clamp(116px,19vw,166px);font-size:17px}
+#main .result>.actions .btn {min-width:clamp(130px,35vw,176px);min-height:50px;font-size:17px}
+#main .result>.actions {gap:12px}
+#main .book-links {justify-content:center;gap:10px}
+#main .dm-evs {flex-wrap:wrap;max-width:100%;margin:4px 0}
+#main .dm-ev {padding-inline:29px 17px;font-size:14px;min-height:38px;background-position:7px center,right -12px center,center;background-size:15px 15px,auto 75%,auto}
+#dh-nav button[aria-pressed=true] small {color:#ffdc94}
+#main .turn-meaning button {margin-bottom:10px}
+#main .aside {white-space:nowrap}
+#main .aside :is(a,[id=b-demo]) {font-size:14px;min-height:36px;padding:6px 16px 6px 29px;background-size:15px 15px,auto 80%,auto;background-position:8px center,right -12px center,center}
+#main .hi-act .btn {font-size:14px;min-height:40px;padding-inline:33px 26px}
+#main .slip-foot .btn:disabled {opacity:.75;cursor:default}
+#main :is(.actions .btn,.book-links a,.turn-meaning button,.hist-switch a,.hi-act .btn,.hist-empty a,.slip-foot .btn,.rack-line a,.item .btn:not([data-act=lookup]),.aside a,[id=b-demo],.read-next,[data-act=variant],.dm-ev,.map-read):is(:hover,:focus-visible):not(:disabled) {
+ transform:translateY(-2px);box-shadow:inset 0 0 0 2px #ffdd9a50,0 4px 12px #8a622645
+}
+@media(min-width:850px){#main #slips .read-next {display:none}}
+@media(min-width:901px){#main .dm-stage .map-read {display:none}}
+@media(max-width:849px){
+  #main #slips .read-next {display:flex;width:fit-content;margin:14px auto 0;font-size:14px}
+  #main .book-links a {width:100%;max-width:320px}
+  #main .result>.actions .btn {padding-inline:32px 26px;font-size:16px}
+  #main .dm-stage .map-read {padding-inline:25px 12px;background-position:5px center,right -15px center,center;background-size:15px 15px,auto 75%,auto}
+}
+@media(max-width:520px){
+  .ask .aside {left:auto;right:12px;transform:none}
+  #main .hi-act .btn {padding-inline:25px 14px;background-position:5px center,right -12px center,center;background-size:14px 14px,auto 75%,auto}
+}
+@media(max-width:355px){
+  .ask .motto-hero {display:none}
+  .ask .aside {right:50%;transform:translateX(50%)}
+}
+
+/* 紧凑导航只在选中项显示星轨，给小屏留出字宽。 */
+body[data-view] .top nav a[aria-current=page],
+#reading-nav button[aria-pressed=true],.ex-tabs button[aria-selected=true],
+#main #ex-var #dh-nav button[aria-pressed=true] {
+  background:var(--orbit) right -15px center/auto 32px no-repeat,var(--night-btn);
+  color:#fff5db;text-shadow:none;border-radius:24px;
+  box-shadow:inset 0 0 0 1px #d6ae71,0 3px 9px #4230192b
+}
+@media(max-width:420px){
+  .top nav a {min-width:clamp(36px,10.5vw,44px);justify-content:center}
+  body[data-view] .top nav a[aria-current=page],.ex-tabs button[aria-selected=true] {
+    background-position:right -19px center,center
   }
-  @keyframes gilt-shine {
-    from { background-position: center bottom; }
-    to { background-position: center 35%; }
-  }
 }
-.fortune-egg::backdrop { background: #101735aa; backdrop-filter: blur(5px); }
-.fortune-egg[open] { animation: fortune-appear .5s ease-out both; }
-.fortune-egg-content { display: grid; grid-template-columns: 1fr 1.1fr; gap: 20px; align-items: center; }
-.fortune-egg h2 { font-size: clamp(30px, 5vw, 56px); text-wrap: balance; color: #fff0d2; line-height: 1.23; }
-.fortune-egg.lucky h2 {
-  background: linear-gradient(175deg, #fff3c7 12%, #efca83 48%, #d6a263 92%);
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 2px 6px #ffcc7155);
-}
-.fortune-egg p { font-size: 18px; }
-.fortune-egg img {
-  width: min(100%, 230px);
-  max-height: 38dvh;
-  object-fit: contain;
-  justify-self: center;
-  border-radius: 14px;
-  box-shadow: 0 8px 28px #0d153a84;
-}
-.fortune-egg[open] img { animation: fortune-float .7s .08s ease-out both; }
-.fortune-egg button { cursor: pointer; border: 1px solid #ffe1ab9e; border-radius: 20px; background: #fff5ce1c; padding: 6px 19px; }
-@keyframes fortune-appear { from { opacity: 0; transform: translateY(12px) scale(.97); } }
-@keyframes fortune-float { from { opacity: 0; transform: translateY(15px); } }
-@media (max-width: 600px) {
-  .result.has-fortune::before {
-    background-image: linear-gradient(#b4ddf346, #9dd6f34f), url(../assets/fortune/aqua-mobile.webp);
-  }
-  .result.has-fortune::after {
-    background-image: linear-gradient(#10194355, #10183ca6), url(../assets/fortune/night-mobile.webp);
-  }
-  .fortune-egg-content { grid-template-columns: 1fr; gap: 12px; text-align: center; }
-  .fortune-egg img { grid-row: 1; max-width: 68vw; }
-  .fortune-egg.lucky {
-    background: linear-gradient(transparent, #10173beb 65%), url(../assets/fortune/night-mobile.webp) center / cover;
-  }
-}
-@media (forced-colors: active) { .fortune-egg.lucky h2 { color: CanvasText; } }

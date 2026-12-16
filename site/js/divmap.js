@@ -119,13 +119,36 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
     el.innerHTML = `<div class="dm ${isCN ? 'is-cn' : 'is-jp'}">
       <section class="dm-stage">
         <header class="dm-bar">${head}</header>
+        <select class="map-method" aria-label="筛选卜法">
+          <option value="">全部卜法</option>
+          ${data().legend.map(l=>`<option value="${esc(l.icon)}" ${S.filter===l.icon?'selected':''}>${esc(l.label)} · ${l.count}</option>`).join('')}
+        </select>
         <div class="dm-legend" role="group" aria-label="按占卜方式筛选">${legendHTML()}</div>
         <div class="dm-mapbox"><div class="dm-map" style="--ar:${isCN ? `${CN_W}/${CN_H}` : `${S.geo.jp.vb.w}/${S.geo.jp.vb.h}`}">${isCN ? cnMapHTML() : jpMapHTML()}</div></div>
+        <div class="map-controls">
+          <select class="map-select" aria-label="选择地区">
+            <option value="">选择地区</option>
+            ${data().regions.filter(r=>!S.filter || r.entries.some(e=>e.icon===S.filter))
+              .map(r=>`<option value="${esc(String(r.id))}">${esc(r.zh || r.region)}</option>`).join('')}
+          </select>
+          <button class="map-read link" type="button" hidden>查看签文 ↓</button>
+        </div>
       </section>
-      <aside class="dm-slip" id="dm-slip" aria-live="polite"></aside>
+      <aside class="dm-slip" id="dm-slip-${S.mode}" aria-live="polite"></aside>
     </div>`;
+    el.querySelector('.map-method').onchange=e=>filterBy(e.target.value || null);
     paintSlip();
     syncMarks();
+  }
+
+  function filterBy(icon){
+    S.filter=icon;
+    const current=S.active[S.mode];
+    if(current && icon && !region(current).entries.some(e=>e.icon===icon)){
+      S.active[S.mode]=null;
+      S.pinned=false;
+    }
+    render();
   }
 
   function legendHTML() {
@@ -169,11 +192,17 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
 
   // ---------- 右侧签纸 ----------
   function paintSlip() {
-    const box = el.querySelector('#dm-slip');
+    const box = el.querySelector('.dm-slip');
     if (!box) return;
     const id = S.active[S.mode];
     box.innerHTML = id ? regionHTML(region(id)) : ledgerHTML();
     box.scrollTop = 0;
+    const read=el.querySelector('.map-read');
+    read.hidden=!id;
+    const select=el.querySelector('.map-select');
+    select.value=id || '';
+    select.onchange=()=>activate(select.value || null,!!select.value);
+    read.onclick=()=>box.scrollIntoView({block:'start'});
   }
 
   function lotHTML(e, key) {
@@ -233,8 +262,8 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
       : src('神社', st.shrines, st.shrines_url) + src('寺院', st.temples, st.temples_url);
     return `<div class="dm-slip-in dm-ledger">
       <p class="dm-kicker">数据札记</p>
-      <h3>划过一支签，读一方签文</h3>
-      <p class="dm-lede">签上的字就是卜法：${isCN ? '签、筊、卦、骨……' : '签、鹿、鯛、猫……'}划到哪里，这里就展开那一处的${isCN ? '宫庙' : '神社寺院'}、签文与来历。点一下固定，Esc 取消；上方图例按卜法筛选，签文旁可「摇一支」。</p>
+      <h3>一方水土，一种问法</h3>
+      <p class="dm-lede">点地图上的签，读当地的卜法和签文。上方图例可以筛选。</p>
       <section class="dm-stat"><p><b>${d.regions.length}</b> 个${isCN ? '省级行政区' : '都道府县'} · <b>${n}</b> 处 · <b>${d.legend.length}</b> 种${isCN ? '卜法' : '签'}</p>
         ${temples}<p>约每 <b>${per(st.population, total)}</b> 人一座</p></section>
       <h4 class="dm-h">签诗看点</h4>
@@ -280,7 +309,7 @@ ${(isCN ? CN_POINTS : JP_POINTS).join('')}
   };
 
   el.onpointermove = ev => {
-    if (S.pinned || !ev.target.closest('.dm-map')) return;
+    if (ev.pointerType==='touch' || S.pinned || !ev.target.closest('.dm-map')) return;
     const mk = ev.target.closest('.dm-mk');
     const pref = ev.target.closest('.pref');
     const id = mk ? mk.dataset.r : pref ? pref.dataset.pref : nearest(ev, S.mode === 'cn' ? 70 : 34);
@@ -300,10 +329,7 @@ ${(isCN ? CN_POINTS : JP_POINTS).join('')}
     }
     const f = t.closest('[data-filter]');
     if (f) {
-      S.filter = S.filter === f.dataset.filter ? null : f.dataset.filter;
-      const keep = S.active[S.mode];
-      render();
-      if (keep) activate(keep);
+      filterBy(S.filter === f.dataset.filter ? null : f.dataset.filter);
       return;
     }
     const shake = t.closest('[data-shake]');
@@ -324,9 +350,10 @@ ${(isCN ? CN_POINTS : JP_POINTS).join('')}
     const pref = t.closest('.pref');
     if (mk || pref) {
       const id = mk ? mk.dataset.r : pref.dataset.pref;
+      if(S.filter && !region(id).entries.some(e=>e.icon===S.filter)) return;
       if (S.pinned && S.active[S.mode] === id) activate(id, false);
       else activate(id, true);
-      if (matchMedia('(max-width: 900px)').matches) el.querySelector('#dm-slip')?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+
       return;
     }
     if (t.closest('.dm-map') && S.pinned) { S.pinned = false; paintSlip(); syncMarks(); }

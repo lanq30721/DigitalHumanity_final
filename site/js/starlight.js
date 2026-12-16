@@ -135,7 +135,7 @@ export function createStarlight(canvas) {
 
   return {
     show(view) {
-      const next = view === 'draw' || view === 'result' ? view : '';
+      const next = view === 'draw' || (view === 'result' && !matchMedia('(max-width:900px)').matches) ? view : '';
       if (scene === next) return;
       scene = next;
       embers = [];
