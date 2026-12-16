@@ -45,7 +45,7 @@ export function renderFortune(results, { celebrate = false } = {}) {
   const dialog = document.querySelector('#fortune-egg');
   const image = dialog.querySelector('img');
   dialog.classList.toggle('lucky', lucky);
-  dialog.querySelector('h2').textContent = lucky ? '恭喜好运！' : '今天要加油哦';
+  dialog.querySelector('h2').textContent = lucky ? '上上之兆' : '否极泰来';
   dialog.querySelector('p').textContent = `${format.format(score.total)} 分`;
   image.alt = lucky ? '抱着金色星星的玉桂狗' : '随机打气表情包';
   // 贴图只在本地有（有版权，不进公开仓库）；线上找不到就不显示图片，只留文字
