@@ -35,7 +35,7 @@ export function renderFortune(results, celebrate) {
   readout.hidden = !score;
   if (!score) return;
   readout.querySelector('strong').textContent = fmt(score.total);
-  readout.querySelector('small').textContent = '中式签 ' + fmt(score.china) + ' · 日本签 ' + fmt(score.japan) + ' · 各占一半';
+  readout.querySelector('small').textContent = '中式签 ' + fmt(score.china) + ' · 日本签 ' + fmt(score.japan);
   const kind = score.total >= LUCKY ? 'lucky' : score.total <= UNLUCKY ? 'unlucky' : '';
   const dialog = document.querySelector('#fortune-egg');
   if (!celebrate || !kind || !dialog.showModal) return;
@@ -148,7 +148,6 @@ export function compareBooks(host, books, rules, tarot) {
     </div>
     <p>${tilt===0?'这两支签落在同一档。':tilt<0?'浅草寺签的判词更吉。':cn.pool.name+'的判词更吉。'}哪一档最常见？点色条换一首，找找诗里给人的提醒。</p>
     <div class="book-grid"></div>
-    <p class="book-note">每本各 ${jp.pool.records.length} 支。按本展的分档，${cn.pool.name}有 ${cn.bins[1].length} 支居中，浅草寺有 ${jp.bins[1].length} 支居中。分档只用于比较这两本签谱。</p>
     <div class="turn-meaning"></div>
     <div class="book-links"><a href="#explore-culture">看百签分布 →</a><a href="#deeds">吉签也有条件吗？ →</a></div>`;
   for(const {pool,bins,selected,rec} of panels) {
@@ -185,6 +184,6 @@ export function compareBooks(host, books, rules, tarot) {
     };
     el.querySelector('button').onclick=()=>{rev=!rev;update();};
     update();
-    el.insertAdjacentHTML('beforeend','<small>正逆位改变读法，不计入吉凶。两种提醒中，哪一句会让你改变下一步？</small>');
+    el.insertAdjacentHTML('beforeend','<small>两种提醒中，哪一句会让你改变下一步？</small>');
   }
 }

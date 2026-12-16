@@ -114,22 +114,23 @@
   .draw .echo {font-size:15px;margin-top:4px;overflow-wrap:anywhere}
   .draw .altar {margin:10px auto;gap:8px}
   /* 三张签台：纹样取自站内 AI 素材（云纸、如意云、樱瓣、星盘），以双线描金边框和内外投影做出漆盒般的立体感 */
-  .draw .rite {--h:clamp(116px,17svh,160px);grid-template-columns:42% 1fr;gap:3px 14px;padding:4px 10px;border-radius:16px;overflow:hidden;
+  .draw .rite {--h:clamp(116px,17svh,160px);grid-template-columns:42% 1fr;gap:3px 14px;padding:4px 10px;border-radius:16px;
     background:#fbf3e2 url(../assets/deco/silk-clouds.webp) center/260px;
     box-shadow:inset 0 0 0 1px #c99f5c,inset 0 0 0 5px #fbf3e2cc,inset 0 0 0 6px #a8322b66,inset 0 10px 18px #fff8,0 10px 22px -8px #6b4a2a66,0 2px 0 #d9bd8a}
-  .draw .rite:before,.draw .rite:after {content:"";position:absolute;z-index:-1;pointer-events:none}
-  .draw .rite.tube:before {right:-34px;bottom:-6px;width:230px;height:78px;background:url(../assets/deco/ruyi-pearl.webp) center/contain no-repeat;opacity:.55}
-  .draw .rite.tube:after {left:0;right:0;top:0;bottom:0;background:radial-gradient(120% 90% at 22% 50%,#fff6dd00 40%,#e7c48433),repeating-linear-gradient(90deg,#b2864a0f 0 1px,transparent 1px 22px)}
+  .draw .rite:before,.draw .rite:after {content:"";position:absolute;z-index:-1;pointer-events:none;left:0;right:0;top:0;bottom:0;border-radius:inherit;background-repeat:no-repeat}
+  .draw .rite.tube {z-index:3}
+  .draw .rite.tube:before {background-image:url(../assets/deco/ruyi-pearl.webp);background-position:right -34px bottom -6px;background-size:230px 78px;opacity:.55}
+  .draw .rite.tube:after {background:radial-gradient(120% 90% at 22% 50%,#fff6dd00 40%,#e7c48433),repeating-linear-gradient(90deg,#b2864a0f 0 1px,transparent 1px 22px)}
   .draw .rite.box {background-color:#fcf0f1;
     box-shadow:inset 0 0 0 1px #c99f5c,inset 0 0 0 5px #fcf0f1cc,inset 0 0 0 6px #c2475366,inset 0 10px 18px #fff9,0 10px 22px -8px #7a3a4c55,0 2px 0 #e3bcc2}
-  .draw .rite.box:before {right:-18px;top:-22px;width:118px;height:112px;background:url(../assets/moon/blossom.webp) center/contain no-repeat;opacity:.5;transform:rotate(18deg)}
-  .draw .rite.box:after {left:0;right:0;top:0;bottom:0;opacity:.75;
+  .draw .rite.box:before {background-image:url(../assets/moon/blossom.webp);background-position:right -18px top -22px;background-size:118px 112px;opacity:.5}
+  .draw .rite.box:after {opacity:.75;
     background:url(../assets/moon/petal.webp) 58% 78%/34px no-repeat,url(../assets/moon/petal.webp) 88% 64%/24px no-repeat,url(../assets/moon/petal.webp) 72% 16%/20px no-repeat,
       linear-gradient(180deg,#fff0 55%,#f3c9d140),repeating-radial-gradient(circle at 100% 100%,#c2475312 0 1px,transparent 1px 14px)}
   .draw .rite.deck {background:#1d2a55 linear-gradient(110deg,#28386e,#1b2650 60%,#2c2a62);
     box-shadow:inset 0 0 0 1px #d8b36a,inset 0 0 0 5px #1d2a55cc,inset 0 0 0 6px #d8b36a55,inset 0 10px 22px #ffffff14,0 10px 22px -8px #141c3f88,0 2px 0 #8d7442}
-  .draw .rite.deck:before {right:-70px;top:50%;width:230px;height:230px;margin-top:-115px;background:url(../assets/moon/dial.webp) center/contain no-repeat;opacity:.28}
-  .draw .rite.deck:after {left:0;right:0;top:0;bottom:0;
+  .draw .rite.deck:before {background-image:url(../assets/moon/dial.webp);background-position:right -70px center;background-size:230px 230px;opacity:.28}
+  .draw .rite.deck:after {
     background:url(../assets/moon/star.webp) 54% 22%/12px no-repeat,url(../assets/moon/star.webp) 93% 80%/16px no-repeat,url(../assets/moon/star.webp) 63% 86%/9px no-repeat,url(../assets/moon/star.webp) 8% 14%/10px no-repeat,
       radial-gradient(1px 1px at 30% 70%,#fff9 50%,transparent),radial-gradient(1px 1px at 76% 40%,#fffc 50%,transparent),radial-gradient(1.5px 1.5px at 44% 50%,#f3dca0 50%,transparent)}
   .draw .rite.deck .rite-cap,.draw .rite.deck .rite-out {color:#f6e7c1}
@@ -319,6 +320,9 @@ body:has(#star-passage[open]) {overflow:hidden}
 @media(min-width:901px){#main .dm-stage .map-read {display:none}}
 @media(max-width:849px){
   #main #slips .read-next {display:flex;width:fit-content;margin:14px auto 0;font-size:14px}
+  /* 「系到签架」与「继续读」上下同宽 */
+  #main #slips :is(.slip-foot .btn,.read-next) {width:184px;min-width:0;box-sizing:border-box;justify-content:center;padding-inline:12px}
+  #main #slips .slip-foot + .read-next {margin-top:10px}
   #main .book-links a {width:100%;max-width:320px}
   #main .result>.actions .btn {padding-inline:32px 26px;font-size:16px}
   #main .dm-stage .map-read {padding-inline:25px 12px;background-position:5px center,right -15px center,center;background-size:15px 15px,auto 75%,auto}

@@ -575,7 +575,7 @@ function slipHTML(r) {
   }
 
   const mj = lotMijin(r);
-  const hint = mj ? `<p class="hint-text">${esc(mj)}</p>` : (pick ? `<p class="hint-text">${sentence(pick.item.text_zh)}</p>` : '<p>参考上面的签意即可。</p>');
+  const hint = mj ? `<p class="hint-text">${esc(mj)}</p>` : (pick ? `<p class="hint-text">${sentence(pick.item.text_zh)}</p>` : '');
   const src = pool.source;
   const foot = sys === 'jp'
     ? `<button type="button" class="btn ink" data-act="tie" data-sys="jp"${S.rack.some(x => x.id === rec.id) ? ' disabled' : ''}>${S.rack.some(x => x.id === rec.id) ? '已系上签架' : rec.rank_key === 'kyo' ? '把凶签系到签架' : '系到签架'}</button>`
@@ -584,7 +584,7 @@ function slipHTML(r) {
     <header class="slip-head"><b>${SYS[sys].trad}</b><span>${esc(pool.name)}</span></header>
     ${main}
     <section class="sec"><h4>${{'cn':'签中指要','jp':'签言解语','tarot':'牌面释读'}[sys] || '指要'}</h4>${focus}</section>
-    <section class="sec"><h4>迷津一点</h4>${hint}</section>
+    ${hint ? `<section class="sec"><h4>迷津一点</h4>${hint}</section>` : ''}
     <details class="basis sec"><summary>原文与出处</summary><dl>${basis}
       <dt>出处</dt><dd><a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.title)}</a></dd></dl></details>
     ${foot ? `<footer class="slip-foot">${foot}</footer>` : ''}
@@ -1164,7 +1164,6 @@ async function renderVariants() {
   else if (r.glyph_only) verdict = '文字相同，只有新旧字形之别。';
   else if (!r.ds.length && !r.dk.length) verdict = '两寺写法完全相同。';
   else verdict = `有 ${Math.max(r.ds.length, r.dk.length)} 处异文。`;
-  if (r?.rk === '不明') verdict += '清水寺本等级不明，不计入分歧。';
   if (different(r)) verdict += `等级不同：浅草寺「${r.rs}」，清水寺「${r.rk}」。`;
   $('#var-detail').innerHTML = `<p class="verdict"><b>第 ${n} 番</b>　${esc(verdict)}</p>
     <div class="pair">
@@ -1241,7 +1240,6 @@ async function renderSources() {
   const drawPools = ORDER.flatMap(k => k === 'cn' ? Object.values(P.cn.sets || {}).map(s => ({ ...s, name: '中国灵签 · ' + s.name })) : [P[k]]);
   $('#src-body').innerHTML = `
     <p>同样说“吉”，签诗还要求人做什么？<a href="#deeds">读签诗里的劝诫</a></p>
-    <p>签诗和牌义见各卡的「原文与出处」。中文释读与「迷津一点」由 DeepSeek 预先生成，抽签时只读取本站数据。</p>
     <h3>抽签所用版本</h3>
     <div class="tbl-wrap"><table class="stack"><thead><tr><th>抽取池</th><th>条数</th><th>来源</th><th>授权与说明</th></tr></thead><tbody>${drawPools.map(pool).join('')}</tbody></table></div>
     <details><summary>全部收录语料</summary>
