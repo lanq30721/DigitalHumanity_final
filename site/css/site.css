@@ -696,7 +696,9 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .btn.ghost { background: rgba(255, 255, 255, .42); }
 .muted { color: var(--ink-2); }
 .link.muted { color: var(--ink-2); font-size: 14px; }
-.history { padding: calc(var(--hdr) + clamp(20px, 4vh, 44px)) max(4vw, 16px) 56px; max-width: 1060px; margin: 0 auto; }
+.history { padding: calc(var(--hdr) + clamp(20px, 4vh, 44px)) max(4vw, 16px) 56px; max-width: 1320px; margin: 0 auto; }
+.hist-cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr); gap: 28px; align-items: start; margin-top: 8px; }
+.hist-cols .hist-day:first-child { margin-top: 20px; }
 .hist-head, .rk-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; }
 .hist-head h2 { font-size: clamp(28px, 3.4vw, 40px); color: var(--ink); }
 .hist-sub { margin: 8px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 14px; color: var(--ink-2); }
@@ -729,15 +731,14 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .hist-empty { text-align: center; padding: 64px 16px; margin-top: 24px; background: var(--pearl); border-radius: var(--radius); box-shadow: var(--shadow); }
 .hist-empty p { font-family: var(--song); font-size: 18px; margin: 0 0 18px; color: var(--ink); }
 
-/* ---------- 签架：晨湖前的鸟居，四道草绳，系着折好的签纸 ---------- */
-.rackview { padding: calc(var(--hdr) + clamp(14px, 3vh, 32px)) max(4vw, 16px) 40px; }
-.rk-head { margin-bottom: 16px; }
-.rk-head h2 { font-size: clamp(24px, 3vw, 32px); color: var(--ink); }
-.rk-sub { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); }
-.rk-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.rk-body { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(260px, 1fr); gap: 20px; }
-.rk-stage { display: grid; align-self: center; }
-.rk-frame { --fu: calc((100vw - 2 * max(4vw, 16px)) / 100); isolation: isolate; }
+/* ---------- 签架（记录页右栏）：晨湖前的鸟居，四道草绳，系着折好的签纸 ---------- */
+.hist-rack { position: sticky; top: calc(var(--hdr) + 24px); scroll-margin-top: calc(var(--hdr) + 24px); margin-top: 20px; padding: 18px 18px 20px; border-radius: 28px; background: var(--pearl-2); box-shadow: var(--shadow); display: grid; gap: 14px; }
+.rk-head { align-items: center; }
+.rk-head h3 { font-size: 22px; color: var(--ink); }
+.rk-sub { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); }
+.rk-n { color: #562e54; margin: 0 .08em; }
+.rk-stage { container-type: inline-size; border-radius: 16px; overflow: hidden; }
+.rk-frame { --fu: 1cqw; isolation: isolate; }
 .rk-frame::before {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: url(../assets/bg/rack-asagiri.webp) center / 100% 100% no-repeat;
@@ -771,13 +772,13 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .knot:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
 .knot.fresh { animation: tie-in 1s cubic-bezier(.2, .9, .3, 1.25); }
 @keyframes tie-in { from { opacity: 0; transform: translateY(calc(var(--fu) * -6)) rotate(0deg); } 50% { opacity: 1; } }
-.rk-detail { padding: 24px; border-radius: 28px; background: var(--pearl-2); box-shadow: var(--shadow); overflow-y: auto; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-.rk-detail h3 { font-size: 20px; color: var(--ink); margin-bottom: 8px; }
+.rk-detail { padding: 2px 4px 0; --ink-2: #354464; }
+.rk-detail h3 { font-size: 17px; color: var(--ink); margin-bottom: 6px; }
 .rk-detail .muted { font-size: 14px; }
 .rkd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .rkd-rank { font-family: var(--song); font-size: 34px; font-weight: 700; color: var(--seal); }
 .rkd-rank.kyo { color: var(--ink); }
-.rk-detail .poem { margin: 18px auto; font-size: 24px; }
+.rk-detail .poem { margin: 14px auto; font-size: 21px; }
 .rk-detail .actions { align-items: center; margin-top: 12px; }
 
 /* ---------- 探索 ---------- */
@@ -1007,7 +1008,7 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .foot-name { font-family: var(--latin); font-weight: 600; font-size: 18px; color: var(--ultra); }
 .foot-motto { font-family: var(--latin); font-style: italic; font-size: 20px; color: var(--gold-ink); }
 .foot-motto span { margin-left: 10px; font-family: var(--song); font-style: normal; font-size: 13px; letter-spacing: .2em; color: var(--ink-2); }
-body[data-view="explore"] .foot, body[data-view="variants"] .foot, body[data-view="rack"] .foot { display: none; }
+body[data-view="explore"] .foot, body[data-view="variants"] .foot { display: none; }
 
 /* ---------- 宽屏：探索页与异文页固定在一屏内，只有右侧列表自己滚动 ---------- */
 @media (min-width: 901px) {
@@ -1032,12 +1033,6 @@ body[data-view="explore"] .foot, body[data-view="variants"] .foot, body[data-vie
   .tarot-result .slip-main > .tarot-fig { flex-direction: column; gap: 12px; }
   .tarot-result .tarot-fig img { width: clamp(120px, 26svh, 180px); }
   body[data-view="variants"] main { display: flex; flex-direction: column; }
-  body[data-view="rack"] { height: 100svh; overflow: hidden; }
-  body[data-view="rack"]::before { background:#eaf1f8 url(../assets/bg/hero-tall.jpg) center bottom/cover no-repeat; }
-  .rackview.on { display: flex; flex-direction: column; height: 100svh; padding-bottom: clamp(16px, 3vh, 28px); }
-  .rk-body { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
-  .rk-stage { grid-template-rows: minmax(0, 1fr); min-height: 0; align-self: stretch; box-shadow: none; }
-  .rk-frame { --fu: min(1cqw, calc(100cqh * 1.5 / 100)); }
   .variants { padding-bottom: clamp(16px, 3vh, 32px); }
   .var-head { margin-bottom: clamp(14px, 2.4vh, 26px); }
   .var-body { grid-template-columns: auto minmax(0, 1fr); }
@@ -1047,7 +1042,8 @@ body[data-view="explore"] .foot, body[data-view="variants"] .foot, body[data-vie
 /* ---------- 窄屏 ---------- */
 @media (max-width: 900px) {
   .ex-cn-in, .ex-jp-in { grid-template-columns: 1fr; }
-  .rk-body { grid-template-columns: 1fr; }
+  .hist-cols { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .hist-rack { position: static; order: -1; padding: 14px 12px 16px; }
   .ex-jp-in { background: #e1deef; }
   .ex-jp-in .stage {
     min-height:270px; padding:14px 20px;
@@ -1325,15 +1321,11 @@ body[data-view="result"] .starlight {opacity:.48}
 body[data-view="draw"]::before {
   content:"";display:block;opacity:1;background:#eaf1f8 url(sky.svg?v=11) center/cover no-repeat;
 }
-/* 签架背景改用首页 hero，不用摇签的星环蓝金星图 */
-body[data-view="rack"]::before {
-  content:"";display:block;opacity:1;background:#eaf1f8 url(../assets/bg/hero.jpg) center/cover no-repeat;
-}
 body[data-view="draw"] {isolation:isolate}
 body[data-view="draw"] .starlight {opacity:.54}
 .ex-tarot-in .back::before,.ex-tarot-in .back::after {content:none}
 .ex-tarot-in:has(.deck-btn,.ball-btn,.spread) {
-  background:#101940 url(../assets/bg/orbit-vault.png) center/cover no-repeat;
+  background:#101940 url(../assets/bg/orbit-vault.webp) center/cover no-repeat;
 }
 .ex-tarot-in .tarot-stage:not(:has(.tarot-result)) {color:#fff9eb; text-shadow:0 1px 5px #091335}
 .ex-tarot-in .tarot-stage:not(:has(.tarot-result)) :is(h3,.motto) {color:#f5d69d}
@@ -1342,14 +1334,14 @@ body[data-view="draw"] .starlight {opacity:.54}
 .ex-tarot-in .deck-btn {margin:12px 0}
 .ex-tarot-in .deck-btn .tarot-deck {--deck-unit:clamp(.96px,min(.115vw,.155svh),1.42px)}
 .ex-cn-in {
-  background:#faf3e3 url(../assets/bg/river-scroll.png) center/100% 100% no-repeat;
+  background:#faf3e3 url(../assets/bg/river-scroll.webp) center/100% 100% no-repeat;
   --ink:#392e24;--ink-2:#604e3d;--ultra:#873e2c;
 }
 .ex-cn-in .stage h3 {color:#543726;letter-spacing:.09em;font-family:var(--song)}
 .ex-cn-in .stage h3::before {content:"";display:inline-block;width:5px;height:1em;background:#9b422f;margin-right:12px;vertical-align:-.1em}
 .ex-cn-in .stage::after {
   content:"";position:absolute;top:8%;right:6%;width:18%;height:17%;pointer-events:none;
-  background:url(../assets/deco/crane.png) center/contain no-repeat;
+  background:url(../assets/deco/crane.webp) center/contain no-repeat;
 }
 .ex-cn-in .cn-map {background:none;box-shadow:none;border-radius:0;overflow:visible}
 .ex-cn-in .cn-map img {mix-blend-mode:multiply}
@@ -1431,14 +1423,6 @@ body[data-view] .top nav a[aria-current="page"] {
   background:#fffffff0;color:#34376c;text-shadow:none;
   box-shadow:0 2px 10px #21295338;
 }
-body[data-view="rack"] .rk-head h2 {color:#562e54;text-shadow:var(--letter-light)}
-body[data-view="rack"] .rk-sub {
-  color:#182e5a;font-size:clamp(16px,1.45vw,21px);font-weight:600;
-  text-shadow:var(--letter-light);
-}
-body[data-view="rack"] .rk-n {font-size:1.18em;color:#562e54;margin:0 .08em}
-body[data-view="rack"] .rk-actions .ghost {color:#192c53;background:#ffffffe6}
-body[data-view="rack"] .rk-detail {--ink-2:#354464}
 .ask #ask-form {--ink-2:#354464;--gold-ink:#79511c}
 .ask .aside .link,.ask .motto-hero {text-shadow:var(--letter-light)}
 .ask .motto-hero {color:#74501f}
@@ -1845,3 +1829,16 @@ body.bgm-on .notes-bg {opacity:1}
   .ask .date-row:has(.date-meta) #f-date {font-size:15px}
 }
 .sources ul.credits { margin: 6px 0 0; padding-left: 1.2em; font-size: 14px; }
+
+/* ---------- 手机与触屏：去掉毛玻璃和常驻装饰动画，滚动与点按更顺 ---------- */
+@media (max-width: 900px), (hover: none) {
+  *, *::before, *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .stars i { filter: none; }
+  .stars i:nth-child(n+41) { display: none; }
+  .ask .stars, .pendant, .pendant::after, .sky-art::after, .star-echo::before, .star-echo::after, .moon-sheen::before, .nb-s { animation: none !important; }
+  .hist-item { background: rgba(255, 255, 255, .9); }
+  .hist-rack { max-height: none; }
+}
+@media (min-width: 901px) {
+  .hist-rack { max-height: calc(100svh - var(--hdr) - 48px); overflow-y: auto; }
+}
