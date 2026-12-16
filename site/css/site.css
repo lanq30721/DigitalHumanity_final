@@ -1842,3 +1842,6 @@ body.bgm-on .notes-bg {opacity:1}
 @media (min-width: 901px) {
   .hist-rack { max-height: calc(100svh - var(--hdr) - 48px); overflow-y: auto; }
 }
+
+/* 站名「玄枢谶数」用宋体 */
+.brand .brand-zh { font-family: var(--song); font-weight: 700; letter-spacing: .14em; font-size: .92em; }
