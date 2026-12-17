@@ -14,7 +14,7 @@ function art(name) {
 }
 const lights = ['gold','blue'];
 export function prepareOracle(){
-  if (!quiet.matches) ['opal','gesture','polaris','silk','coral','aqua','tide','spark','twins',...lights].forEach(art);
+  if (!quiet.matches) ['opal','gesture','polaris','silk','silk-gold','silk-blue','coral','aqua','tide','spark','twins',...lights].forEach(art);
 }
 
 // 水面下的签面与倒影：复制真实牌面，倒影跟着正逆位一起翻
@@ -71,7 +71,8 @@ function compose(stage,rites,bands,reverse) {
     // Let the outer filaments lag behind the bright core.
     layer(ray,'oracle-echo',name);
     layer(ray,'oracle-wisp',name);
-    if(sys!=='tarot'){ layer(ray,'oracle-mist mist-l','silk'); layer(ray,'oracle-mist mist-r','silk'); }
+    // 开场的大片纱保持彩色；出签时围着签分开的纱跟签光同色：中国签金纱，日本签蓝纱
+    if(sys!=='tarot'){ const silk = sys==='cn' ? 'silk-gold' : 'silk-blue'; layer(ray,'oracle-mist mist-l',silk); layer(ray,'oracle-mist mist-r',silk); }
     for(let i=0;i<6;i++){
       const fleck = layer(ray,'oracle-fleck',i%2 ? 'spark' : 'polaris');
       fleck.style.setProperty('--bearing',(i*137)+'deg');
