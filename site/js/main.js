@@ -10,7 +10,7 @@ import { loadNormMap, norm } from './text.js';
 import { IntentModel } from './intent.js';
 import { Ranker } from './ranker.js';
 import { draw } from './draw.js';
-import { gradeBand, compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=19';
+import { gradeBand, compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=20';
 // 刚抽出的签才弹吉凶彩蛋；从记录里重开不弹
 let freshResult = null;
 
@@ -179,6 +179,7 @@ function route() {
   if (v === 'demo' && S.data) { showDemo(); return; } // 可直接打开的示范：…/#demo
   if (v in PANELS) { S.panel = PANELS[v]; v = 'explore'; }
   const toRack = v === 'rack';
+  if (toRack && matchMedia('(max-width:849px)').matches) { location.replace('#history'); return; } // 手机不设签架
   if (toRack) v = 'history';
   if (!VIEWS.includes(v)) v = 'ask';
   if (v === 'draw' && !S.ritualStarted) { location.replace('#ask'); return; }
@@ -735,6 +736,7 @@ function histItem(h) {
 }
 
 function renderJournal(toRack) {
+  document.body.dataset.journal = toRack ? 'rack' : 'list';
   $('#history-panel').hidden = toRack;
   $('#rack-panel').hidden = !toRack;
   for (const link of $$('.hist-switch a')) {

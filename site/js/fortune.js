@@ -144,7 +144,8 @@ export function compareBooks(host, books, rules, tarot) {
   if(panels.length!==2) return;
   const [cn,jp] = panels;
   const tilt = (jp.selected-cn.selected)*4;
-  host.innerHTML = `<h3>两本签谱，怎样说吉凶？</h3>
+  const heading = /观音/.test(cn.pool.name) ? '都是观音签，中日怎样说吉凶？' : cn.pool.name+'与浅草观音签，怎样说吉凶？';
+  host.innerHTML = `<h3>${heading}</h3>
     <div class="balance" style="--tilt:${tilt}deg" aria-hidden="true">
       <div><b>${grade(cn.rec)}</b><b>${grade(jp.rec)}</b></div>
       <i>✧</i>

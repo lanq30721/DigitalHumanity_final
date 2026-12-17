@@ -420,3 +420,14 @@ body[data-view] .top nav a[aria-current=page],
 @keyframes egg-swing {0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
 @keyframes egg-drift {from{transform:translateX(-10px)}to{transform:translateX(14px)}}
 @keyframes egg-twinkle {0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+
+/* 签架：手机上不设；电脑上铺满全屏，不要白色底块，直接融进背景 */
+@media(max-width:849px){
+  .hist-switch,#rack-panel,.rack-line,[data-act=tie],#slips .slip-foot {display:none!important}
+  .slip-foot + .read-next {margin-top:14px}
+}
+@media(min-width:850px){
+  body[data-journal=rack] .history.on {max-width:none;padding-inline:clamp(16px,3vw,48px)}
+  body[data-journal=rack] .history .hist-rack {max-width:min(1500px,100%,calc((100vh - 330px) * 1.5));background:none;box-shadow:none;border-radius:0;padding:0}
+  body[data-journal=rack] .history .rk-frame {-webkit-mask-image:radial-gradient(120% 100% at 50% 45%,#000 62%,transparent 100%);mask-image:radial-gradient(120% 100% at 50% 45%,#000 62%,transparent 100%)}
+}
