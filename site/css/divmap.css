@@ -173,3 +173,12 @@
   .ex-jp-in.is-atlas .dm-mapbox { justify-items: center; }
   .ex-head { align-items: flex-start; }
 }
+
+/* 手机：点地区后左上角的放大框 */
+.dm-zoom {position:absolute;left:3%;top:3%;width:66%;z-index:6;background:rgba(248,243,232,.97);border:1px solid #c9ad73;border-radius:12px;overflow:hidden;box-shadow:0 14px 30px -14px rgba(40,30,10,.55)}
+.dm-zoom header {display:flex;align-items:center;justify-content:space-between;padding:4px 6px 2px 12px;font:600 14px var(--song);color:#5b3f20;letter-spacing:.2em}
+.dm-zoom-x {width:30px;height:30px;border:0;background:none;font-size:20px;line-height:1;color:#7a5b33;cursor:pointer}
+.dm-zoom-map {position:relative}
+.dm-zoom-map > svg {position:absolute;left:0;top:0;width:100%;height:100%}
+.dm-zoom .pref {cursor:pointer}
+.is-jp .dm-map > svg .inset {cursor:zoom-in;pointer-events:all}

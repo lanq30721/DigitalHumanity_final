@@ -2,7 +2,7 @@ import {prepareOracle,showOracle} from './oracle.js?v=2';
 import { initBgm, setBgmScene } from './bgm.js?v=17';
 import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=1';
 import { culture, rules } from './culture.js?v=19';
-import { renderDivMap, leaveDivMap } from './divmap.js?v=16';
+import { renderDivMap, leaveDivMap } from './divmap.js?v=17';
 import { createStarlight } from './starlight.js?v=16';
 const starlight = createStarlight(document.querySelector('.starlight'));
 // 赛博占卜 · 页面逻辑。纯静态：所有数据和模型参数都从同源 JSON 读取，运行时不请求外部接口。
@@ -53,7 +53,7 @@ function cnPicker() {
 }
 const CATS = ['学业', '求职', '人际', '感情', '其他'];
 const catLabel = c => (c === '其他' ? '通用' : c);
-const KIND = { draw: '三路收录', reading: '可查签', demo: '特色签' };
+const KIND = { draw: '可抽签', reading: '可查签', demo: '特色签' };
 const VIEWS = ['ask', 'draw', 'result', 'history', 'explore', 'sources'];
 const PANELS = { deeds: 3, explore: 0, 'explore-jp': 1, 'explore-tarot': 2, 'explore-ball': 2, 'explore-culture': 3, 'explore-variant': 3, variants: 3, 'explore-atlas': 0 };
 
@@ -1032,7 +1032,7 @@ function renderAtlasView(k) {
   const el = $(k === 'cn' ? '#ex-cn' : '#ex-jp');
   el.classList.add('is-atlas', 'dm-host');
   const title = k === 'cn' ? '中国 · 占卜地图' : '日本 · 占卜地图';
-  const sub = k === 'cn' ? '34 个省级行政区 · 点签看当地卜法' : '47 个都道府县 · 点签看当地卜法';
+  const sub = k === 'cn' ? '34 个省级行政区 · 点签看当地卜法' : (matchMedia('(max-width:849px)').matches ? '47 个都道府县 · 点地区放大，点签看卜法' : '47 个都道府县 · 点签看当地卜法');
   renderDivMap(el, k, getJSON, esc, `<div class="ex-head"><h3>${title}</h3>${viewSwitch(k)}</div><p class="dm-sub">${sub}</p>`);
 }
 function leaveAtlasView(el) {
@@ -1101,8 +1101,8 @@ function siteItem(s, num, farKm) {
   if (s.kind === 'draw') act = `<a class="btn primary" href="#ask">往此问签</a>`;
   if (s.id === 'kiyomizu') act = `<div class="lookup"><label class="fine" for="kiyo-n" style="align-self:center">查第</label><input id="kiyo-n" type="number" min="1" max="100" value="1" inputmode="numeric"><button type="button" class="btn" data-act="lookup">番</button><button type="button" class="btn" data-act="to-variants" data-n="1" id="kiyo-to">与浅草对照</button></div><div class="lookup-out" id="kiyo-out"></div>`;
   if (s.id === 'fushimi') act = `<p class="fine">收录 ${corpusCount('fushimiinaritaisha-omikuji', 31)} 番。</p>`;
-  return `<li class="item" id="site-${esc(s.id)}"><h4>${num ? `<span class="no">${num}</span>` : ''}${esc(s.name_zh)}<small lang="ja">${esc(s.name_local)}</small>${KIND[s.kind] ? `<span class="kind k-${s.kind}">${KIND[s.kind]}</span>` : ''}</h4>
-    ${farKm ? `<p class="fine">在放大图之外，约 ${farKm} km。</p>` : ''}<p>${esc(s.ritual)}</p>${act}
+  return `<li class="item" id="site-${esc(s.id)}"><h4>${num ? `<span class="no">${num}</span>` : ''}${esc(s.name_zh)}${KIND[s.kind] ? `<span class="kind k-${s.kind}">${KIND[s.kind]}</span>` : ''}</h4>
+    ${farKm ? `<p class="fine">在放大图之外，约 ${farKm} km。</p>` : ''}<p>${esc(s.ritual)}${s.ritual_mobile ? `<span class="mobile-only">${esc(s.ritual_mobile)}</span>` : ''}</p>${act}
     <p class="src">${s.sources.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`).join('')}</p></li>`;
 }
 

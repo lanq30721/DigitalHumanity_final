@@ -470,3 +470,8 @@ body[data-view] .top nav a[aria-current=page],
 @keyframes crystal-glow {50%{box-shadow:0 0 0 2px #e6c980,0 4px 0 1px #9c7a3c,0 0 26px 7px rgba(158,190,255,.8),inset -4px -6px 10px rgba(10,16,48,.45)}}
 #slips .flip-read {margin-top:10px;padding-top:8px;border-top:1px dashed #b9a06a66}
 #slips .flip-read b {display:block;margin-bottom:2px;font:600 13px var(--song);letter-spacing:.2em;color:#8a6d3b}
+.mobile-only {display:none}
+@media(max-width:849px){.mobile-only {display:inline}}
+/* 摇签卡片上的签谱名也用签文字体 */
+.draw .rite:not(.deck) .rite-cap,.cn-pick summary span {font-family:var(--lot-font)}
+.draw .rite.deck .rite-cap {font-family:var(--tarot-font)}

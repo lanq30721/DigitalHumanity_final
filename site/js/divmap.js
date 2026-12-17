@@ -59,8 +59,15 @@ function jpGeometry(M, jp) {
     if (r.id === 47) { x += shift[0]; y += shift[1]; }
     return { id: String(r.id), x, y };
   });
-  return { vb, inset, pts: spread(pts, 13, 24) };
+  return { vb, inset, boxes, pts: spread(pts, 13, 24) };
 }
+
+// 手机上点地图放大的分区（按都道府县编号）
+const JP_ZONES = [
+  ['北海道',[1]],['东北',[2,3,4,5,6,7]],['关东',[8,9,10,11,12,13,14]],['中部',[15,16,17,18,19,20,21,22,23]],
+  ['近畿',[24,25,26,27,28,29,30]],['中国',[31,32,33,34,35]],['四国',[36,37,38,39]],['九州',[40,41,42,43,44,45,46]],['冲绳',[47]]
+];
+const zoomable = () => matchMedia('(max-width:849px)').matches;
 
 
 const CN_POINTS = [
@@ -131,7 +138,6 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
             ${data().regions.filter(r=>!S.filter || r.entries.some(e=>e.icon===S.filter))
               .map(r=>`<option value="${esc(String(r.id))}">${esc(r.zh || r.region)}</option>`).join('')}
           </select>
-          <button class="map-read link" type="button" hidden>查看签文 ↓</button>
         </div>
       </section>
       <aside class="dm-slip" id="dm-slip-${S.mode}" aria-live="polite"></aside>
@@ -184,10 +190,58 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
     return `<svg class="dm-jp" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" role="img" aria-label="日本都道府县">
         <path class="grat" d="${M.graticule}"/>
         ${M.prefectures.filter(p => p.id !== 47).map(pref).join('')}
-        <rect class="inset" x="${ins.x}" y="${ins.y}" width="${ins.w}" height="${ins.h}" rx="10"/>
+        <rect class="inset" data-pref="47" x="${ins.x}" y="${ins.y}" width="${ins.w}" height="${ins.h}" rx="10"/>
         <text class="inset-t" x="${ins.x + 12}" y="${ins.y + 22}">冲绳县</text>
         <g transform="translate(${ins.shift[0]} ${ins.shift[1]})">${pref(ok)}</g>
       </svg>${marksHTML(g, vb.w, vb.h)}`;
+  }
+
+  // ---------- 放大框（手机）：点哪块地区，左上角放大这一块 ----------
+  function zoneBox(ids) {
+    const g = S.geo.jp;
+    if (ids.includes(47)) {   // 冲绳县域含大东诸岛，海面太大：以签点所在的本岛一带为中心放大
+      const i = g.inset, q = g.pts.find(p => +p.id === 47) || { x: i.x + i.w / 2, y: i.y + i.h / 2 };
+      const w = i.w * .2, h = w * .9;
+      return { x0: q.x - w / 2, y0: q.y - h * .55, x1: q.x + w / 2, y1: q.y + h * .45 };
+    }
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const id of ids) {
+      if (id === 13 && ids.length > 1) continue;   // 东京含小笠原等远岛，外框按邻县取
+      const b = g.boxes[id]; x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1);
+    }
+    let w = x1 - x0, h = y1 - y0; const px = w * .08, py = h * .08;
+    x0 -= px; x1 += px; y0 -= py; y1 += py; w = x1 - x0; h = y1 - y0;
+    if (h > w * 1.25) { const d = (h / 1.25 - w) / 2; x0 -= d; x1 += d; }
+    else if (w > h * 1.5) { const d = (w / 1.5 - h) / 2; y0 -= d; y1 += d; }
+    return { x0, y0, x1, y1 };
+  }
+  function zoomHTML(zi) {
+    const [name, ids] = JP_ZONES[zi], b = zoneBox(ids), g = S.geo.jp, M = S.jpmap;
+    const w = b.x1 - b.x0, h = b.y1 - b.y0;
+    const count = Object.fromEntries(S.jp.regions.map(r => [String(r.id), r.entries.length]));
+    const pref = p => `<path class="pref${count[p.id] > 1 ? ' p2' : ''}" data-pref="${p.id}" d="${p.d}" fill-rule="evenodd"/>`;
+    const ok = M.prefectures.find(p => p.id === 47);
+    const shapes = ids.includes(47)
+      ? `<g transform="translate(${g.inset.shift[0]} ${g.inset.shift[1]})">${pref(ok)}</g>`
+      : M.prefectures.filter(p => p.id !== 47).map(pref).join('');
+    const scale = w / g.vb.w / .66;
+    const inside = g.pts.filter(p => ids.includes(+p.id)).map(p => ({ id: p.id, x: p.x, y: p.y }));
+    const pts = spread(inside, 13 * scale, 24 * scale);
+    const marks = pts.map(p => {
+      const r = region(p.id);
+      return `<button type="button" class="dm-mk" data-r="${esc(p.id)}" data-icon="${esc(iconOf(r))}" style="left:${((p.dx - b.x0) / w * 100).toFixed(2)}%;top:${((p.dy - b.y0) / h * 100).toFixed(2)}%"
+        aria-label="${esc(r.zh || r.region)}"><span class="dm-qian"><i>${esc(glyph(iconOf(r)))}</i></span><span class="dm-lb">${esc(short(r.zh || r.region))}</span></button>`;
+    }).join('');
+    return `<div class="dm-zoom" data-zone="${zi}"><header><b>${esc(name)}</b><button type="button" class="dm-zoom-x" data-zoom-close aria-label="收起放大图">×</button></header>
+      <div class="dm-zoom-map" style="padding-top:${(h / w * 100).toFixed(2)}%">
+        <svg class="dm-jp" viewBox="${b.x0} ${b.y0} ${w} ${h}" aria-hidden="true">${shapes}</svg>${marks}</div></div>`;
+  }
+  function openZoom(prefId) {
+    const zi = JP_ZONES.findIndex(z => z[1].includes(+prefId));
+    if (zi < 0) return;
+    el.querySelector('.dm-zoom')?.remove();
+    el.querySelector('.dm-map').insertAdjacentHTML('beforeend', zoomHTML(zi));
+    syncMarks();
   }
 
   // ---------- 右侧签纸 ----------
@@ -197,12 +251,9 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
     const id = S.active[S.mode];
     box.innerHTML = id ? regionHTML(region(id)) : ledgerHTML();
     box.scrollTop = 0;
-    const read=el.querySelector('.map-read');
-    read.hidden=!id;
     const select=el.querySelector('.map-select');
     select.value=id || '';
     select.onchange=()=>activate(select.value || null,!!select.value);
-    read.onclick=()=>box.scrollIntoView({block:'start'});
   }
 
   function lotHTML(e, key) {
@@ -231,7 +282,7 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
       <header><span class="dm-seal" aria-hidden="true">${esc(glyph(e.icon))}</span>
         <div><h4>${esc(title)}</h4><p class="dm-site">${site}</p></div></header>
       ${body}${lotHTML(e, key)}
-      ${e.url || (e.sources && e.sources.length) ? `<footer>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${e.official ? '官网' : esc(e.source)} ↗</a>` : ''}${(e.sources || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label || '来源')} ↗</a>`).join('')}</footer>` : ''}
+      ${e.url || (e.sources && e.sources.length) ? `<footer>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${e.official ? '官网详情' : '资料来源'}</a>` : ''}${(e.sources || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">资料来源</a>`).join('')}</footer>` : ''}
     </article>`;
   }
 
@@ -252,7 +303,7 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
     const isCN = S.mode === 'cn', d = data(), st = d.stats;
     const n = d.regions.reduce((s, r) => s + r.entries.length, 0);
     const per = (pop, t) => (t ? fmt(Math.round(pop / t)) : '—');
-    const src = (label, v, u) => v == null ? '' : `<p>${label} <b>${fmt(v)}</b> 座${u ? ` <a href="${esc(u)}" target="_blank" rel="noopener">出处 ↗</a>` : ''}</p>`;
+    const src = (label, v, u) => v == null ? '' : `<p>${label} <b>${fmt(v)}</b> 座${u ? ` <a class="dm-src" href="${esc(u)}" target="_blank" rel="noopener">资料来源</a>` : ''}</p>`;
     const base = isCN
       ? '底图为自然资源部标准地图（审图号 GS(2016)2923号），整幅使用；签位按经纬度落在制图投影上。'
       : '底图为国土地理院「地球地図日本」，经 dataofjapan/land 整理；冲绳县移入左上框内。';
@@ -346,6 +397,13 @@ ${(isCN ? CN_POINTS : JP_POINTS).join('')}
     }
     if (t.closest('[data-pin]')) { S.pinned = !S.pinned; paintSlip(); syncMarks(); return; }
     if (t.closest('[data-back]')) { S.pinned = false; S.active[S.mode] = null; paintSlip(); syncMarks(); return; }
+    if (t.closest('[data-zoom-close]')) { t.closest('.dm-zoom').remove(); return; }
+    // 手机：在主图上点地区先放大，放大框里再选县和点位
+    if (S.mode === 'jp' && zoomable() && !t.closest('.dm-zoom') && t.closest('.dm-map')) {
+      const hit = t.closest('.pref') || t.closest('.dm-mk') || t.closest('.inset');
+      const id = hit ? (hit.dataset.pref || hit.dataset.r || 47) : null;
+      if (id) { openZoom(id); return; }
+    }
     const mk = t.closest('.dm-mk');
     const pref = t.closest('.pref');
     if (mk || pref) {
