@@ -12,4 +12,4 @@ hero.onload = () => {
     wheel.restore();
   }
 };
-hero.src = new URL('../assets/bg/hero.jpg', import.meta.url);
+if (!matchMedia('(max-width:600px)').matches) hero.src = new URL('../assets/bg/hero.jpg', import.meta.url);

@@ -10,7 +10,11 @@ export async function loadNormMap(url = 'data/norm_char_map.json') {
 
 export function setNormMap(map) { MAP = map; }
 
-const DROP = /^[\p{P}\p{S}\p{Z}\p{C}\s]$/u;
+// 旧 WebView（Chrome 61）不支持 \p{…}：退回到常见标点、符号与空白区段。
+const DROP = (() => {
+  try { return new RegExp('^[\\p{P}\\p{S}\\p{Z}\\p{C}\\s]$', 'u'); }
+  catch { return /^[\s!-\/:-@[-`{-~\u00a0-\u00bf\u2000-\u206f\u2e00-\u2e7f\u3000-\u303f\ufe30-\ufe4f\uff00-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65\ufff0-\uffff]$/; }
+})();
 
 // NFKC → 小写 → 逐字字形归一（繁/新字体 → 简体）
 export function norm(text) {

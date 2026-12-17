@@ -1,105 +1,665 @@
-.result.has-fortune {
-  position: relative;
-  isolation: isolate;
+/* 由本次抽签进入签谱对读 */
+#reading-nav,.read-next,.map-read {display:none}
+#compare:empty {display:none}
+/* 对读沿用 site.css 的紫雾层，签谱直接排在雾上。 */
+#compare {color:#352f34;max-width:930px;line-height:1.7}
+#compare h3,#compare h4 {font-family:var(--song);color:#533722;margin:0}
+#compare h3 {font-size:clamp(20px,4.8vw,29px);text-align:center}
+#compare p {margin:12px 0}
+.balance {width:min(75%,360px);margin:12px auto 4px;position:relative;height:89px;display:grid;place-items:center}
+.balance>div {position:absolute;width:100%;height:2px;background:#aa803b;top:31%;transform:rotate(var(--tilt))}
+.balance b {position:absolute;min-width:72px;text-align:center;line-height:2.2;font:600 16px/2.2 var(--song);border-bottom:3px solid #b08a51;border-radius:40%;color:#91472c;padding-top:12px;transform:translateX(-50%) rotate(calc(-1 * var(--tilt)))}
+.balance b:last-child {left:100%;color:#68445f}
+.balance b:before {content:"";position:absolute;left:50%;top:0;height:12px;border-left:1px solid #b68a50}
+.balance i {position:absolute;top:8%;border:1px solid #c09250;background:#24305a;color:#f4d191;font:26px/38px serif;width:38px;text-align:center;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+  body[data-reading=compare] .balance>div {animation:weigh 1.8s ease-out}
+  @media(min-width:850px){.balance>div {animation:weigh 1.8s ease-out}}
+  @keyframes weigh {0%{transform:rotate(-9deg)}30%{transform:rotate(7deg)}63%{transform:rotate(-3deg)}}
 }
-.result.has-fortune::before, .result.has-fortune::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-  background: center / cover no-repeat;
+.book-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
+.book-grid section {padding:12px 0}
+.book-bar {display:flex;gap:3px;margin:8px 0}
+.book-bar button {background:#286865;color:white;padding:0;min-height:42px;cursor:pointer;border:0;font-size:14px}
+.book-bar button:nth-child(2){background:#806336}
+.book-bar button:nth-child(3){background:#90414a}
+.book-bar button[aria-pressed=true]{outline:1px solid #fff;outline-offset:-4px}
+.book-grid blockquote {margin:6px 0 0;font-family:var(--song)}
+.book-note,#compare small {font-size:14px;color:#675541}
+.turn-meaning {padding-block:14px;border-block:1px solid #b7915e66}
+.turn-meaning button,.book-links a {background:none;color:#3e506c;border:0;padding:6px 0;font-weight:600;cursor:pointer}
+.turn-meaning small {display:block}
+.book-links {display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:12px}
+.sources details {margin-block:16px}
+.sources summary {cursor:pointer;font:600 20px var(--song);padding:12px 0}
+#altar.skipped * {animation:none!important;transition:none!important}
+.draw .rite {isolation:isolate;position:relative}
+.scene-art {position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;z-index:-1}
+.gathering .scene-art {opacity:1;transition:opacity .55s}
+.dealing .scene-art {opacity:0}
+.tube .scene-art {background:radial-gradient(ellipse,#ffc86c99,transparent 70%)}
+.box .scene-art {background:radial-gradient(ellipse,#ffd6df,transparent 72%);overflow:hidden}
+.deck .scene-art {background:radial-gradient(ellipse,#51538ec7,transparent 70%)}
+@media(prefers-reduced-motion:no-preference){
+.gathering .scene-art i {position:absolute;display:block}
+.tube.gathering .scene-art i {inset:64% 4% 4%;border:2px solid #bb8135;border-radius:50%;animation:pool-ring 2.4s calc(var(--n)*-.8s) infinite}
+.box.gathering .scene-art i {top:-10%;left:calc(var(--n)*8%);width:10px;height:16px;border-radius:80% 5%;background:#e58ea7;animation:petal 2.7s calc(var(--n)*-.61s) infinite linear}
+.deck.gathering .scene-art {animation:stars-turn 8s linear infinite;aspect-ratio:1;height:95%;width:auto;margin:auto;border:1px solid #a38cc5;box-shadow:inset 0 0 0 8px #ffffff44}
+.deck.gathering .scene-art i {inset:0;transform:rotate(calc(var(--n)*30deg))}
+.deck.gathering .scene-art i:before {content:'✦';position:absolute;left:50%;top:-.85em;color:#97743a}
+.gathering:not(.shaking,.dealing) .rite-obj {animation:drift-up 2s both}
+.draw .rite.box.shaking :is(.omikuji-case,.omikuji-stick) {animation-duration:1.8s}
+.draw .rite.tube.shaking .rite-obj {animation-iteration-count:8}
+.draw .rite.deck.shaking .deck-card {animation-duration:1.55s}
+@keyframes drift-up {50%{transform:translateY(-9px)}}
+@keyframes pool-ring {from{transform:scale(.12);opacity:1}to{transform:scale(1.25);opacity:0}}
+@keyframes petal {to{transform:translate(19px,340px) rotate(420deg)}}
+@keyframes stars-turn {to{transform:rotate(360deg)}}
 }
-.result.has-fortune::before {
-  background-color: #d4eafa;
-  background-image: linear-gradient(#b4ddf346, #9dd6f34f), url(../assets/fortune/aqua.webp);
+@media(max-width:900px){
+  .stars,.notes-bg {display:none}
+  .ex-track {align-items:flex-start;overflow-y:hidden;overflow-anchor:none}
+  .ex-panel:not(.current) {height:0;overflow:hidden;padding-block:0}
+  .ex-panel {min-width:0;padding:0 12px 12px}
+  .ex-panel>div,.tarot-stage {min-height:0}
+  .explore.on,.history.on,.sources.on {padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  .view.explore .ex-top {gap:6px;margin-bottom:10px}
+  .ex-top h2,.ex-arrows {display:none}
+  .ex-tabs {width:100%;justify-content:center;gap:0}
+  .ex-tabs button {padding:9px 6px;font-size:clamp(12px,3.6vw,16px);min-height:42px}
+  .ex-panel .info,.ex-panel .dm-slip {overflow:visible;max-height:none}
+  .map-read:not([hidden]) {display:block;min-height:40px;text-align:center}
+  .hist-item {content-visibility:auto;contain-intrinsic-size:auto 300px}
+  .hist-rack {order:1}
+  .sources table {overflow-wrap:anywhere}
+  .sources .tbl-wrap {overflow:visible}
+  .sources td {word-break:break-word}
+  body[data-view=ask] {height:auto;min-height:100svh;overflow-x:clip;overflow-y:visible}
+  .view.ask.on {height:auto;min-height:100svh;grid-template-rows:auto}
+  .ask .ask-col {overflow:visible;max-height:none}
+  .ask input,.ask textarea,.ask select {font-size:16px}
 }
-.result.has-fortune::after {
-  background-color: #101a48;
-  background-image: linear-gradient(#10194355, #10183ca6), url(../assets/fortune/night.webp);
-  opacity: var(--fortune-darkness, 0);
-  transition: opacity .65s ease;
+@media(max-width:849px){
+  body[data-view=result]::before {background:#e7dac4 url(../assets/bg/river-scroll.webp) center/cover no-repeat}
+  body[data-reading=jp]::before {background:#e1deef url(../assets/bg/torii-yugure.webp?v=2) left center/cover no-repeat}
+  body[data-reading=tarot]::before {background:#222040 url(../assets/bg/orbit-vault.webp) center/cover no-repeat}
+  body[data-reading=compare]::before {background:radial-gradient(ellipse at 24% 38%,#f5f0ff,transparent 65%),radial-gradient(ellipse at 80% 58%,#d5c6ee,transparent 73%),#e9e3f7;opacity:1}
+  .view.result {padding:calc(var(--hdr) + 8px) 12px max(18px,env(safe-area-inset-bottom))}
+  .result .r-head {max-width:510px;margin:0 auto 8px;background:#fffaf0ed;padding:10px 14px;border-radius:16px;gap:0}
+  .r-head .r-label {display:none}
+  .result #r-q {font-size:19px;line-height:1.4;overflow-wrap:anywhere}
+  .result .r-meta {font-size:13px;margin-top:3px}
+  #reading-nav:not([hidden]) {display:flex;position:sticky;top:calc(var(--hdr) + 3px);z-index:5;margin:0 auto 10px;max-width:510px;border-radius:28px;padding:3px;background:#fffaf4;box-shadow:0 2px 12px #36101320}
+  #reading-nav button {flex:1;padding:0;min-height:39px;border:0;background:none;color:#623d33;font:600 15px var(--song);border-radius:24px}
+  #reading-nav button[aria-pressed=true] {background:#283650;color:#fff2d1}
+  #slips .slip {filter:none;--h:clamp(170px,25svh,230px);padding:calc(31 * var(--paper-unit)) 10% calc(34 * var(--paper-unit))}
+  #slips .slip:before {border-image-width:calc(49 * var(--paper-unit)) 0 calc(39 * var(--paper-unit))}
+  #slips .slip:after {display:none}
+  #slips .slip-main {padding-top:8px;gap:4px}
+  #slips .slip-head {min-height:0}
+  #slips .slip-head b {font-size:20px}
+  #slips .slip-head span {font-size:14px}
+  #slips .facts,#slips .tarot-name {min-height:0;font-size:17px}
+  #slips .slip .sec {margin-top:9px;padding-top:8px;font-size:15px;line-height:1.65}
+  #slips .sec p {margin:5px 0;line-height:1.65}
+  .result .slips {gap:20px}
+  #compare {margin:20px auto 0;max-width:510px}
 }
-.result.has-fortune .r-head {
-  padding: clamp(16px, 2.6vw, 32px);
-  border-radius: var(--radius);
-  background: #f2f7fff0;
+@media(max-width:600px){
+  .draw.on {padding:calc(var(--hdr) + 8px) 12px 14px}
+  .draw h2 {font-size:24px}
+  .draw .echo {font-size:15px;margin-top:4px;overflow-wrap:anywhere}
+  .draw .altar {margin:10px auto;gap:8px}
+  /* 三张签台：纹样取自站内 AI 素材（云纸、如意云、樱瓣、星盘），以双线描金边框和内外投影做出漆盒般的立体感 */
+  .draw .rite {--h:clamp(116px,17svh,160px);grid-template-columns:42% 1fr;gap:3px 14px;padding:4px 10px;border-radius:16px;
+    background:#fbf3e2 url(../assets/deco/silk-clouds.webp) center/260px;
+    box-shadow:inset 0 0 0 1px #c99f5c,inset 0 0 0 5px #fbf3e2cc,inset 0 0 0 6px #a8322b66,inset 0 10px 18px #fff8,0 10px 22px -8px #6b4a2a66,0 2px 0 #d9bd8a}
+  .draw .rite:before,.draw .rite:after {content:"";position:absolute;z-index:-1;pointer-events:none;left:0;right:0;top:0;bottom:0;border-radius:inherit;background-repeat:no-repeat}
+  .draw .rite.tube {z-index:3}
+  .draw .rite.tube:before {background-image:url(../assets/deco/ruyi-pearl.webp);background-position:right -34px bottom -6px;background-size:230px 78px;opacity:.55}
+  .draw .rite.tube:after {background:radial-gradient(120% 90% at 22% 50%,#fff6dd00 40%,#e7c48433),repeating-linear-gradient(90deg,#b2864a0f 0 1px,transparent 1px 22px)}
+  .draw .rite.box {background-color:#fcf0f1;
+    box-shadow:inset 0 0 0 1px #c99f5c,inset 0 0 0 5px #fcf0f1cc,inset 0 0 0 6px #c2475366,inset 0 10px 18px #fff9,0 10px 22px -8px #7a3a4c55,0 2px 0 #e3bcc2}
+  .draw .rite.box:before {background-image:url(../assets/moon/blossom.webp);background-position:right -18px top -22px;background-size:118px 112px;opacity:.5}
+  .draw .rite.box:after {opacity:.75;
+    background:url(../assets/moon/petal.webp) 58% 78%/34px no-repeat,url(../assets/moon/petal.webp) 88% 64%/24px no-repeat,url(../assets/moon/petal.webp) 72% 16%/20px no-repeat,
+      linear-gradient(180deg,#fff0 55%,#f3c9d140),repeating-radial-gradient(circle at 100% 100%,#c2475312 0 1px,transparent 1px 14px)}
+  .draw .rite.deck {background:#1d2a55 linear-gradient(110deg,#28386e,#1b2650 60%,#2c2a62);
+    box-shadow:inset 0 0 0 1px #d8b36a,inset 0 0 0 5px #1d2a55cc,inset 0 0 0 6px #d8b36a55,inset 0 10px 22px #ffffff14,0 10px 22px -8px #141c3f88,0 2px 0 #8d7442}
+  .draw .rite.deck:before {background-image:url(../assets/moon/dial.webp);background-position:right -70px center;background-size:230px 230px;opacity:.28}
+  .draw .rite.deck:after {
+    background:url(../assets/moon/star.webp) 54% 22%/12px no-repeat,url(../assets/moon/star.webp) 93% 80%/16px no-repeat,url(../assets/moon/star.webp) 63% 86%/9px no-repeat,url(../assets/moon/star.webp) 8% 14%/10px no-repeat,
+      radial-gradient(1px 1px at 30% 70%,#fff9 50%,transparent),radial-gradient(1px 1px at 76% 40%,#fffc 50%,transparent),radial-gradient(1.5px 1.5px at 44% 50%,#f3dca0 50%,transparent)}
+  .draw .rite.deck .rite-cap,.draw .rite.deck .rite-out {color:#f6e7c1}
+  .draw .rite.deck .rite-cap small,.draw .rite.deck .rite-out small {color:#c9cde8}
+  .draw .rite-stage {height:calc(var(--h) + 14px)}
+  .draw .rite-obj {height:calc(var(--h)*.85);width:90px;grid-template-rows:minmax(0,1fr);place-items:center}
+  .draw .omikuji-case {height:min(100%,108px)}
+  .draw .rite.tube .nanmu-lots {height:100%;align-self:center}
+  .draw .rite-cap {font-size:16px}
+  .draw .rite-out {min-height:0;font-size:16px}
+  .draw .rite-out small,.draw .rite-cap small {font-size:12px}
+  .draw .rite-cap .rite-count {display:none}
+  .draw .actions {margin-top:10px}
+  .draw .tarot-deck {transform:scale(.76)}
 }
-.result.has-fortune .rack-line a { color: #152748; background: #edf5ff; padding: .2em .6em; border-radius: 4px; }
-.fortune-score { margin: .65em 0 0; color: #253964; }
-.fortune-score strong { font: 700 1.8em/1 var(--latin); margin-inline: .25em; }
-.fortune-score small { display: block; color: #495b77; margin-top: .3em; }
-.fortune-egg {
-  width: min(880px, calc(100% - 28px));
-  max-height: 90dvh;
-  border: 1px solid #ddc396ad;
-  border-radius: 20px;
-  padding: clamp(22px, 5vw, 58px);
-  background: #131d45;
-  color: #fbf1df;
-  box-shadow: 0 24px 90px #070e38a6;
+
+.map-controls {display:none}
+@media(max-width:900px){
+  body:not([data-view=ask]) .top {background:linear-gradient(#faf7f2 0%,#faf7f2f7 74%,transparent)}
+  .map-controls {display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .map-select {min-width:0;max-width:65%;font-size:16px;padding:6px;background:#fffaf0;border:1px solid #b59a74;border-radius:12px;color:#523623;min-height:42px}
+  .dm-stage .dm-qian,.dm-stage.is-jp .dm-qian,.is-jp .dm-stage .dm-qian {height:17px;width:12px}
+  .dm-stage .dm-qian i {font-size:9px;margin:3px 0 0}
+  .dm-stage .dm-qian:before {height:3px}
+  .dm-stage .dm-mk.on {z-index:6}
+  .dm-stage .dm-chip {min-height:36px}
+  .armillary canvas {animation:none}
+  .hist-empty {padding-block:24px}
+  .result .slips .slip .sec {scroll-margin-top:56px}
+  .ex-track {scroll-behavior:auto}
 }
-.fortune-egg.lucky {
-  background: linear-gradient(90deg, #141c4660, transparent 80%), url(../assets/fortune/night.webp) center / cover;
+@media(max-height:680px) and (max-width:600px) {
+  .draw.on {padding-top:calc(var(--hdr) + 3px)}
+  .draw .rite {--h:clamp(96px,16svh,115px);grid-template-rows:auto auto;gap:0 12px}
+  .draw .rite-stage {height:calc(var(--h) + 8px)}
+  .draw .rite:not(.done) .rite-cap {grid-row:1 / 3;grid-column:2;align-self:center}
+  .draw .rite.done .rite-cap {align-self:end}
+  .draw .rite.done .rite-out {align-self:start}
+  .draw .rite:not(.done) .rite-out {display:none}
+  .draw .cn-pick summary {padding-block:5px}
+  .draw .echo.q-empty {font-size:13px}
+  .draw .altar {gap:6px}
+  .draw .actions .btn {min-height:44px;padding-block:8px}
+  .draw .tarot-deck {transform:scale(.65)}
 }
-.fortune-egg.lucky img {
-  width: 100%;
-  border-radius: 0;
-  box-shadow: none;
-  filter: drop-shadow(0 6px 10px #16235777) drop-shadow(0 0 12px #fbe3a54d);
+
+.draw .rite.tube:has(.cn-pick[open]) {z-index:4}
+
+.book-grid mark {background:#f6d691;color:#60281e;padding:0 2px}
+.book-grid blockquote small {display:block;margin-top:8px;border-top:1px dotted #b49263;padding-top:6px}
+.book-grid button {white-space:nowrap}
+@media(max-width:359px){
+  #compare {padding-inline:12px}
+  .book-bar button {font-size:12px}
 }
-.fortune-egg.lucky[open] img {
-  animation: star-arrival .94s cubic-bezier(.22,.74,.26,1) both;
+
+.map-method {display:none}
+.draw .rite:not(.gathering) .rite-obj {cursor:pointer}
+@media(max-width:900px){
+  .dm-stage .dm-legend {display:none}
+  .dm-stage .map-method {display:block;font-size:16px;min-height:40px;width:100%;padding:6px 10px;background:#fffbf3;border:1px solid #c3a373;border-radius:10px;color:#432d27}
+  .map-controls .map-read {background:#fffaf0;border-radius:22px;padding:0 10px}
+  .ex-jp-in.is-atlas .dm-map {width:min(100%,39svh)}
+  .ex-panel .dm-slip {overflow-anchor:none}
+  body[data-view=ask]:has(#more[open]) .top {background:linear-gradient(#faf7f2 0%,#faf7f2f7 74%,transparent)}
+  .ask #ask-form:has(#more[open]) {padding-bottom:36px}
+  .ask #more small {display:block;line-height:1.6}
 }
-@keyframes star-arrival {
-  0% { opacity: 0; transform: translateY(24px) scale(.75) rotate(-7deg); }
-  65% { opacity: 1; transform: translateY(-7px) scale(1.03) rotate(2deg); }
-  100% { opacity: 1; transform: none; }
+
+.vc-group summary {cursor:pointer;padding:6px;font:600 17px var(--song)}
+.vc-group summary small {font-weight:400;color:var(--ink-2)}
+@media(max-width:600px){
+  .ask .aside {font-size:14px}
+  .ask .aside a {white-space:nowrap}
+  .ask .motto-hero {font-size:16px;left:10px}
 }
-@media (prefers-reduced-motion: no-preference) {
-  .fortune-egg.lucky[open] h2 {
-    background-size: 100% 200%;
-    animation: gilt-shine 1.25s ease-out both;
+
+#ask-title {display:grid;justify-items:center;text-align:center;width:100%;padding:0;letter-spacing:normal}
+#ask-title .ask-title-en {display:flex;align-items:center;justify-content:center;gap:10px}
+#ask-title .ask-title-en::before,#ask-title .ask-title-en::after {
+  content:"";width:clamp(20px,5vw,58px);height:1px;margin:0;
+  background:linear-gradient(90deg,transparent,#b49055,var(--ultra));
+}
+#ask-title .ask-title-en::after {transform:scaleX(-1)}
+.ask .q-label {text-wrap:pretty;letter-spacing:normal}
+@media(max-width:480px){
+  .ask .q-label {font-size:clamp(14px,3.85vw,16px)}
+  .ask #ask-form .date-row:has(.date-meta) {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px}
+  .ask #f-date {min-width:0;max-width:100%;padding-inline:3px}
+}
+
+body:has(#star-passage[open]) {overflow:hidden}
+#star-passage {
+  position:fixed;inset:0;width:100%;height:100%;height:100dvh;
+  max-width:none;max-height:none;padding:0;margin:0;border:0;
+  overflow:hidden;background:#163772;color:#fff;
+}
+#star-passage::backdrop {background:#142651}
+#star-passage button {
+  position:absolute;right:max(18px,env(safe-area-inset-right));top:calc(16px + env(safe-area-inset-top));
+  border:1px solid #fffc;border-radius:28px;padding:0 17px;min-height:42px;
+  color:white;background:#10254e66;font:500 15px var(--song);letter-spacing:.08em;cursor:pointer
+}
+#star-passage button:focus-visible {outline:2px solid white;outline-offset:4px}
+
+/* 谶录中的两页共用文档滚动。 */
+.history.on {max-width:1100px}
+.history #hist-title {text-align:center;font:600 clamp(28px,3.4vw,40px)/1.3 var(--song);letter-spacing:.15em;text-indent:.15em}
+.hist-switch {display:flex;justify-content:center;gap:8px;margin:14px auto 22px}
+.history .hist-cols {display:block}
+.history .hist-head {align-items:center}
+.history .hist-sub {margin:0}
+.history .hist-rack {position:static;overflow:visible;max-height:none;max-width:760px;margin:0 auto}
+.history .rk-stage {width:100%}
+.hi-q {overflow-wrap:anywhere}
+@media(min-width:761px){.history .hi-res {grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.history .hi-res {grid-template-columns:minmax(0,1fr)}}
+
+/* 松石祥云完整保留在页脚，只拉伸中间的空白宣纸。 */
+#slips .slip-cn {padding-bottom:calc(63 * var(--paper-unit))}
+#slips .slip-cn::before {
+  border-image-slice:28% 0 23% fill;
+  border-image-width:calc(77 * var(--paper-unit)) 0 calc(63 * var(--paper-unit))
+}
+@media(max-width:849px){
+  #slips .slip-cn {padding-top:calc(40 * var(--paper-unit))}
+  #slips .slip-cn::before {border-image-width:calc(62 * var(--paper-unit)) 0 calc(63 * var(--paper-unit))}
+}
+
+/* 与同场塔罗使用相同尺寸。按原图 436 × 989 切出绳结和波纹，仅纸芯伸缩。 */
+.draw .paper-jp::after {
+  background:none;
+  border-image:var(--sheet) 294 0 130 fill / 67.43cqw 0 29.82cqw stretch;
+}
+.draw .rite.box .paper-jp {filter:drop-shadow(1px 2px 1px #4a223e4f) drop-shadow(1px 8px 5px #49233d36)}
+.draw .paper-jp::before {
+  content:"";position:absolute;inset:21% 4% 24%;z-index:0;pointer-events:none;
+  background:url(../assets/deco/silk-clouds.webp) center/230px auto;
+  mix-blend-mode:multiply;opacity:.43;mask-image:linear-gradient(transparent,#000 24% 75%,transparent)
+}
+.draw .omikuji-case img {object-fit:contain}
+#slips .slip-jp {padding-top:calc(50 * var(--paper-unit));padding-bottom:calc(50 * var(--paper-unit))}
+#slips .slip-jp::before {
+  border-image-width:calc(88.88 * var(--paper-unit)) 0 calc(60.21 * var(--paper-unit));
+  filter:url(#paper-sakura) drop-shadow(1px 2px 1px #51364555) drop-shadow(0 6px 6px #32173435)
+}
+#slips .slip-jp::after {
+  display:block;opacity:.49;
+  background:linear-gradient(105deg,#e0c5cf52,transparent 28% 70%,#b399b434),url(../assets/deco/silk-clouds.webp) center top / 380px auto repeat;
+}
+
+/* 弦月与星盘。背景随按钮伸缩，保留原文字和键盘焦点。 */
+:root {
+  --crescent:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23efcd88' d='M21 3A15 15 0 1 0 33 24A14 14 0 0 1 21 3Z'/%3E%3Cpath fill='%23ffedbd' d='M24 6Q25 15 32 15Q25 16 24 24Q23 16 16 15Q23 14 24 6M11 1l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z'/%3E%3C/svg%3E");
+  --orbit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 68 48'%3E%3Cg stroke='%23eec179' stroke-opacity='.65' stroke-width='.7' fill='none' transform='translate(61 29)'%3E%3Ccircle r='23'/%3E%3Ccircle r='19' stroke-dasharray='1 3'/%3E%3Ccircle r='12'/%3E%3Cellipse rx='53' ry='10' transform='rotate(-19)'/%3E%3C/g%3E%3Cpath fill='%23fbd996' d='M38 8Q39 19 46 19Q39 20 38 30Q37 20 30 19Q37 18 38 8'/%3E%3C/svg%3E");
+  --night-btn:radial-gradient(ellipse at 46% 110%,#526f9a,transparent 70%),linear-gradient(120deg,#18274a,#294578 56%,#222e50);
+  --day-btn:linear-gradient(125deg,#fff9e8,#fbefd6 68%,#e8cfa7);
+}
+#main :where(.actions .btn:not(.start-divination),.book-links a,.turn-meaning button,.hist-switch a,.hi-act .btn,.hist-empty a,.slip-foot .btn,.rack-line a,.item .btn:not([data-act=lookup]),.aside a,[id=b-demo],.read-next,[data-act=variant],.dm-ev,.map-read,.sources a[href^="#"],.empty a[href^="#"]) {
+  --button-base:var(--night-btn);
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:43px;max-width:100%;padding:8px 35px 8px 38px;
+  border:1px solid #bd9557;border-radius:999px;
+  background:var(--crescent) 12px center/19px 19px no-repeat,var(--orbit) right -10px center/auto 43px no-repeat,var(--button-base);
+  box-shadow:inset 0 0 0 2px #ffdf9c32,0 4px 9px -4px #19325770;
+  text-align:center;text-decoration:none;text-shadow:none;color:#fff8e8;
+  font:600 15px/1.45 var(--song);letter-spacing:.04em;cursor:pointer;
+  transition:transform .2s,box-shadow .2s
+}
+#main :is(.actions .ghost,.book-links a,.turn-meaning button,.hist-switch a:not([aria-current=page]),.hi-act [data-act=tie],.aside a,[id=b-demo],.read-next,.rack-line a,.dm-ev,.map-read,.sources a[href^="#"]) {
+  --button-base:var(--day-btn);color:#553720;
+  background-blend-mode:multiply,multiply,normal;box-shadow:inset 0 0 0 2px #fff9,0 4px 9px -5px #5433156e;
+}
+#main .hist-switch a {min-width:clamp(116px,19vw,166px);font-size:17px}
+#main .result>.actions .btn {min-width:clamp(130px,35vw,176px);min-height:50px;font-size:17px}
+#main .result>.actions {gap:12px}
+#main .book-links {justify-content:center;gap:10px}
+#main .dm-evs {flex-wrap:wrap;max-width:100%;margin:4px 0}
+#main .dm-ev {padding-inline:29px 17px;font-size:14px;min-height:38px;background-position:7px center,right -12px center,center;background-size:15px 15px,auto 75%,auto}
+#dh-nav button[aria-pressed=true] small {color:#ffdc94}
+#main .turn-meaning button {margin-bottom:10px}
+#main .aside {white-space:nowrap}
+#main .aside :is(a,[id=b-demo]) {font-size:14px;min-height:36px;padding:6px 16px 6px 29px;background-size:15px 15px,auto 80%,auto;background-position:8px center,right -12px center,center}
+#main .hi-act .btn {font-size:14px;min-height:40px;padding-inline:33px 26px}
+#main .slip-foot .btn:disabled {opacity:.75;cursor:default}
+#main :is(.actions .btn,.book-links a,.turn-meaning button,.hist-switch a,.hi-act .btn,.hist-empty a,.slip-foot .btn,.rack-line a,.item .btn:not([data-act=lookup]),.aside a,[id=b-demo],.read-next,[data-act=variant],.dm-ev,.map-read):is(:hover,:focus-visible):not(:disabled) {
+ transform:translateY(-2px);box-shadow:inset 0 0 0 2px #ffdd9a50,0 4px 12px #8a622645
+}
+@media(min-width:850px){#main #slips .read-next {display:none}}
+@media(min-width:901px){#main .dm-stage .map-read {display:none}}
+@media(max-width:849px){
+  #main #slips .read-next {display:flex;width:fit-content;margin:14px auto 0;font-size:14px}
+  /* 「系到签架」与「继续读」上下同宽 */
+  #main #slips :is(.slip-foot .btn,.read-next) {width:184px;min-width:0;box-sizing:border-box;justify-content:center;padding-inline:12px}
+  #main #slips .slip-foot + .read-next {margin-top:10px}
+  #main .book-links a {width:100%;max-width:320px}
+  #main .result>.actions .btn {padding-inline:32px 26px;font-size:16px}
+  #main .dm-stage .map-read {padding-inline:25px 12px;background-position:5px center,right -15px center,center;background-size:15px 15px,auto 75%,auto}
+}
+@media(max-width:520px){
+  .ask .aside {left:auto;right:12px;transform:none}
+  #main .hi-act .btn {padding-inline:25px 14px;background-position:5px center,right -12px center,center;background-size:14px 14px,auto 75%,auto}
+}
+@media(max-width:355px){
+  .ask .motto-hero {display:none}
+  .ask .aside {right:50%;transform:translateX(50%)}
+}
+
+/* 紧凑导航只在选中项显示星轨，给小屏留出字宽。 */
+body[data-view] .top nav a[aria-current=page],
+#reading-nav button[aria-pressed=true],.ex-tabs button[aria-selected=true],
+#main #ex-var #dh-nav button[aria-pressed=true] {
+  background:var(--orbit) right -15px center/auto 32px no-repeat,var(--night-btn);
+  color:#fff5db;text-shadow:none;border-radius:24px;
+  box-shadow:inset 0 0 0 1px #d6ae71,0 3px 9px #4230192b
+}
+@media(max-width:420px){
+  .top nav a {min-width:clamp(36px,10.5vw,44px);justify-content:center}
+  body[data-view] .top nav a[aria-current=page],.ex-tabs button[aria-selected=true] {
+    background-position:right -19px center,center
   }
-  @keyframes gilt-shine {
-    from { background-position: center bottom; }
-    to { background-position: center 35%; }
-  }
 }
-.fortune-egg::backdrop { background: #101735aa; backdrop-filter: blur(5px); }
-.fortune-egg[open] { animation: fortune-appear .5s ease-out both; }
-.fortune-egg-content { display: grid; grid-template-columns: 1fr 1.1fr; gap: 20px; align-items: center; }
-.fortune-egg h2 { font-size: clamp(30px, 5vw, 56px); text-wrap: balance; color: #fff0d2; line-height: 1.23; }
-.fortune-egg.lucky h2 {
-  background: linear-gradient(175deg, #fff3c7 12%, #efca83 48%, #d6a263 92%);
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 2px 6px #ffcc7155);
+
+/* 吉凶得分与彩蛋：≥80「上上之兆」，≤30「否极泰来」。不用贴图，画面全由站内 AI 素材（星盘、明月、牡丹灯、如意云、星芒）与 CSS 叠出。 */
+.fortune-score {margin:.65em 0 0;color:#253964}
+.fortune-score strong {font:700 1.8em/1 var(--latin);margin:0 .25em}
+.fortune-score small {display:block;color:#495b77;margin-top:.3em}
+.fortune-egg {border:0;padding:0;background:transparent;overflow:visible;width:88vw;max-width:372px;color:#f6e9c8}
+.fortune-egg::backdrop {background:rgba(12,18,44,.72)}
+.egg-card {position:relative;padding:18px 22px 22px;border-radius:22px;text-align:center;overflow:hidden;
+  background:linear-gradient(180deg,rgba(18,27,66,.55),rgba(18,26,62,.92) 58%),url(../assets/moon/night-tall.webp) center 30%/cover;
+  box-shadow:inset 0 0 0 1px #e8c77c,inset 0 0 0 7px rgba(18,27,66,.85),inset 0 0 0 8px rgba(232,199,124,.55),inset 0 2px 0 9px rgba(255,255,255,.06),
+    0 2px 0 #9b7a3d,0 6px 0 #6f5527,0 34px 60px -14px rgba(0,0,0,.7)}
+.egg-card:before {content:"";position:absolute;left:-60%;top:0;width:45%;height:100%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,240,200,.16),transparent);transform:skewX(-18deg)}
+.egg-art {position:relative;height:178px;margin:0 auto 4px;width:178px}
+.egg-art i {position:absolute;display:block;background-repeat:no-repeat;background-position:center;background-size:contain}
+.egg-ring {left:0;top:0;width:178px;height:178px;background-image:url(../assets/moon/dial.webp);filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+.egg-orb {left:35px;top:35px;width:108px;height:108px;background-image:url(../assets/moon/moon.webp);border-radius:50%;
+  box-shadow:0 0 30px 6px rgba(255,226,150,.45)}
+.egg-cloud {left:-40px;bottom:-6px;width:258px;height:62px;background-image:url(../assets/deco/ruyi-pearl.webp);opacity:.35}
+.egg-star {width:18px;height:21px;background-image:url(../assets/moon/star.webp)}
+.egg-star.s1 {left:-14px;top:24px}.egg-star.s2 {right:-18px;top:8px;width:24px;height:28px}
+.egg-star.s3 {right:-6px;bottom:34px;width:13px;height:15px}.egg-star.s4 {left:6px;bottom:14px;width:11px;height:13px}
+.egg-kicker {margin:0;font:14px/1.4 var(--sans);letter-spacing:.5em;text-indent:.5em;color:#d9c08a}
+.fortune-egg h2 {margin:.1em 0 0;font:700 40px/1.2 var(--song-tc),var(--song),serif;letter-spacing:.14em;text-indent:.14em;
+  color:#f3d58f;background:linear-gradient(180deg,#fff3cf,#f0c96f 48%,#b98633 52%,#f6dc98);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 2px 0 rgba(60,40,10,.55))}
+.egg-score {margin:.2em 0 0;color:#e9dcc0}
+.egg-score strong {font:600 46px/1 var(--latin);color:#fff3d6;text-shadow:0 0 18px rgba(255,214,120,.55)}
+.egg-score span {font:16px var(--latin);margin-left:.3em;opacity:.8}
+.egg-line {margin:.7em auto 1.1em;max-width:16em;white-space:pre-line;font:16px/1.75 var(--song),serif;color:#efe4cc}
+.egg-btn {min-height:46px;padding:10px 34px;border:0;border-radius:999px;font:600 16px var(--sans);letter-spacing:.2em;cursor:pointer;color:#1b2552;
+  background:linear-gradient(180deg,#fff0c4,#e6be69 55%,#c99a45);box-shadow:inset 0 1px 0 #fff8e4,0 3px 0 #8f6b2c,0 10px 18px -6px rgba(0,0,0,.6)}
+.egg-btn:active {transform:translateY(2px);box-shadow:inset 0 1px 0 #fff8e4,0 1px 0 #8f6b2c,0 6px 12px -6px rgba(0,0,0,.6)}
+
+/* 低分：暮色里一盏牡丹灯，如意云在灯下流过 */
+.fortune-egg.unlucky .egg-card {color:#3c2a20;
+  background:linear-gradient(180deg,rgba(255,250,240,.2),rgba(251,243,226,.92) 46%,#fbf3e2),url(../assets/bg/river-scroll.webp) center bottom/cover,#fbf3e2;
+  box-shadow:inset 0 0 0 1px #c99f5c,inset 0 0 0 7px rgba(251,243,226,.9),inset 0 0 0 8px rgba(168,50,43,.55),inset 0 10px 24px rgba(255,255,255,.6),
+    0 2px 0 #d7b77d,0 6px 0 #a5824a,0 34px 60px -14px rgba(20,14,8,.65)}
+.fortune-egg.unlucky .egg-art:before {content:"";position:absolute;left:14px;top:10px;width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,190,110,.55),rgba(255,170,90,.18) 45%,transparent 70%)}
+.fortune-egg.unlucky .egg-ring {opacity:.16;filter:none}
+.fortune-egg.unlucky .egg-orb {left:57px;top:6px;width:64px;height:105px;border-radius:0;box-shadow:none;background-image:url(../assets/moon/peony.webp);
+  transform-origin:50% 0;filter:drop-shadow(0 8px 10px rgba(120,40,10,.35))}
+.fortune-egg.unlucky .egg-cloud {opacity:.9;bottom:2px}
+.fortune-egg.unlucky .egg-star {opacity:.75}
+.fortune-egg.unlucky .egg-kicker {color:#9a7443}
+.fortune-egg.unlucky h2 {color:#9b2c22;background:linear-gradient(180deg,#c2453a,#8e231b 55%,#6e1a14);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 1px 0 rgba(255,240,210,.9))}
+.fortune-egg.unlucky .egg-score {color:#7a5b3e}
+.fortune-egg.unlucky .egg-score strong {color:#5d3b26;text-shadow:0 2px 0 rgba(255,255,255,.7)}
+.fortune-egg.unlucky .egg-line {color:#4a3528}
+.fortune-egg.unlucky .egg-btn {color:#fbf0d8;background:linear-gradient(180deg,#3a4f8c,#24346a 60%,#1b2752);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 3px 0 #111a3b,0 10px 18px -6px rgba(20,20,40,.55)}
+
+@media (prefers-reduced-motion:no-preference){
+  .fortune-egg[open] .egg-card {animation:egg-rise .9s cubic-bezier(.2,.9,.25,1.15) both;transform-origin:50% 100%}
+  .fortune-egg[open] .egg-card:before {animation:egg-sheen 3.6s 1s ease-in-out infinite}
+  .fortune-egg[open] .egg-ring {animation:egg-spin 40s linear infinite}
+  .fortune-egg.lucky[open] .egg-orb {animation:egg-glow 3.2s ease-in-out infinite}
+  .fortune-egg.unlucky[open] .egg-orb {animation:egg-swing 3.4s ease-in-out infinite}
+  .fortune-egg.unlucky[open] .egg-cloud {animation:egg-drift 7s ease-in-out infinite alternate}
+  .fortune-egg[open] .egg-star {animation:egg-twinkle 2.4s ease-in-out infinite}
+  .fortune-egg[open] .egg-star.s2 {animation-delay:.7s}.fortune-egg[open] .egg-star.s3 {animation-delay:1.3s}.fortune-egg[open] .egg-star.s4 {animation-delay:1.9s}
 }
-.fortune-egg p { font-size: 18px; }
-.fortune-egg img {
-  width: min(100%, 230px);
-  max-height: 38dvh;
-  object-fit: contain;
-  justify-self: center;
-  border-radius: 14px;
-  box-shadow: 0 8px 28px #0d153a84;
+@keyframes egg-rise {0%{opacity:0;transform:perspective(900px) translateY(46px) rotateX(28deg) scale(.9)}60%{opacity:1}100%{transform:perspective(900px) translateY(0) rotateX(0) scale(1)}}
+@keyframes egg-sheen {0%{left:-60%}55%,100%{left:130%}}
+@keyframes egg-spin {to{transform:rotate(360deg)}}
+@keyframes egg-glow {0%,100%{box-shadow:0 0 26px 4px rgba(255,226,150,.38)}50%{box-shadow:0 0 42px 12px rgba(255,226,150,.62)}}
+@keyframes egg-swing {0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes egg-drift {from{transform:translateX(-10px)}to{transform:translateX(14px)}}
+@keyframes egg-twinkle {0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+
+/* 签架：手机上不设；电脑上铺满全屏，不要白色底块，直接融进背景 */
+@media(max-width:849px){
+  .hist-switch,#rack-panel,.rack-line,[data-act=tie],#slips .slip-foot {display:none!important}
+  .slip-foot + .read-next {margin-top:14px}
 }
-.fortune-egg[open] img { animation: fortune-float .7s .08s ease-out both; }
-.fortune-egg button { cursor: pointer; border: 1px solid #ffe1ab9e; border-radius: 20px; background: #fff5ce1c; padding: 6px 19px; }
-@keyframes fortune-appear { from { opacity: 0; transform: translateY(12px) scale(.97); } }
-@keyframes fortune-float { from { opacity: 0; transform: translateY(15px); } }
-@media (max-width: 600px) {
-  .result.has-fortune::before {
-    background-image: linear-gradient(#b4ddf346, #9dd6f34f), url(../assets/fortune/aqua-mobile.webp);
-  }
-  .result.has-fortune::after {
-    background-image: linear-gradient(#10194355, #10183ca6), url(../assets/fortune/night-mobile.webp);
-  }
-  .fortune-egg-content { grid-template-columns: 1fr; gap: 12px; text-align: center; }
-  .fortune-egg img { grid-row: 1; max-width: 68vw; }
-  .fortune-egg.lucky {
-    background: linear-gradient(transparent, #10173beb 65%), url(../assets/fortune/night-mobile.webp) center / cover;
-  }
+@media(min-width:850px){
+  body[data-journal=rack] .history.on {max-width:none;padding-inline:clamp(16px,3vw,48px)}
+  body[data-journal=rack] .history .hist-rack {max-width:min(1500px,100%,calc((100vh - 330px) * 1.5));background:none;box-shadow:none;border-radius:0;padding:0}
+  body[data-journal=rack] .history .rk-frame {-webkit-mask-image:radial-gradient(120% 100% at 50% 45%,#000 62%,transparent 100%);mask-image:radial-gradient(120% 100% at 50% 45%,#000 62%,transparent 100%)}
 }
-@media (forced-colors: active) { .fortune-egg.lucky h2 { color: CanvasText; } }
+
+/* 签面与正文：手写楷体。佑字·祝（日本毛笔楷书）排繁体与假名；
+   它没有的简体字由马善政毛笔楷书补，两款都没有的繁体字由霞鹜文楷 TC 补。三款均为 SIL OFL 1.1，只裁出网站用到的字。 */
+@font-face {font-family:"Yuji Syuku";src:url(../fonts/yuji-syuku.woff2) format("woff2");font-display:swap}
+@font-face {font-family:"Ma Shan Zheng";src:url(../fonts/mashanzheng.woff2) format("woff2");font-display:swap}
+@font-face {font-family:"WenKai Fill";src:url(../fonts/wenkai-tc-fill.woff2) format("woff2");font-display:swap}
+:root {
+  --lot-font:"Yuji Syuku","Ma Shan Zheng","WenKai Fill",var(--song);
+  --tarot-font:var(--lot-font);
+  --reading-size:16.64px;
+  --note-size:14.56px
+}
+@media(max-width:849px){
+  :root {--reading-size:15.6px;--note-size:13.6px}
+}
+
+/* 签诗与正文。标题、菜单操作和图表坐标保留原有字形。 */
+#main :is(.echo,.r-meta,.hist-sub,.hist-note,.hi-q,.rk-sub,.hist-empty p,.rk-detail p,.dh-note,.rack-line),
+#main :is(.sources,.ex-panel) :is(p,blockquote,dd,li,td,figcaption),
+#main :is(.poem,.lines,.vc-lines,.dh-poem,.dm-lot,.atlas-verses,.rk-detail,.rk-n),
+#main :is(.vc-lines,.dh-poem,.dm-lot,.atlas-verses) :is([lang],em),
+#main :is(.slip .sec p,.slip .tag,.slip .basis dd,.basis .link,.vnote,.vnote button),
+#main :is(.slip .facts,.facts small,.facts .grade,.egg-line),
+#compare :is(blockquote,h4,small,.balance b),
+#altar :is(.rite-cap,.rite-cap small,.rite-out,.rite-out small,.cn-opt,.cn-pick summary span),
+#slips .slip:not(.slip-tarot) .slip-head b,
+.hr:not(.hr-tarot) :is(span,small,.rank),.rk-detail .rkd-head > *,
+.draw .paper :is(b,p,span,strong),#slips .paper :is(p,span) {font-family:var(--lot-font)}
+#altar .deck :is(.rite-cap,.rite-out,small),.hr-tarot :is(span,small),
+#main .slip-tarot :is(.slip-head b,.slip-head span,.tarot-name,.tarot-name small) {font-family:var(--tarot-font)}
+#main :is(.sources,.ex-panel) :is(p,blockquote,dd,li,td,figcaption),
+#main .slip :is(.sec p,.tag),#compare blockquote,.egg-line {
+  font-size:var(--reading-size);overflow-wrap:anywhere
+}
+#main :is(.basis dl,.basis dd,.basis .link,.vnote,.vnote button,.r-meta,.hist-sub,.hist-note),
+#main :is(.dm-note,.dm-title p,.dm-stat p,.dm-cols p,.dh-header p,.rk-detail .muted),
+#main .slip :is(.grade,.cite),#compare small {font-size:var(--note-size)}
+#main .slip .basis .orig {font-size:17.6px}
+#main .vnote button {padding:0;line-height:inherit;white-space:nowrap}
+#main .vnote {line-height:1.7;text-wrap:balance}
+#slips :is(.facts,.tarot-name) {font-size:clamp(17.6px,1.6vw,19.76px);text-wrap:balance}
+#slips :is(.facts,.tarot-name) small {font-size:15.6px}
+#slips .facts .grade {margin:0}
+#main .slip .sec :is(h4,summary) {font-size:15.6px}
+#main .slip .flip-read b {font-size:13.6px}
+#main .echo {font-size:clamp(13.6px,3.92vw,18.72px);text-wrap:balance}
+#main .egg-line {font-size:clamp(13.6px,4vw,16.64px)}
+#main .hi-q {font-size:clamp(16px,1.6vw,18.4px);overflow-wrap:anywhere}
+#main :is(.rk-sub,.rack-line,.dh-note) {font-size:var(--note-size)}
+#main .hr :is(span,small) {white-space:normal;overflow-wrap:anywhere;text-wrap:pretty}
+#main .hr span {font-size:17.6px}
+#main .hr small {font-size:13.6px}
+#main .rkd-head {justify-content:center;gap:.38em;flex-wrap:wrap}
+#main .rkd-head > * {font-size:19.2px}
+#main .rk-detail .poem,#main .dm-poem.v {font-size:clamp(16.8px,5.04vw,20.8px);max-height:none}
+#main .dh-poem div[lang] {font-size:clamp(16.8px,3.84vw,22.4px)}
+#compare h3 {text-wrap:balance}
+#compare .balance {margin-bottom:18px}
+#compare .balance b {font-size:16px}
+#compare .book-grid h4 {font-size:16.64px}
+#compare .book-bar button {font-size:clamp(12px,3.2vw,14.4px)}
+#compare blockquote {line-height:1.72}
+@media(max-width:849px){
+  #slips .slip,#compare {scroll-margin-top:calc(var(--hdr) + env(safe-area-inset-top))}
+}
+
+/* 手写楷体只有一个字重，不让浏览器模拟加粗。 */
+#main :is(.slip-head b,.facts,.grade,.tag,.tarot-name,.cn-opt),
+.draw .paper :is(b,strong) {font-synthesis:none;font-weight:400}
+@media(min-width:601px){
+  #altar :is(.rite-out,.rite-cap) small {color:#354561}
+  #altar .rite-cap {margin-block:10px}
+}
+#main .slip .sec p {line-height:1.9;letter-spacing:.025em;text-wrap:pretty}
+#slips .slip-head b {font-size:clamp(16px,calc(5.6 * var(--paper-unit)),20px)}
+#slips .slip-head span {font-size:13px}
+#slips .slip-main {gap:16px}
+#slips .slip .sec {margin-top:16px;padding-top:16px}
+#slips .slip {padding-inline:11%}
+@media(max-width:849px){
+  #slips .slip-main {gap:10px;padding-top:12px}
+  #slips .slip .sec {margin-top:14px;padding-top:12px}
+}
+
+/* 四列同宽。七言留足七字和字距，五言加大行间留白。 */
+#slips .paper {width:min(100%,256px);height:280px}
+#slips .paper p span {font-size:min(12.48cqw,28.7px);letter-spacing:.19em}
+#slips .paper-jp p span {letter-spacing:.4em}
+@media(max-width:849px){
+  #slips .paper {height:calc(var(--h)*1.12);width:min(100%,var(--h))}
+  #slips .paper p span {font-size:10.92cqw;letter-spacing:.19em}
+  #slips .slip-jp .paper {height:var(--h)}
+  #slips .slip-jp .paper p span {letter-spacing:.36em}
+}
+
+/* 摇签和全屏揭晓共用的小签纸 */
+.draw .paper-cn b {font-size:8.4cqw;top:13.6%}
+.draw .paper-cn p {top:-2%}
+.draw .paper-cn p span {font-size:11.44cqw;letter-spacing:.14em}
+/* 签号等级不做模拟粗体。 */
+.draw .paper-jp b,.jp-verdict,.rkd-head .seal {
+  font-weight:400;font-synthesis:none
+}
+.draw .paper-jp b {top:21%;font-size:8cqw;letter-spacing:.015em}
+.draw .paper-jp strong {top:28.7%;font-size:11.44cqw}
+.draw .paper-jp p {top:15%;height:44%}
+.draw .paper-jp p span {width:19%;font-size:11.44cqw;letter-spacing:.18em}
+#altar .rite {text-align:center;justify-items:center;letter-spacing:.035em}
+#altar :is(.rite-cap,.rite-out) {width:100%;line-height:1.55;text-align:center;text-wrap:balance}
+#altar .rite-cap {font-size:clamp(15.2px,2vw,18.72px)}
+#altar .rite-out {font-size:clamp(15.2px,2.16vw,22.88px)}
+#altar .rite-cap small,#altar .rite-out small {font-size:clamp(12.8px,1.6vw,14.56px)}
+#altar .rite-source {text-wrap:balance}
+#altar .rite-source span {display:inline-block;white-space:nowrap}
+#slips .slip-tarot .flip-read b {color:#ffe1a3}
+#r-meta {display:flex;flex-wrap:wrap;column-gap:.9em;overflow-wrap:anywhere}
+#r-meta span {text-wrap:balance}
+@media(min-width:901px){
+  body[data-view=result] .top {background:linear-gradient(#eff4faf7 0%,#eff4faf0 68%,transparent)}
+}
+@media(min-width:601px){
+  #altar .rite-stage {grid-row:span 1}
+  #altar .jp-verdict {font-size:clamp(13.6px,2.04vw,22.88px)}
+  #altar .cn-pick {left:calc(50% + clamp(49px,6.4vw,86px))}
+  #altar .cn-pick-menu {top:calc(50% + 105px);transform:translateX(-79%)}
+}
+@media(min-width:601px) and (max-height:820px){
+  .view.draw {padding-top:calc(var(--hdr) + 8px);padding-bottom:12px}
+  #draw-title {font-size:clamp(24px,3.68vh,32px)}
+  #altar {margin:12px auto}
+  #altar .rite-stage {min-height:286px;height:calc(var(--h) + 10px)}
+  #altar .rite-cap {margin-block:8px}
+  .view.draw .actions {margin-top:12px}
+}
+#altar .rite-out small {margin-top:.32em}
+#altar .cn-pick summary span {font-size:16px;letter-spacing:.04em}
+#altar .cn-pick-menu {gap:2px}
+#altar .cn-opt {font-size:15.6px;padding:8px 10px;min-height:44px}
+#altar .cn-opt[aria-pressed=true] {font-weight:600}
+.jp-verdict {display:inline-flex;align-items:baseline;justify-content:center;gap:.24em;white-space:nowrap}
+.jp-verdict i {font:700 .86em/1 Georgia,serif;align-self:center}
+@media(max-width:849px){
+  #altar .cn-pick summary span {font-size:14.4px}
+  #altar .cn-opt {font-size:14.4px;padding:7px 9px}
+
+  #altar .rite {min-width:0}
+}
+@media(min-width:601px) and (max-width:760px){
+  #altar .cn-pick {left:auto;right:0}
+  #altar .cn-pick summary {width:33px}
+  #altar .cn-pick-menu {left:auto;right:0;transform:none;padding:4px;gap:0}
+  #altar .cn-opt {font-size:13.6px;padding-inline:6px}
+}
+@media(max-width:600px){
+  #altar .rite {grid-template-columns:36% minmax(0,1fr);grid-template-rows:auto auto;gap:7px 10px;padding:11px 15px}
+  #altar .rite-stage {grid-area:1/1/3/2}
+  #altar .rite-cap {grid-column:2;align-self:end;font-size:clamp(14.4px,4.24vw,16.8px)}
+  #altar .rite-out {grid-column:2;align-self:start;font-size:clamp(13.6px,4.24vw,16.8px)}
+  #altar .rite:not(.done) .rite-cap {grid-row:1/3;align-self:center}
+  #altar .rite:not(.done) .rite-out {display:none}
+  #altar .rite-cap small,#altar .rite-out small {font-size:clamp(12px,3.24vw,12.8px)}
+  #altar .rite-source {line-height:1.25}
+  #altar .rite.done {--h:clamp(116px,min(42vw,18svh),174px)}
+  #altar .rite.done .rite-stage {height:var(--h)}
+  #altar .cn-pick {left:calc(100% - 12px)}
+  #altar .tube:has(.cn-pick[open]) {padding-bottom:74px}
+  #altar .cn-pick-menu {top:calc(50% + var(--h)*.5 + 10px);left:calc(50% + 12vw - 8px);transform:translateX(-50%)}
+  #altar .cn-pick summary {padding-block:8px}
+  #altar .rite-source span {display:block}
+  #altar .rite-source {margin:4px auto 3px}
+  #main .r-score-row {justify-content:center;gap:7px}
+  #main .r-score-row > * {margin:0}
+  #main .r-actions {justify-content:center;gap:6px}
+  #main .r-actions .btn {margin:0;padding-inline:clamp(24px,7.6vw,34px)}
+  #r-meta {justify-content:center;text-align:center}
+  #main .fs-label {text-align:center}
+  #r-q {text-align:center}
+  #main .r-meta {font-size:clamp(12px,3.28vw,13.6px)}
+  #main .r-score-row .fortune-score {font-family:var(--lot-font)}
+  #main .draw .actions {margin-top:12px}
+  #main .draw h2 {line-height:1.45;font-size:21px}
+  #main .draw .echo {line-height:1.5}
+  #main .ask #ask-form .date-row:has(.date-meta) {grid-template-columns:124px minmax(0,1fr);gap:8px}
+  #main .ask .date-meta {white-space:normal;overflow-wrap:anywhere}
+  #main .ask .date-meta .lunar {word-break:normal}
+  #altar .box .jp-verdict {font-size:min(1em,4vw)}
+}
+
+/* 结果页：运势得分与两个按钮同一行 */
+.r-score-row {display:flex;flex-wrap:wrap;align-items:center;margin-top:8px}
+.r-score-row > * {margin:5px 16px 5px 0}
+#main .r-score-row .fortune-score {font:600 17px/1.5 var(--song);color:#253964}
+.fortune-score .fs-label {display:block;font-size:13px;font-weight:400;letter-spacing:.3em;color:#6a6f88}
+.fortune-score .fs-item {white-space:nowrap}
+.fortune-score .fs-item b {font:700 22px var(--latin);margin-left:4px}
+.fortune-score i {font-style:normal;margin:0 10px;color:#b9a06a}
+#main .r-actions {margin-top:0;justify-content:flex-start}
+.r-actions {display:flex;flex-wrap:wrap}
+.r-actions .btn + .btn {margin-left:10px}
+#r-q[hidden] {display:none}
+
+/* 悬浮水晶球：有签文时，在其他页面随时回到结果 */
+.crystal-return {position:fixed;left:50%;bottom:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;
+  display:flex;align-items:center;padding:5px 16px 5px 5px;border:1px solid #d9bd7c;border-radius:999px;cursor:pointer;
+  background:linear-gradient(180deg,#22336ef2,#18244ff2);color:#f6e7c1;font:600 14px/1 var(--song);letter-spacing:.12em;
+  box-shadow:0 10px 26px -8px rgba(16,24,60,.6),inset 0 1px 0 rgba(255,255,255,.18)}
+.crystal-return[hidden] {display:none}
+.crystal-orb {position:relative;width:38px;height:38px;margin-right:10px;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#fff 0 7%,#e4edff 16%,#9bb6ee 38%,#4f6cc0 62%,#283b86 82%,#1b2656);
+  box-shadow:0 0 0 2px #e6c980,0 4px 0 1px #9c7a3c,0 0 16px 3px rgba(158,190,255,.55),inset -4px -6px 10px rgba(10,16,48,.45)}
+.crystal-orb:after {content:"";position:absolute;left:9px;right:9px;bottom:-9px;height:6px;border-radius:0 0 8px 8px;background:linear-gradient(#e9cd86,#a07c3a)}
+.crystal-return:hover .crystal-orb,.crystal-return:focus-visible .crystal-orb {box-shadow:0 0 0 2px #f2d896,0 4px 0 1px #9c7a3c,0 0 24px 6px rgba(170,200,255,.8),inset -4px -6px 10px rgba(10,16,48,.45)}
+@media (prefers-reduced-motion:no-preference){.crystal-orb {animation:crystal-glow 3.2s ease-in-out infinite}}
+@keyframes crystal-glow {50%{box-shadow:0 0 0 2px #e6c980,0 4px 0 1px #9c7a3c,0 0 26px 7px rgba(158,190,255,.8),inset -4px -6px 10px rgba(10,16,48,.45)}}
+#slips .flip-read {margin-top:10px;padding-top:8px;border-top:1px dashed #b9a06a66}
+#slips .flip-read b {display:block;margin-bottom:2px;font:600 13px var(--song);letter-spacing:.2em;color:#8a6d3b}
+.mobile-only {display:none}
+@media(max-width:849px){.mobile-only {display:inline}}
+
+/* 勘文·塔罗样签：左右滑动 / 切换样签 */
+#ex-tarot .tarot-result {touch-action:pan-y}
+#ex-tarot .tarot-result.slide-next .slip {animation:tarot-in-r .38s ease-out}
+#ex-tarot .tarot-result.slide-prev .slip {animation:tarot-in-l .38s ease-out}
+@keyframes tarot-in-r {from{opacity:0;transform:translateX(48px)}to{opacity:1;transform:none}}
+@keyframes tarot-in-l {from{opacity:0;transform:translateX(-48px)}to{opacity:1;transform:none}}
+.tarot-dots {display:flex;justify-content:center;margin:18px 0 4px}
+.tarot-dot {width:8px;height:8px;margin:0 6px;padding:0;border:1px solid #b8934a;border-radius:50%;background:transparent;cursor:pointer;transition:background .2s,transform .2s}
+.tarot-dot.on {background:#b8934a;transform:scale(1.25)}
+@media (prefers-reduced-motion:reduce) {#ex-tarot .tarot-result .slip {animation:none!important}}
+
+/* 今日运势：中式、日式各占一半的总得分 */
+.fortune-score .fs-total b {color:#a8432f}

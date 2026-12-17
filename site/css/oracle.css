@@ -1,0 +1,218 @@
+/* 星海浮签 · 同一触点分出三道轨迹。 */
+#star-passage, #star-passage::backdrop {background:#050b25}
+#star-passage button {top:auto;bottom:max(16px,env(safe-area-inset-bottom));background:#10163692}
+.draw.oracle-stage {
+  --spread:min(30vw,43dvh);
+  --paper-h:min(44vw,39dvh);
+  --cloud:min(38vw,48dvh);
+  position:absolute;inset:0;isolation:isolate;overflow:hidden;
+  padding:0;min-height:0;opacity:0;pointer-events:none
+}
+.oracle-stage.running {animation:oracle-fade 6s both}
+.oracle-stage img {display:block;max-width:none;user-select:none}
+.oracle-far,.oracle-field,.oracle-near {
+  position:absolute;inset:0;transition:transform .42s ease-out
+}
+.oracle-river {
+  position:absolute;width:108%;height:108%;top:50%;left:50%;object-fit:cover;
+  --axis:0deg;translate:-50% -50%;rotate:var(--axis)
+}
+.oracle-horizon,.oracle-dusk {position:absolute;inset:0}
+.oracle-dusk {background:radial-gradient(ellipse closest-side,#110e51ed 12%,#14215cab 66%,transparent 132%)}
+.running .oracle-dusk {animation:oracle-nightfall 6s both}
+.running .oracle-river {animation:oracle-voyage 6s both}
+@keyframes oracle-nightfall {
+  0% {opacity:0} 22%,36% {opacity:.32} 49%,100% {opacity:1}
+}
+.oracle-current,.oracle-surge {
+  position:absolute;left:50%;top:42%;translate:-50% -50%;width:108vmax
+}
+.oracle-surge {width:118vmax;scale:-1 1}
+.running .oracle-current {animation:oracle-tide 3.1s both}
+.running .oracle-surge {animation:oracle-rush 2.6s both}
+.oracle-spark,.oracle-fleck {position:absolute}
+.oracle-near .oracle-spark {--dx:-58vw;--dy:27dvh}
+.oracle-far .oracle-spark {--dx:-13vw;--dy:9dvh;clip-path:inset(0 11% 13% 0)}
+.running .oracle-spark {animation:oracle-drift linear infinite}
+.running .oracle-near {animation:oracle-recede 3.6s both}
+.oracle-catch,.oracle-shower {position:absolute;left:50%;top:42%}
+.oracle-arm {
+  position:absolute;height:88dvh;aspect-ratio:2/3;
+  transform-origin:58% 2.7%;translate:-58% -2.7%
+}
+.oracle-arm img {position:absolute;inset:0;width:100%;height:100%;transform-origin:53% 40%}
+.oracle-sleeve {mask-image:linear-gradient(transparent 35%,black 39%)}
+.oracle-wrist {mask-image:linear-gradient(black 41%,transparent 44%)}
+.oracle-touch {
+  position:absolute;width:min(33vw,27dvh);height:auto;translate:-52% -49%;
+  filter:brightness(1.23) drop-shadow(0 0 9px #ffb846)
+}
+.oracle-comet {position:absolute;translate:-50% -50%}
+.running .oracle-catch {animation:oracle-catch 3s both}
+.running .oracle-arm {animation:oracle-pluck 3.4s both}
+.running .oracle-sleeve {animation:oracle-sway 3.4s both}
+.running .oracle-touch {animation:oracle-flare 3s both}
+.running .oracle-comet {animation:oracle-nova 2s both}
+.oracle-ray {
+  position:absolute;left:50%;top:42%;width:0;height:0;perspective:900px;
+  --x:0px;--y:6dvh;--lift:18dvh;--delay:4.08s;--angle:0deg
+}
+.ray-cn {--x:calc(-1 * var(--spread));--y:11dvh;--lift:-6dvh;--angle:-8deg;--delay:3.88s}
+.ray-tarot {--x:var(--spread);--y:11dvh;--lift:-6dvh;--angle:8deg;--delay:4.28s}
+.running .oracle-ray {animation:oracle-release 2s 2.16s both}
+.oracle-echo,.oracle-wisp,.oracle-card {position:absolute;top:0;left:0;translate:-50% -50%}
+.oracle-echo,.oracle-wisp {width:var(--cloud);height:auto}
+.oracle-echo {opacity:0;scale:1.32;rotate:42deg}
+.running .oracle-echo {animation:oracle-afterlight 3.84s 2.16s both}
+.running .oracle-fleck {animation:oracle-scatter 1.9s ease-out both}
+.light-twins .oracle-fleck,.light-blue .oracle-fleck {filter:saturate(0) brightness(1.6)}
+.light-ink .oracle-fleck {filter:hue-rotate(208deg) saturate(.5)}
+@keyframes oracle-afterlight {
+  0% {transform:rotate(calc(var(--spin)*-145deg)) scale(.2);opacity:0}
+  27% {opacity:.22}
+  55% {opacity:.36}
+  100% {transform:rotate(calc(var(--spin)*34deg)) scale(1.13);opacity:0}
+}
+@keyframes oracle-scatter {
+  0% {transform:rotate(var(--bearing)) translateY(0) scale(0);opacity:0}
+  34% {opacity:1;transform:rotate(calc(var(--bearing) + 38deg)) translateY(calc(var(--cloud)*.45)) scale(.88)}
+  100% {transform:rotate(calc(var(--bearing) + 75deg)) translateY(calc(var(--cloud)*.87)) scale(.38);opacity:0}
+}
+.running .oracle-wisp {
+  animation:oracle-whirl 3.84s 2.16s both,oracle-veil 1.55s var(--delay) forwards
+}
+.oracle-card {
+  height:var(--paper-h);width:calc(var(--paper-h)*var(--ratio,.58));
+  filter:drop-shadow(0 6px 6px #07092399)
+}
+.ray-tarot .oracle-card img {height:100%;width:100%;object-fit:contain}
+.ray-tarot .oracle-card img.rev {transform:rotate(180deg)}
+.running .oracle-ray:not(.ray-tarot) .oracle-card {animation:oracle-unseal .82s var(--delay) both}
+.ray-tarot .oracle-card {--water-delay:4.04s}
+.ray-tarot .water-card {width:100%;height:100%}
+.running .oracle-card .paper {--ink-delay:calc(var(--delay) + .34s)}
+@media(orientation:portrait) {
+  .oracle-river {width:108dvh;height:108vw;--axis:-90deg}
+  .oracle-current {width:105vmax}
+  .oracle-surge {width:108vmax}
+  .oracle-ray {--y:8dvh}
+  .ray-cn,.ray-tarot {--y:16dvh}
+}
+@keyframes oracle-fade {
+  0%,100% {opacity:0} 5%,96% {opacity:1}
+}
+@keyframes oracle-voyage {
+  0% {transform:scale(1.14) rotate(-3deg)}
+  30% {transform:scale(1)}
+  38% {transform:scale(1.02)}
+  100% {transform:scale(1.08) rotate(2deg)}
+}
+@keyframes oracle-tide {
+  0% {transform:translate(-32%,0) rotate(-19deg)}
+  53% {transform:translate(0,-21dvh) rotate(-7deg)}
+  70% {transform:translate(6%,-18dvh) rotate(-2deg);opacity:1}
+  100% {transform:translate(29%,-45dvh) rotate(14deg);opacity:0}
+}
+@keyframes oracle-rush {
+  0% {transform:translate(12%,2%) rotate(-17deg)}
+  57% {transform:translate(0,43dvh) rotate(6deg)}
+  100% {transform:translate(-43%,74dvh) rotate(19deg)}
+}
+@keyframes oracle-drift {
+  0% {opacity:0;transform:scale(.1)}
+  31%,72% {opacity:.95}
+  52% {opacity:.72}
+  100% {opacity:0;transform:translate(var(--dx),var(--dy)) rotate(100deg) scale(1.15)}
+}
+@keyframes oracle-catch {
+  0%,52% {transform:translate(5vw,-9dvh)}
+  72%,100% {transform:translate(0,0)}
+}
+@keyframes oracle-pluck {
+  0%,8% {transform:translate(-35%,89dvh) rotate(-28deg)}
+  46% {transform:rotate(8deg)}
+  64% {transform:rotate(-4deg)}
+  100% {transform:translate(15%,83dvh) rotate(24deg)}
+}
+@keyframes oracle-sway {
+  0%,23% {transform:rotate(10deg)}
+  51% {transform:rotate(-9deg)}
+  80%,100% {transform:rotate(7deg)}
+}
+@keyframes oracle-flare {
+  0% {transform:translate(56vw,-34dvh) scale(.24) rotate(160deg)}
+  31% {transform:translate(13vw,-12dvh) scale(.93) rotate(66deg)}
+  52% {transform:scale(.8) rotate(0)}
+  65% {transform:scale(.42) rotate(-17deg)}
+  73% {transform:scale(1.65) rotate(12deg);opacity:1}
+  95%,100% {transform:scale(3.3) rotate(49deg);opacity:0}
+}
+@keyframes oracle-nova {
+  from {transform:rotate(var(--bearing)) translateY(calc(var(--reach)*-.64)) scale(.25);opacity:0}
+  22% {opacity:1}
+  37% {transform:rotate(calc(var(--bearing) + 48deg)) translateY(-2vmin) scale(.36);animation-timing-function:cubic-bezier(.16,.6,.3,1)}
+  68% {opacity:1}
+  to {transform:rotate(calc(var(--bearing) + 65deg)) translateY(var(--reach)) scale(1.75);opacity:0}
+}
+@keyframes oracle-release {
+  from {transform:translate(0,0);animation-timing-function:cubic-bezier(.2,.65,.52,1)}
+  26% {transform:translate(calc(var(--x)*.76),var(--lift));animation-timing-function:cubic-bezier(.36,.08,.4,1)}
+  58% {transform:translate(calc(var(--x)*1.04),calc(var(--y) + 2dvh))}
+  100% {transform:translate(var(--x),var(--y))}
+}
+@keyframes oracle-whirl {
+  0% {transform:scale(0) rotate(calc(var(--spin)*-160deg))}
+  22% {transform:scale(.81) rotate(calc(var(--spin)*-42deg))}
+  40% {transform:scale(.95) rotate(calc(var(--spin)*18deg))}
+  49% {transform:scale(.86) rotate(calc(var(--spin)*40deg))}
+  70% {transform:scale(1.25) rotate(calc(var(--spin)*115deg))}
+  100% {transform:scale(1.1) rotate(calc(var(--spin)*150deg))}
+}
+@keyframes oracle-veil {0% {opacity:1} 100% {opacity:.45}}
+@keyframes oracle-unseal {
+  0% {transform:rotateY(calc(var(--spin)*-90deg)) scale(.1);opacity:0}
+  24% {opacity:1}
+  65% {transform:rotate(var(--angle)) rotateY(calc(var(--spin)*18deg)) translateY(-5%) scale(1.06)}
+  100% {transform:rotate(var(--angle))}
+}
+
+/* A fixed waterline masks the moving card. Only the image rotates for reversed draws. */
+.water-card {display:block;position:relative;isolation:isolate;flex:none}
+.water-window {display:block;height:100%}
+.water-window img {display:block}
+@media (prefers-reduced-motion:no-preference) {
+  :is(.running .oracle-card, .slip.revealing) .paper p span,
+  .dm-lot .dm-poem span, .poem > span {
+    animation:lot-ink .55s cubic-bezier(.2,.7,.3,1) calc(var(--ink-delay,0s) + var(--column,0)*.136s) both
+  }
+  .dm-poem span:nth-child(2),.poem span:nth-child(2) {--column:1}
+  .dm-poem span:nth-child(3),.poem span:nth-child(3) {--column:2}
+  .dm-poem span:nth-child(4),.poem span:nth-child(4) {--column:3}
+  :is(.running .ray-tarot, .slip.revealing) .water-window {
+    animation:water-rise 1.24s cubic-bezier(.3,.05,.16,1) var(--water-delay,.08s) both
+  }
+  :is(.running .ray-tarot, .slip.revealing) .water-card::before,
+  :is(.running .ray-tarot, .slip.revealing) .water-card::after {
+    content:"";position:absolute;left:50%;top:99%;translate:-50% -50%;width:155%;aspect-ratio:3;
+    background:url(../assets/oracle/ripple.webp) center/contain no-repeat;pointer-events:none;
+    animation:water-rings 1.62s var(--water-delay,.08s) both
+  }
+  .water-card::before {z-index:-1}
+  .water-card::after {clip-path:inset(51% 0 0)}
+}
+@keyframes lot-ink {
+  from {opacity:0;translate:0 -9%;clip-path:inset(0 0 100% 0)}
+  to {opacity:1;translate:0 0;clip-path:inset(0 0 0 0)}
+}
+@keyframes water-rise {
+  0%,8% {translate:0 100%;clip-path:inset(0 0 100% 0);opacity:0}
+  40% {opacity:1}
+  78% {translate:0 -3%;clip-path:inset(0);opacity:1}
+  100% {translate:0 0;clip-path:inset(-10%);opacity:1}
+}
+@keyframes water-rings {
+  0% {opacity:0;scale:.24}
+  21% {opacity:1;scale:.9}
+  60% {opacity:.97;scale:1}
+  100% {opacity:0;scale:1.2 .65}
+}

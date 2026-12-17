@@ -1,4 +1,4 @@
-// 背景音乐。默认不出声，点了才播放。
+// 背景音乐。移动端默认跟随场景，手动暂停后记住选择。
 // 内置两段用 Web Audio 在浏览器里实时生成的氛围音乐（本站原创，没有版权问题）：
 //   星夜（首页与抽签）：D 大调五声音阶的风铃，配低音长音
 //   签堂（其余页面）：都节调式（D、降E、G、A、降B）的低音风铃，偶尔一声颂钵
@@ -110,7 +110,15 @@ function fadeAudio(el, to, ms, done) {
 const labels = {cn:'中式',jp:'日式',tarot:'塔罗'};
 let base='home', view='', manual=null, selected=null, hover='', timer;
 let ui={};
-const pool = key => tracks.filter(t=>t.scene===key);
+const motifs = {
+  cn: { ...SCENES.home, scene:'cn', id:'gen:cn', title:'江月', chime:[294,330,392,440,494,588], gap:[1.6,3.2] },
+  jp: { ...SCENES.detail, scene:'jp', id:'gen:jp', title:'花铃' },
+  tarot: { ...SCENES.home, scene:'tarot', id:'gen:tarot', title:'星轨', drone:[65.4,98], chime:[262,392,494,587,740], gap:[2,4], cutoff:600 }
+};
+const pool = key => {
+  const files = tracks.filter(t=>t.scene===key);
+  return files.length || !motifs[key] ? files : [motifs[key]];
+};
 const defaults = () => [...pool(labels[base]?'detail':base),SCENES[base] || SCENES.detail,...pool('japan')];
 function resolve(){
   if(manual) return manual;
@@ -182,12 +190,47 @@ function render(){
     '<select aria-label="选择曲目" id="music-song">'+Object.entries(labels).map(([k,n])=>
       '<optgroup label="'+n+'">'+pool(k).map(opt).join('')+'</optgroup>').join('')+
       '<optgroup label="原有配乐">'+defaults().map(opt).join('')+'</optgroup></select>'+
-    '<button type="button" id="music-auto" aria-pressed="'+!manual+'">'+(manual?'恢复跟随场景':'✓ 跟随场景 · 随机选曲')+'</button>'+
+    '<button type="button" id="music-auto" aria-pressed="'+!manual+'">'+(manual?'恢复跟随场景':'✓ 跟随场景')+'</button>'+
     '<label class="bgm-vol">音量<input type="range" min="0" max="1" step="0.05" value="'+prefs.vol+'" id="bgm-vol"></label>'+
     '<button type="button" class="btn sm-text primary" id="bgm-play">'+(playing?'暂停':'播放')+'</button>';
 }
+const mobile = matchMedia('(max-width:900px), (pointer:coarse)');
+function rememberPlayback(){
+  if(!mobile.matches) return;
+  prefs.muted=!playing;
+  savePrefs();
+}
+
+// If the browser defers Web Audio, resume within a trusted gesture.
+// Wait for a running context before scheduling tones or reporting playback.
+function autoStart(){
+  if(!mobile.matches || prefs.muted || !(window.AudioContext || window.webkitAudioContext)) return;
+  const events=['touchend','click','keydown'];
+  function disarm(){
+    for(const type of events) document.removeEventListener(type,attempt,true);
+    document.removeEventListener('visibilitychange',attempt);
+  }
+  function attempt(event){
+    if(playing || prefs.muted) return disarm();
+    if(document.hidden || event?.target?.closest?.('.bgm-wrap,.nb-big')) return;
+    try {
+      ensureCtx();
+      ctx.resume().then(()=>{
+        if(ctx.state!=='running' || document.hidden) return;
+        disarm();
+        if(playing || prefs.muted) return;
+        playing=true;
+        sync();
+      }).catch(()=>{ /* try again on the next gesture */ });
+    } catch { disarm(); }
+  }
+  for(const type of events) document.addEventListener(type,attempt,{capture:true,passive:true});
+  document.addEventListener('visibilitychange',attempt);
+  attempt();
+}
 function toggle(){
   playing=!playing;
+  rememberPlayback();
   if(!playing) stopCurrent();
   sync();
 }
@@ -196,6 +239,7 @@ function choose(t){
   manual=t;
   if(!labels[t.scene] && t.scene!=='japan'){prefs[base]=t.id;savePrefs();}
   playing=true;
+  rememberPlayback();
   if(file && current===t) file.loop=true;
   sync();
 }
@@ -212,13 +256,14 @@ function follow(key){
   },key?380:950);
 }
 function locate(target){
+  if(view==='result' && matchMedia('(max-width:849px)').matches) return;
   if(!target || target.closest('.bgm-wrap') || !ui.pop.hidden) return;
   const zone=target.closest('[data-music],.rite[data-sys],.ex-tabs [data-i]');
   follow(zone?.dataset.music || zone?.dataset.sys || ['cn','jp','tarot'][zone?.dataset.i] || '');
 }
 export function setBgmScene(v,panel){
   const next=v==='sources'?'sources':['ask','draw'].includes(v)?'home':'detail';
-  const area=v==='explore'?['cn','jp','tarot'][panel]:'';
+  const area=v==='explore'||(v==='result' && matchMedia('(max-width:849px)').matches)?['cn','jp','tarot'][panel]:'';
   if(v===view && base===(area||next)) return;
   if(v!==view) manual=null;
   view=v;
@@ -257,7 +302,7 @@ export async function initBgm(){
     if(e.target.id==='bgm-play') toggle();
   };
   ui.pop.onchange=e=>{
-    if(e.target.id==='music-song') choose([...tracks,...defaults()].find(t=>t.id===e.target.value));
+    if(e.target.id==='music-song') choose([...tracks,...Object.values(motifs),...defaults()].find(t=>t.id===e.target.value));
   };
   ui.pop.oninput=e=>{
     if(e.target.id!=='bgm-vol') return;
@@ -271,9 +316,10 @@ export async function initBgm(){
   document.addEventListener('visibilitychange',()=>{
     if(ctx){if(document.hidden)ctx.suspend();else if(playing)ctx.resume();}
   });
+  autoStart();
   try{
     const res=await fetch('data/music.json',{cache:'no-cache'});
-    if(res.ok) tracks=(await res.json()).tracks;
+    if(res.ok && !mobile.matches) tracks=(await res.json()).tracks;
   }catch{tracks=[];}
   sync();
 }

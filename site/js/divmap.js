@@ -42,25 +42,24 @@ function cnGeometry(cn) {
   return { w: CN_W, h: CN_H, vb: { x: 0, y: 0, w: CN_W, h: CN_H }, pts: spread(pts, 42, 74) };
 }
 function jpGeometry(M, jp) {
-  // 主图只框本州、北海道、四国、九州；冲绳移进左上角的插框，小笠原等远岛不显示
+  // 主图按真实地理位置框到冲绳；小笠原等远岛不显示（东京的外包框不计入）
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const boxes = {};
   for (const p of M.prefectures) {
     const b = bbox(p.d); boxes[p.id] = b;
-    if (p.id === 47 || p.id === 13) continue;
+    if (p.id === 13) continue;
     x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1);
   }
   const vb = { x: x0 - 14, y: y0 - 14, w: x1 - x0 + 28, h: y1 - y0 + 28 };
-  const ok = boxes[47];
-  const shift = [vb.x + 18 - ok.x0, vb.y + 34 - ok.y0];
-  const inset = { x: vb.x + 8, y: vb.y + 8, w: ok.x1 - ok.x0 + 22, h: ok.y1 - ok.y0 + 40, shift };
-  const pts = jp.regions.map(r => {
-    let [x, y] = r.xy;
-    if (r.id === 47) { x += shift[0]; y += shift[1]; }
-    return { id: String(r.id), x, y };
-  });
-  return { vb, inset, pts: spread(pts, 13, 24) };
+  const pts = jp.regions.map(r => ({ id: String(r.id), x: r.xy[0], y: r.xy[1] }));
+  return { vb, boxes, pts: spread(pts, 13, 24) };
 }
+
+// 点地图放大的分区（按都道府县编号）
+const JP_ZONES = [
+  ['北海道',[1]],['东北',[2,3,4,5,6,7]],['关东',[8,9,10,11,12,13,14]],['中部',[15,16,17,18,19,20,21,22,23]],
+  ['近畿',[24,25,26,27,28,29,30]],['中国',[31,32,33,34,35]],['四国',[36,37,38,39]],['九州',[40,41,42,43,44,45,46]],['冲绳',[47]]
+];
 
 
 const CN_POINTS = [
@@ -119,13 +118,35 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
     el.innerHTML = `<div class="dm ${isCN ? 'is-cn' : 'is-jp'}">
       <section class="dm-stage">
         <header class="dm-bar">${head}</header>
+        <select class="map-method" aria-label="筛选卜法">
+          <option value="">全部卜法</option>
+          ${data().legend.map(l=>`<option value="${esc(l.icon)}" ${S.filter===l.icon?'selected':''}>${esc(l.label)} · ${l.count}</option>`).join('')}
+        </select>
         <div class="dm-legend" role="group" aria-label="按占卜方式筛选">${legendHTML()}</div>
         <div class="dm-mapbox"><div class="dm-map" style="--ar:${isCN ? `${CN_W}/${CN_H}` : `${S.geo.jp.vb.w}/${S.geo.jp.vb.h}`}">${isCN ? cnMapHTML() : jpMapHTML()}</div></div>
+        <div class="map-controls">
+          <select class="map-select" aria-label="选择地区">
+            <option value="">选择地区</option>
+            ${data().regions.filter(r=>!S.filter || r.entries.some(e=>e.icon===S.filter))
+              .map(r=>`<option value="${esc(String(r.id))}">${esc(r.zh || r.region)}</option>`).join('')}
+          </select>
+        </div>
       </section>
-      <aside class="dm-slip" id="dm-slip" aria-live="polite"></aside>
+      <aside class="dm-slip" id="dm-slip-${S.mode}" aria-live="polite"></aside>
     </div>`;
+    el.querySelector('.map-method').onchange=e=>filterBy(e.target.value || null);
     paintSlip();
     syncMarks();
+  }
+
+  function filterBy(icon){
+    S.filter=icon;
+    const current=S.active[S.mode];
+    if(current && icon && !region(current).entries.some(e=>e.icon===icon)){
+      S.active[S.mode]=null;
+      S.pinned=false;
+    }
+    render();
   }
 
   function legendHTML() {
@@ -154,26 +175,72 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
   }
 
   function jpMapHTML() {
-    const M = S.jpmap, g = S.geo.jp, vb = g.vb, ins = g.inset;
+    const M = S.jpmap, g = S.geo.jp, vb = g.vb;
     const count = Object.fromEntries(S.jp.regions.map(r => [String(r.id), r.entries.length]));
     const pref = p => `<path class="pref${count[p.id] > 1 ? ' p2' : ''}" data-pref="${p.id}" d="${p.d}" fill-rule="evenodd"/>`;
-    const ok = M.prefectures.find(p => p.id === 47);
     return `<svg class="dm-jp" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" role="img" aria-label="日本都道府县">
         <path class="grat" d="${M.graticule}"/>
-        ${M.prefectures.filter(p => p.id !== 47).map(pref).join('')}
-        <rect class="inset" x="${ins.x}" y="${ins.y}" width="${ins.w}" height="${ins.h}" rx="10"/>
-        <text class="inset-t" x="${ins.x + 12}" y="${ins.y + 22}">冲绳县</text>
-        <g transform="translate(${ins.shift[0]} ${ins.shift[1]})">${pref(ok)}</g>
+        ${M.prefectures.map(pref).join('')}
       </svg>${marksHTML(g, vb.w, vb.h)}`;
+  }
+
+  // ---------- 放大框：点哪块地区，左上角放大这一块 ----------
+  function zoneBox(ids) {
+    const g = S.geo.jp;
+    if (ids.includes(47)) {   // 冲绳县域含先岛、大东诸岛，海面太大：以签点所在的本岛一带为中心放大
+      const b = g.boxes[47], q = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
+      const r = S.jp.regions.find(x => +x.id === 47);
+      if (r) { q.x = r.xy[0]; q.y = r.xy[1]; }
+      const w = 68, h = w * .9;
+      return { x0: q.x - w / 2, y0: q.y - h * .55, x1: q.x + w / 2, y1: q.y + h * .45 };
+    }
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const id of ids) {
+      if (id === 13 && ids.length > 1) continue;   // 东京含小笠原等远岛，外框按邻县取
+      const b = g.boxes[id]; x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1);
+    }
+    let w = x1 - x0, h = y1 - y0; const px = w * .08, py = h * .08;
+    x0 -= px; x1 += px; y0 -= py; y1 += py; w = x1 - x0; h = y1 - y0;
+    if (h > w * 1.25) { const d = (h / 1.25 - w) / 2; x0 -= d; x1 += d; }
+    else if (w > h * 1.5) { const d = (w / 1.5 - h) / 2; y0 -= d; y1 += d; }
+    return { x0, y0, x1, y1 };
+  }
+  function zoomHTML(zi) {
+    const [name, ids] = JP_ZONES[zi], b = zoneBox(ids), g = S.geo.jp, M = S.jpmap;
+    const w = b.x1 - b.x0, h = b.y1 - b.y0;
+    const count = Object.fromEntries(S.jp.regions.map(r => [String(r.id), r.entries.length]));
+    const pref = p => `<path class="pref${count[p.id] > 1 ? ' p2' : ''}" data-pref="${p.id}" d="${p.d}" fill-rule="evenodd"/>`;
+    const shapes = M.prefectures.map(pref).join('');
+    const scale = w / g.vb.w / .66;
+    const inside = g.pts.filter(p => ids.includes(+p.id)).map(p => ({ id: p.id, x: p.x, y: p.y }));
+    const pts = spread(inside, 13 * scale, 24 * scale);
+    const marks = pts.map(p => {
+      const r = region(p.id);
+      return `<button type="button" class="dm-mk" data-r="${esc(p.id)}" data-icon="${esc(iconOf(r))}" style="left:${((p.dx - b.x0) / w * 100).toFixed(2)}%;top:${((p.dy - b.y0) / h * 100).toFixed(2)}%"
+        aria-label="${esc(r.zh || r.region)}"><span class="dm-qian"><i>${esc(glyph(iconOf(r)))}</i></span><span class="dm-lb">${esc(short(r.zh || r.region))}</span></button>`;
+    }).join('');
+    return `<div class="dm-zoom" data-zone="${zi}"><header><b>${esc(name)}</b><button type="button" class="dm-zoom-x" data-zoom-close aria-label="收起放大图">×</button></header>
+      <div class="dm-zoom-map" style="padding-top:${(h / w * 100).toFixed(2)}%">
+        <svg class="dm-jp" viewBox="${b.x0} ${b.y0} ${w} ${h}" aria-hidden="true">${shapes}</svg>${marks}</div></div>`;
+  }
+  function openZoom(prefId) {
+    const zi = JP_ZONES.findIndex(z => z[1].includes(+prefId));
+    if (zi < 0) return;
+    el.querySelector('.dm-zoom')?.remove();
+    el.querySelector('.dm-map').insertAdjacentHTML('beforeend', zoomHTML(zi));
+    syncMarks();
   }
 
   // ---------- 右侧签纸 ----------
   function paintSlip() {
-    const box = el.querySelector('#dm-slip');
+    const box = el.querySelector('.dm-slip');
     if (!box) return;
     const id = S.active[S.mode];
     box.innerHTML = id ? regionHTML(region(id)) : ledgerHTML();
     box.scrollTop = 0;
+    const select=el.querySelector('.map-select');
+    select.value=id || '';
+    select.onchange=()=>activate(select.value || null,!!select.value);
   }
 
   function lotHTML(e, key) {
@@ -202,7 +269,7 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
       <header><span class="dm-seal" aria-hidden="true">${esc(glyph(e.icon))}</span>
         <div><h4>${esc(title)}</h4><p class="dm-site">${site}</p></div></header>
       ${body}${lotHTML(e, key)}
-      ${e.url || (e.sources && e.sources.length) ? `<footer>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${e.official ? '官网' : esc(e.source)} ↗</a>` : ''}${(e.sources || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label || '来源')} ↗</a>`).join('')}</footer>` : ''}
+      ${e.url || (e.sources && e.sources.length) ? `<footer>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${e.official ? '官网详情' : '资料来源'}</a>` : ''}${(e.sources || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">资料来源</a>`).join('')}</footer>` : ''}
     </article>`;
   }
 
@@ -223,18 +290,18 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
     const isCN = S.mode === 'cn', d = data(), st = d.stats;
     const n = d.regions.reduce((s, r) => s + r.entries.length, 0);
     const per = (pop, t) => (t ? fmt(Math.round(pop / t)) : '—');
-    const src = (label, v, u) => v == null ? '' : `<p>${label} <b>${fmt(v)}</b> 座${u ? ` <a href="${esc(u)}" target="_blank" rel="noopener">出处 ↗</a>` : ''}</p>`;
+    const src = (label, v, u) => v == null ? '' : `<p>${label} <b>${fmt(v)}</b> 座${u ? ` <a class="dm-src" href="${esc(u)}" target="_blank" rel="noopener">资料来源</a>` : ''}</p>`;
     const base = isCN
       ? '底图为自然资源部标准地图（审图号 GS(2016)2923号），整幅使用；签位按经纬度落在制图投影上。'
-      : '底图为国土地理院「地球地図日本」，经 dataofjapan/land 整理；冲绳县移入左上框内。';
+      : '底图为国土地理院「地球地図日本」，经 dataofjapan/land 整理。';
     const total = isCN ? (st.buddhist_temples || 0) + (st.taoist_temples || 0) : (st.shrines || 0) + (st.temples || 0);
     const temples = isCN
       ? src('佛教寺院', st.buddhist_temples, st.buddhist_temples_url) + src('道教宫观', st.taoist_temples, st.taoist_temples_url)
       : src('神社', st.shrines, st.shrines_url) + src('寺院', st.temples, st.temples_url);
     return `<div class="dm-slip-in dm-ledger">
       <p class="dm-kicker">数据札记</p>
-      <h3>划过一支签，读一方签文</h3>
-      <p class="dm-lede">签上的字就是卜法：${isCN ? '签、筊、卦、骨……' : '签、鹿、鯛、猫……'}划到哪里，这里就展开那一处的${isCN ? '宫庙' : '神社寺院'}、签文与来历。点一下固定，Esc 取消；上方图例按卜法筛选，签文旁可「摇一支」。</p>
+      <h3>一方水土，一种问法</h3>
+      <p class="dm-lede">点地图上的签，读当地的卜法和签文。上方图例可以筛选。</p>
       <section class="dm-stat"><p><b>${d.regions.length}</b> 个${isCN ? '省级行政区' : '都道府县'} · <b>${n}</b> 处 · <b>${d.legend.length}</b> 种${isCN ? '卜法' : '签'}</p>
         ${temples}<p>约每 <b>${per(st.population, total)}</b> 人一座</p></section>
       <h4 class="dm-h">签诗看点</h4>
@@ -280,9 +347,10 @@ ${(isCN ? CN_POINTS : JP_POINTS).join('')}
   };
 
   el.onpointermove = ev => {
-    if (S.pinned || !ev.target.closest('.dm-map')) return;
+    if (ev.pointerType==='touch' || S.pinned || !ev.target.closest('.dm-map')) return;
     const mk = ev.target.closest('.dm-mk');
     const pref = ev.target.closest('.pref');
+    if (!mk && !pref && ev.target.closest('.dm-zoom')) return;   // 放大框空白处不去找底图上的点
     const id = mk ? mk.dataset.r : pref ? pref.dataset.pref : nearest(ev, S.mode === 'cn' ? 70 : 34);
     if (!id || id === want) return;
     want = id;
@@ -300,10 +368,7 @@ ${(isCN ? CN_POINTS : JP_POINTS).join('')}
     }
     const f = t.closest('[data-filter]');
     if (f) {
-      S.filter = S.filter === f.dataset.filter ? null : f.dataset.filter;
-      const keep = S.active[S.mode];
-      render();
-      if (keep) activate(keep);
+      filterBy(S.filter === f.dataset.filter ? null : f.dataset.filter);
       return;
     }
     const shake = t.closest('[data-shake]');
@@ -320,13 +385,21 @@ ${(isCN ? CN_POINTS : JP_POINTS).join('')}
     }
     if (t.closest('[data-pin]')) { S.pinned = !S.pinned; paintSlip(); syncMarks(); return; }
     if (t.closest('[data-back]')) { S.pinned = false; S.active[S.mode] = null; paintSlip(); syncMarks(); return; }
+    if (t.closest('[data-zoom-close]')) { t.closest('.dm-zoom').remove(); return; }
+    // 日本：在主图上点地区先放大，放大框里再选县和点位
+    if (S.mode === 'jp' && !t.closest('.dm-zoom') && t.closest('.dm-map')) {
+      const hit = t.closest('.pref') || t.closest('.dm-mk');
+      const id = hit ? (hit.dataset.pref || hit.dataset.r) : null;
+      if (id) { openZoom(id); return; }
+    }
     const mk = t.closest('.dm-mk');
     const pref = t.closest('.pref');
     if (mk || pref) {
       const id = mk ? mk.dataset.r : pref.dataset.pref;
+      if(S.filter && !region(id).entries.some(e=>e.icon===S.filter)) return;
       if (S.pinned && S.active[S.mode] === id) activate(id, false);
       else activate(id, true);
-      if (matchMedia('(max-width: 900px)').matches) el.querySelector('#dm-slip')?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+
       return;
     }
     if (t.closest('.dm-map') && S.pinned) { S.pinned = false; paintSlip(); syncMarks(); }

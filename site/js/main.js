@@ -1,18 +1,18 @@
-import { initBgm, setBgmScene } from './bgm.js?v=5';
+import {prepareOracle,showOracle} from './oracle.js?v=5';
+import { initBgm, setBgmScene } from './bgm.js?v=17';
 import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=1';
-import { culture } from './culture.js?v=11';
-import { renderDivMap, leaveDivMap } from './divmap.js?v=8';
-import { createStarlight } from './starlight.js?v=4';
+import { culture, rules } from './culture.js?v=19';
+import { renderDivMap, leaveDivMap } from './divmap.js?v=19';
+import { createStarlight } from './starlight.js?v=16';
 const starlight = createStarlight(document.querySelector('.starlight'));
 // 赛博占卜 · 页面逻辑。纯静态：所有数据和模型参数都从同源 JSON 读取，运行时不请求外部接口。
 import { loadNormMap, norm } from './text.js';
 import { IntentModel } from './intent.js';
 import { Ranker } from './ranker.js';
 import { draw } from './draw.js';
-import { renderFortune, japaneseRanks } from './fortune.js?v=5';
-
+import { gradeBand, compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=27';
+// 刚抽出的签才弹吉凶彩蛋；从记录里重开不弹
 let freshResult = null;
-
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -28,18 +28,19 @@ const getJSON = async (url, tries = 2) => {
   }
 };
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const wait = ms => new Promise(res => setTimeout(res, reduced() ? 0 : ms));
 
 const ORDER = ['cn', 'jp', 'tarot'];
 const TAROT_EXHIBITS = [1, 17, 18];
 
 const SYS = {
-  cn: { trad: '中国灵签', rite: 'tube' },
-  jp: { trad: '日本御神签', rite: 'box' },
+  cn: { trad: '灵签', rite: 'tube' },
+  jp: { trad: '御神签', rite: 'box' },
   tarot: { trad: '塔罗牌', rite: 'deck' },
 };
 // 中国灵签可切换的签系（观音默认，另有关帝、黄大仙）
+const hasResult = () => ORDER.some(k => S.results && S.results[k]);
 const cnSets = () => S.data?.pools.cn.sets || {};
+const cnRule = () => ({guanyin:'gy',guandi:'gd',wongtaisin:'wt'})[S.cnSet];
 const cnPool = () => cnSets()[S.cnSet] || S.data?.pools.cn;
 // 签系选择器：收起时显示当前签系，展开时三个签系横向排列
 function cnPicker() {
@@ -52,9 +53,9 @@ function cnPicker() {
 }
 const CATS = ['学业', '求职', '人际', '感情', '其他'];
 const catLabel = c => (c === '其他' ? '通用' : c);
-const KIND = { draw: '三路收录', reading: '可查签', demo: '特色签' };
+const KIND = { draw: '可抽签', reading: '可查签', demo: '特色签' };
 const VIEWS = ['ask', 'draw', 'result', 'history', 'explore', 'sources'];
-const PANELS = { explore: 0, 'explore-jp': 1, 'explore-tarot': 2, 'explore-ball': 2, 'explore-culture': 3, 'explore-variant': 3, variants: 3, 'explore-atlas': 0 };
+const PANELS = { deeds: 3, explore: 0, 'explore-jp': 1, 'explore-tarot': 2, 'explore-ball': 2, 'explore-culture': 3, 'explore-variant': 3, variants: 3, 'explore-atlas': 0 };
 
 function todayStr() {
   const d = new Date();
@@ -76,7 +77,7 @@ function roman(n) {
 }
 
 // ---------------------------------------------------------------------------
-// 状态。输入只在内存里；占卜记录和签架另存在这台设备的浏览器里（见「记录与签架」），昵称和生辰不存
+// 状态。占卜记录和签架另存在这台设备的浏览器里（见「记录与签架」）
 // ---------------------------------------------------------------------------
 const S = {
   data: null, intent: null, ranker: null, sites: null,
@@ -125,6 +126,7 @@ function baziLine() {
 // ---------------------------------------------------------------------------
 // 背景里会闪的星：几十个十字星芒，多放在页面两侧；只动 opacity 和 transform，开销很小
 function sprinkleStars() {
+  if(matchMedia('(max-width:900px)').matches) return;
   const box = document.createElement('div');
   box.className = 'stars';
   box.setAttribute('aria-hidden', 'true');
@@ -155,6 +157,12 @@ async function boot() {
   bindRack();
   initBgm();
   window.addEventListener('hashchange', route);
+  // 已有签文时，点「问签」或站标回到结果页，不打断这一问
+  document.addEventListener('click', e => {
+    const a = e.target.closest('.top a[href="#ask"]');
+    if (a && hasResult()) { e.preventDefault(); location.hash = '#result'; }
+  });
+  $('#crystal-return').addEventListener('click', () => { location.hash = '#result'; });
   try {
     const [pools, , intent, ranker, sites, lotWords] = await Promise.all([
       getJSON('data/draw-pools.json'), loadNormMap(), IntentModel.load(), Ranker.load(), getJSON('data/sites.json'),
@@ -177,14 +185,22 @@ function route() {
   let v = location.hash.slice(1) || 'ask';
   if (v === 'demo' && S.data) { showDemo(); return; } // 可直接打开的示范：…/#demo
   if (v in PANELS) { S.panel = PANELS[v]; v = 'explore'; }
-  const toRack = v === 'rack'; // 签架已并入占卜记录的右栏
+  const toRack = v === 'rack';
+  if (toRack && matchMedia('(max-width:849px)').matches) { location.replace('#history'); return; } // 手机不设签架
   if (toRack) v = 'history';
+  if (v === 'archive') v = 'sources';
   if (!VIEWS.includes(v)) v = 'ask';
   if (v === 'draw' && !S.ritualStarted) { location.replace('#ask'); return; }
+  if (v === 'ask') {
+    S.question = $('#f-q').value;
+    S.catAuto = true;
+    classify();
+  }
   const previous = document.body.dataset.view;
   document.body.dataset.view = v;
-  setBgmScene(v, S.panel);
-  if (v !== 'result') document.querySelector('#fortune-egg').close();
+  setBgmScene(v, v==='result'?0:S.panel);
+  if (v !== 'result') { stopReading(); delete document.body.dataset.reading; const egg = $('#fortune-egg'); if (egg.open) egg.close(); }
+  $('#crystal-return').hidden = !hasResult() || v === 'result' || v === 'draw';
   starlight.show(v);
   $$('.view').forEach(el => el.classList.toggle('on', el.dataset.view === v));
   $$('.top nav a').forEach(a => {
@@ -196,9 +212,8 @@ function route() {
   placeNotes(v);
 
   if (!S.data) return;
-  ({ draw: renderDraw, result: renderResult, history: () => { renderHistory(); renderRackView(); }, explore: renderExplore, sources: renderSources })[v]?.();
-  if (toRack) $('#rack').scrollIntoView({ block: 'start' });
-  if (v === 'result' && previous !== v && !reduced()) {
+  ({ draw: renderDraw, result: renderResult, history: () => renderJournal(toRack), explore: renderExplore, sources: renderSources })[v]?.();
+  if (v === 'result' && previous !== v && !reduced() && !matchMedia('(max-width:849px)').matches) {
     $$('#slips .slip').forEach((card, i) => card.animate([
       { opacity: .15, transform: 'translateY(18px)' },
       { opacity: 1, transform: 'none' },
@@ -268,9 +283,25 @@ function bindAsk() {
   const f = $('#ask-form');
   $('#f-date').addEventListener('change', e => { S.date = e.target.value || todayStr(); updateLunar(); });
   $('#f-q').addEventListener('input', e => { S.question = e.target.value; clearTimeout(tq); tq = setTimeout(classify, 120); });
-  $('#f-name').addEventListener('input', e => { S.name = e.target.value; });
-  $('#f-birth').addEventListener('change', e => { S.birth = e.target.value; loadLunar().then(renderMingpan); });
-  $('#f-hour').addEventListener('change', e => { S.hour = e.target.value; renderMingpan(); });
+  const profile = store.get(STORE.profile, {});
+  const keys = ['name','birth','hour'];
+  for(const key of keys){
+    const el = $('#f-'+key);
+    el.value = typeof profile[key]==='string' ? profile[key].slice(0,24) : '';
+    S[key]=el.value;
+    el.addEventListener(key==='name'?'input':'change',()=>{
+      S[key]=el.value;
+      store.set(STORE.profile,{name:S.name,birth:S.birth,hour:S.hour});
+      if(key!=='name') loadLunar().then(renderMingpan);
+    });
+  }
+  $('#clear-profile').onclick=()=>{
+    for(const key of keys) S[key]=$('#f-'+key).value='';
+    store.set(STORE.profile,{});
+    renderMingpan();
+  };
+
+
   $('#f-seed').addEventListener('change', e => { S.seed = e.target.checked; });
   f.addEventListener('submit', e => { e.preventDefault(); startDraw(); });
   $('#b-demo').addEventListener('click', showDemo);
@@ -319,17 +350,21 @@ const RITE_ART = {
 };
 
 function renderDraw() {
+  prepareOracle();
   S.drawn = null;
   const dq = $('#draw-q');
   dq.textContent = S.question.trim() ? `「${S.question.trim()}」` : '无言的叩问 · 不落一字，也可起签。';
   dq.classList.toggle('q-empty', !S.question.trim());
+  $('#draw-title').textContent='签筒已启';
+  $('#altar').classList.remove('skipped');
   $('#altar').innerHTML = ORDER.map((k, i) => {
     const pool = k === 'cn' ? cnPool() : S.data.pools[k];
-    const cap = `${SYS[k].trad}
-      <small class="rite-source">${esc(pool.name)}</small>
+    const cap = k === 'tarot' ? `${SYS[k].trad}
+      <small class="rite-source">${pool.name.split(' ').map(part=>`<span>${esc(part)}</span>`).join(' ')}</small>` : `${esc(pool.name)}
       <small class="rite-count">${pool.count} ${k === 'tarot' ? '张' : '首'}</small>`;
     return `<div class="rite ${SYS[k].rite}" data-sys="${k}">
       <div class="rite-stage" data-light="${i}">
+        <div class="scene-art" aria-hidden="true">${Array.from({length:k==='cn'?3:12},(_,n)=>`<i style="--n:${n}"></i>`).join('')}</div>
         <div class="rite-obj">${RITE_ART[SYS[k].rite]}</div>
         ${k === 'jp' ? '<img class="rite-ginkgo" src="assets/deco/rite-ginkgo.webp" alt="">' : ''}
         ${k === 'cn' ? cnPicker() : ''}
@@ -343,10 +378,15 @@ function renderDraw() {
   $('#b-open').hidden = true;
 }
 
+function jpVerdict(rec) {
+  return `<span class="jp-verdict">第${cnNum(rec.number)}番<i>·</i>${esc(rec.rank)}</span>`;
+}
+
 function outLabel(r) {
   const { rec } = r;
-  if (r.sys === 'cn') return `第${cnNum(rec.number)}签<small>${rec.grade ? esc(rec.grade) + ' · ' : ''}${esc(rec.title)}</small>`;
-  if (r.sys === 'jp') return `第${cnNum(rec.number)}番 · ${esc(rec.rank)}<small lang="ja">${esc(rec.lines[0])}</small>`;
+  // 等级与签号同排，和右边「第N番·吉」对齐，便于直接对比
+  if (r.sys === 'cn') return `<span class="jp-verdict">第${cnNum(rec.number)}签${rec.grade ? `<i>·</i>${esc(rec.grade)}` : ''}</span><small>${esc(rec.title)}</small>`;
+  if (r.sys === 'jp') return `${jpVerdict(rec)}<small lang="ja">${esc(rec.lines[0])}</small>`;
   return `${roman(rec.number)} · ${esc(rec.name_zh)}<small>${r.orient === 'rev' ? '逆位' : '正位'} · ${esc(rec.name_en)}</small>`;
 }
 
@@ -367,7 +407,7 @@ function paperFace(sys, rec) {
   const jp = sys === 'jp';
   return `<div class="paper paper-${sys}">
     <b>第${cnNum(rec.number)}${jp?'番':'簽'}</b>
-    <p lang="${jp?'ja':'zh-Hant'}">${rec.lines.map(l=>`<span>${esc(l)}</span>`).join('')}</p>
+    <p lang="${jp?'ja':'zh-Hant'}">${rec.lines.map((l,i)=>`<span style="--column:${i}">${esc(l)}</span>`).join('')}</p>
     ${jp?`<strong lang="ja">${esc(rec.rank)}</strong>`:''}</div>`;
 }
 
@@ -380,6 +420,10 @@ function revealFaces({ sys, rec, orient }) {
 function bindDraw() {
   const altar = $('#altar');
   altar.addEventListener('click', e => {
+    if(e.target.closest('.rite-obj') && !$('#b-shake').hidden && !$('.cn-pick[open]',altar)) {
+      $('#b-shake').click();
+      return;
+    }
     const option = e.target.closest('.cn-opt');
     if (!option) return;
     S.cnSet = option.dataset.set;
@@ -405,33 +449,37 @@ function bindDraw() {
     $('.cn-pick', altar)?.remove();
     const rites = $$('#altar .rite');
     const isCurrent = () => document.body.dataset.view === 'draw' && S.drawn === drawn;
+    btn.hidden=true;
     for (const el of rites) {
       $('.reveal-card', el).innerHTML = revealFaces(drawn[el.dataset.sys]);
-      el.classList.add('shaking');
     }
-    alignScan($('#altar'));
-    await wait(965);
-    await Promise.all(rites.map(async (el, i) => {
-      await wait(i * 205);
-      if (!isCurrent()) return;
-      el.classList.remove('shaking');
-      el.classList.add('dealing');
-      await wait(585);
-      if (!isCurrent()) return;
+    alignScan(altar);
+    starlight.show('');
+    try {
+      await showOracle(isCurrent,rites,{
+        cn:gradeBand(drawn.cn.rec,rules[cnRule()]),
+        jp:gradeBand(drawn.jp.rec,rules.ss)
+      },drawn.tarot.orient==='rev');
+    } catch (error) {
+      console.warn('彩绘加载失败，直接揭签', error);
+    }
+    if(!isCurrent()) return;
+    starlight.show('draw');
+    altar.classList.add('skipped');
+    for (const el of rites) {
+      el.classList.add('dealing','done');
       $('.rite-out', el).innerHTML = outLabel(drawn[el.dataset.sys]);
-      await wait(395);
-      if (isCurrent()) el.classList.add('done');
-    }));
-    if (!isCurrent()) return;
-    btn.hidden = true;
+    }
     const open = $('#b-open');
     open.hidden = false;
-    open.focus();
+    $('#draw-title').textContent='三签已定';
+    open.focus({preventScroll:true});
   });
   $('#b-open').addEventListener('click', e => {
     if (!S.drawn || e.currentTarget.hidden) return;
     S.results = S.drawn;
     freshResult = S.results;
+
     S.drawn = null;
     addHistory(S.results);
     location.hash = '#result';
@@ -441,8 +489,7 @@ function bindDraw() {
 function showDemo() {
   const P = S.data.pools;
   S.cnSet = 'guanyin';
-  S.question = '明天的实习面试我该怎么准备？';
-  $('#f-q').value = S.question;
+  S.question = '眼下这一步，宜进还是宜守？';
   S.catAuto = true;
   classify();
   S.results = {
@@ -469,6 +516,12 @@ function bindResult() {
   $('#b-again').addEventListener('click', () => {
     S.round += 1;
     startDraw();
+  });
+  // 只有「另立一问」把问签页还原到初始
+  $('#b-new').addEventListener('click', () => {
+    S.results = {}; S.demo = false; S.histId = null;
+    $('#f-q').value = ''; S.question = '';
+    location.hash = '#ask';
   });
   $('#slips').addEventListener('click', e => {
     const t = e.target.closest('[data-act]');
@@ -505,6 +558,20 @@ function tagsOf(r) {
   return r.rec.tags || [];
 }
 
+// A phone shows the three readings at different times. Animate each only on first sight.
+let revealObserver;
+function revealSlips(host) {
+  revealObserver?.disconnect();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  revealObserver = new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) if (entry.isIntersecting) {
+      entry.target.closest('.slip').classList.add('revealing');
+      observer.unobserve(entry.target);
+    }
+  }, {threshold:.15});
+  host.querySelectorAll('.slip-main').forEach(el=>revealObserver.observe(el));
+}
+
 function slipHTML(r) {
   const { rec, sys } = r;
   const pool = sys === 'cn' ? cnPool() : S.data.pools[sys];
@@ -518,9 +585,9 @@ function slipHTML(r) {
   if (sys === 'cn') {
     const star = rec.has_variant ? '<sup>＊</sup>' : '';
     const grade = rec.grade ? `<span class="grade">${esc(rec.grade)}</span>` : '';
-    main = `<div class="slip-main">${paperFace(sys, rec)}<div class="facts">第${cnNum(rec.number)}签${star} ${grade}<small>${esc(rec.title)} · ${esc(pool.name)}</small></div></div>`;
+    main = `<div class="slip-main">${paperFace(sys, rec)}<div class="facts">第${cnNum(rec.number)}签${star} ${grade}<small>${esc(rec.title)}</small></div></div>`;
     focus = `${tagLine}${w?.解语
-      ? `<p lang="zh-Hant">${esc(w.解语)}</p><p class="cite">本签解语 · ${esc(pool.name)}</p>`
+      ? `<p lang="zh-Hant">${esc(w.解语)}</p>`
       : `<p lang="zh-Hant">${esc(rec.reading_src[0] || '')}</p><p class="cite">项目短解</p>`}`;
     const ann = (rec.full_reading || []).map(a => `<dt>${esc(a.label)}</dt><dd lang="zh-Hant">${esc(a.text)}</dd>`).join('');
     const vnote = rec.variant?.note ? `<dt>校勘／异文</dt><dd lang="zh-Hant">${esc(rec.variant.note)}</dd>` : '';
@@ -529,17 +596,19 @@ function slipHTML(r) {
       ${ann}${vnote}`;
   } else if (sys === 'jp') {
     const kyo = rec.rank_key === 'kyo';
-    main = `<div class="slip-main">${paperFace(sys, rec)}<div class="facts">第${cnNum(rec.number)}番 · ${esc(rec.rank)}<small>浅草寺观音百签</small></div></div>`;
-    focus = `${tagLine}${w?.解语 ? `<p lang="zh-Hant">${esc(w.解语)}</p><p class="cite">本签解语 · 浅草寺百签</p>` : ''}<p>本签为「${esc(rec.rank)}」。浅草寺签分七级：大吉、吉、半吉、小吉、末小吉、末吉、凶${kyo ? '；寺方说明抽到凶签可系在签架上' : ''}。</p>`;
+    main = `<div class="slip-main">${paperFace(sys, rec)}<div class="facts">${jpVerdict(rec)}</div></div>`;
+    focus = `${tagLine}${w?.解语 ? `<p lang="zh-Hant">${esc(w.解语)}</p>` : ''}${kyo ? '<p>浅草寺允许把凶签系在指定的签架上。</p>' : ''}`;
     basis = `<dt>签诗（校合本）</dt><dd class="orig" lang="ja">${rec.lines.map(esc).join('<br>')}</dd>
       <dt>清水寺同号</dt><dd><button type="button" class="link" data-act="variant" data-n="${rec.number}">看第 ${rec.number} 番的两寺异文对照</button></dd>`;
   } else {
     const rev = r.orient === 'rev';
     main = `<div class="slip-main" style="grid-template-columns:1fr"><div class="tarot-fig">
-      <img src="${esc(rec.image)}" alt="${esc(rec.name_zh)}（${rev ? '逆位' : '正位'}）" class="${rev ? 'rev' : ''}" width="132" height="222" loading="lazy">
+      <span class="water-card"><span class="water-window"><img src="${esc(rec.image)}" alt="${esc(rec.name_zh)}（${rev ? '逆位' : '正位'}）" class="${rev ? 'rev' : ''}" width="132" height="222"></span></span>
       <div><div class="tarot-name">${roman(rec.number)} · ${esc(rec.name_zh)} · ${rev ? '逆位' : '正位'}<small>${esc(rec.name_en)}</small></div></div></div></div>`;
     const tw = w ? (rev ? w['逆位'] : w['正位']) : null;
-    focus = `${tagLine}${tw ? `<p lang="zh-Hant">${esc(tw.解语)}</p><p class="cite">本牌真意 · 塔罗</p>` : note ? `<p>${esc(note.text_zh)}</p>` : ''}`;
+    const flip = w ? (rev ? w['正位'] : w['逆位']) : null;
+    const flipText = flip?.迷津 || flip?.解语 || '';
+    focus = `${tagLine}${tw ? `<p lang="zh-Hant">${esc(tw.解语)}</p>` : note ? `<p>${esc(note.text_zh)}</p>` : ''}${flipText ? `<p class="flip-read"><b>${rev ? '若为正位' : '若为逆位'}</b>${esc(flipText)}</p>` : ''}`;
     const corr = rec.correspondence || {};
     basis = `<dt>Waite 牌义（${rev ? 'Reversed' : 'Upright'}，${esc(rec.section || 'Part III')}）</dt><dd lang="en">${esc(rev ? rec.meaning_rev : rec.meaning_up)}</dd>
       ${corr.title ? `<dt>金色黎明对应</dt><dd lang="en">${esc([corr.title, corr.hebrew_letter, corr.planet, corr.zodiac].filter(Boolean).join(' · '))}</dd>` : ''}
@@ -547,45 +616,60 @@ function slipHTML(r) {
   }
 
   const mj = lotMijin(r);
-  const hint = mj ? `<p class="hint-text">${esc(mj)}</p>` : (pick ? `<p class="hint-text">${sentence(pick.item.text_zh)}</p>` : '<p>参考上面的签意即可。</p>');
+  const hint = mj ? `<p class="hint-text">${esc(mj)}</p>` : (pick ? `<p class="hint-text">${sentence(pick.item.text_zh)}</p>` : '');
   const src = pool.source;
   const foot = sys === 'jp'
     ? `<button type="button" class="btn ink" data-act="tie" data-sys="jp"${S.rack.some(x => x.id === rec.id) ? ' disabled' : ''}>${S.rack.some(x => x.id === rec.id) ? '已系上签架' : rec.rank_key === 'kyo' ? '把凶签系到签架' : '系到签架'}</button>`
     : '';
   return `<article class="slip slip-${sys}" data-music="${sys}">
-    <header class="slip-head"><b>${SYS[sys].trad}</b><span>${esc(pool.name)}</span></header>
+    <header class="slip-head">${sys === 'tarot' ? `<b>${SYS[sys].trad}</b><span>${esc(pool.name)}</span>` : `<b>${esc(pool.name)}</b>`}</header>
     ${main}
-    <section class="sec"><h4>${{'cn':'签中指要','jp':'签言解语','tarot':'牌面真意'}[sys] || '指要'}</h4>${focus}</section>
-    <section class="sec"><h4>迷津一点</h4>${hint}</section>
+    <section class="sec"><h4>${{'cn':'签中指要','jp':'签言解语','tarot':'牌面释读'}[sys] || '指要'}</h4>${focus}</section>
+    ${hint ? `<section class="sec"><h4>迷津一点</h4>${hint}</section>` : ''}
     <details class="basis sec"><summary>原文与出处</summary><dl>${basis}
       <dt>出处</dt><dd><a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.title)}</a></dd></dl></details>
     ${foot ? `<footer class="slip-foot">${foot}</footer>` : ''}
-    ${sys === 'cn' && rec.has_variant ? '<p class="vnote">＊ 本签存有异文「不同版本字词出入」/校勘注，详见<button type="button" class="link" data-act="open-basis">「原文与出处」</button>。</p>' : ''}
+    ${sys === 'cn' && rec.has_variant ? '<p class="vnote">＊ 异文见<button type="button" class="link" data-act="open-basis">「原文与出处」</button>。</p>' : ''}
   </article>`;
 }
 
 function renderResult() {
-  const celebrate = freshResult === S.results;
-  freshResult = null;
-  renderFortune(S.results, { celebrate });
+  // 历史记录可能来自另一部签谱。
+  const book = Object.entries(cnSets()).find(([,pool])=>pool.records.some(r=>r.id===S.results.cn?.rec.id));
+  if(book) S.cnSet=book[0];
+  const reading = () => setReading(i=>setBgmScene('result',i));
   const list = ORDER.filter(k => S.results[k]).map(k => S.results[k]);
   const q = S.question.trim();
-  $('#r-q').textContent = q || '无言之问　未落一字';
+  $('#r-q').textContent = q;
+  $('#r-q').hidden = !q;
   const meta = [S.demo ? '<span class="badge">示例</span>' : '', esc(S.date), esc(lunarLine(S.date)), esc(baziLine()), S.name.trim() ? `为 ${esc(S.name.trim())} 所抽` : '']
-    .filter(Boolean).join('　');
+    .filter(Boolean).map(part => `<span>${part}</span>`).join('');
   $('#r-meta').innerHTML = meta;
   $('#r-cats').innerHTML = catChips(S.category);
+  const celebrate = freshResult === S.results;
+  freshResult = null;
+  renderFortune(S.results, celebrate);
   if (!list.length) {
     $('#slips').className = 'slips';
     $('#slips').innerHTML = '<p class="empty">尚未起签。<a href="#ask">先立一问</a>，或回首页试观一例。</p>';
     $('#compare').innerHTML = '';
+    reading();
     renderRackLine();
     return;
   }
   $('#slips').className = `slips${list.length === 1 ? ' one' : ''}`;
   $('#slips').innerHTML = list.map(slipHTML).join('');
   alignScan($('#slips'));
-  $('#compare').innerHTML = list.length > 1 ? compareHTML(list) : '';
+  revealSlips($('#slips'));
+  const compare = $('#compare');
+  compare.replaceChildren();
+  const {cn,jp,tarot} = S.results;
+  // 只有观音灵签与浅草寺观音百签同源，才做中日对读
+  if(cn && jp && S.cnSet==='guanyin') compareBooks(compare,[
+    {pool:cnPool(),rule:cnRule(),rec:cn.rec},
+    {pool:S.data.pools.jp,rule:'ss',rec:jp.rec}
+  ],rules);
+  reading();
   renderRackLine();
 }
 
@@ -596,26 +680,15 @@ function lotMijin(r) {
   return (r.sys === 'tarot' ? w[r.orient === 'rev' ? '逆位' : '正位']?.迷津 : w.迷津) || null;
 }
 
-function compareHTML(list) {
-  const what = r => r.sys === 'cn' ? `第${cnNum(r.rec.number)}签 · ${esc(r.rec.title)}` : r.sys === 'jp' ? `浅草寺第${cnNum(r.rec.number)}番` : `${esc(r.rec.name_zh)} ${esc(r.rec.name_en)}`;
-  const term = r => r.sys === 'cn' ? `吉凶「${esc(r.rec.grade || '—')}」` : r.sys === 'jp' ? `吉凶「${esc(r.rec.rank)}」` : r.orient === 'rev' ? '逆位' : '正位';
-  const hint = r => { const m = lotMijin(r); if (m) return esc(m); const p = S.ranker.select(r.rec, r.orient, S.category); return p ? esc(p.item.text_zh) : '—'; };
-  const rows = [['抽到什么', what], ['原有术语', term], ['关注什么', r => tagsOf(r).map(esc).join('、') || '—'], ['迷津一点', hint]];
-  return `<h3>一声叩问，三处回音</h3>
-    <p>三种传统各执一尺：中国灵签与浅草寺签皆分吉凶等级，塔罗以牌义与正逆位辨势。</p>
-    <div class="tbl-wrap"><table class="stack"><thead><tr><th></th>${list.map(r => `<th data-music="${r.sys}">${SYS[r.sys].trad}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(([h, f]) => `<tr><th>${h}</th>${list.map(r => `<td data-music="${r.sys}" data-l="${SYS[r.sys].trad}">${f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-}
-
 function renderRackLine() {
   const n = S.rack.length;
-  $('#r-rack').innerHTML = n ? `<a href="#rack">签架已悬 ${n} 支，见谶录右栏 →</a>` : '';
+  $('#r-rack').innerHTML = n ? `<a href="#rack">签架已悬 ${n} 支 →</a>` : '';
 }
 
 // ---------------------------------------------------------------------------
-// 记录与签架：存在这台设备的浏览器里（localStorage），不上传；昵称和生辰不存
+// 记录与签架：存在这台设备的浏览器里（localStorage），不上传
 // ---------------------------------------------------------------------------
-const STORE = { hist: 'cyberdiv.history.v1', rack: 'cyberdiv.rack.v1' };
+const STORE = { profile:'cyberdiv.profile.v1', hist: 'cyberdiv.history.v1', rack: 'cyberdiv.rack.v1' };
 const HIST_MAX = 300;
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -687,8 +760,8 @@ function histItem(h) {
   const tile = k => {
     const r = R[k];
     if (!r) return '';
-    if (k === 'cn') return `<div class="hr" data-music="${k}"><b>中国灵签</b><span>第${cnNum(r.rec.number)}签</span><small lang="zh-Hant">${r.rec.grade ? esc(r.rec.grade) + ' · ' : ''}${esc(r.rec.title)}</small></div>`;
-    if (k === 'jp') return `<div class="hr" data-music="${k}"><b>日本御神签</b><span>第${cnNum(r.rec.number)}番 <em class="rank${kyoCls(r.rec.rank)}" lang="ja">${esc(r.rec.rank)}</em></span><small lang="ja">${esc(r.rec.lines[0])}……</small></div>`;
+    if (k === 'cn') return `<div class="hr" data-music="${k}"><b>灵签</b><span>第${cnNum(r.rec.number)}签</span><small lang="zh-Hant">${r.rec.grade ? esc(r.rec.grade) + ' · ' : ''}${esc(r.rec.title)}</small></div>`;
+    if (k === 'jp') return `<div class="hr" data-music="${k}"><b>御神签</b><span>第${cnNum(r.rec.number)}番 · <em class="rank${kyoCls(r.rec.rank)}" lang="ja">${esc(r.rec.rank)}</em></span><small lang="ja">${esc(r.rec.lines[0])}……</small></div>`;
     return `<div class="hr hr-tarot" data-music="${k}"><img src="${esc(r.rec.image)}" alt="" class="${r.orient === 'rev' ? 'rev' : ''}" width="36" height="60" loading="lazy"><div><b>塔罗牌</b><span>${esc(r.rec.name_zh)} · ${r.orient === 'rev' ? '逆位' : '正位'}</span><small>${esc(r.rec.name_en)}</small></div></div>`;
   };
   const asked = h.date && h.date !== dayKey(h.at) ? `<span class="hi-for">问的是 ${Number(h.date.slice(5, 7))}月${Number(h.date.slice(8))}日</span>` : '';
@@ -701,12 +774,23 @@ function histItem(h) {
   </article>`;
 }
 
+function renderJournal(toRack) {
+  document.body.dataset.journal = toRack ? 'rack' : 'list';
+  $('#history-panel').hidden = toRack;
+  $('#rack-panel').hidden = !toRack;
+  for (const link of $$('.hist-switch a')) {
+    link.setAttribute('aria-current',link.hash===(toRack?'#rack':'#history')?'page':'false');
+  }
+  if (toRack) renderRackView();
+  else renderHistory();
+}
+
 function renderHistory() {
   const H = S.history;
   $('#hist-clear').hidden = !H.length;
   if (!H.length) {
     $('#hist-sub').textContent = '';
-    $('#hist-list').innerHTML = '<div class="hist-empty"><p>谶录尚空。每起一签，皆按时序录存于此。</p><a class="btn primary" href="#ask">立问起签</a></div>';
+    $('#hist-list').innerHTML = '<div class="hist-empty"><p>还没有抽签记录。</p><a class="btn primary" href="#ask">立问起签</a></div>';
     return;
   }
   const ranks = {};
@@ -728,12 +812,12 @@ function bindHistory() {
     if (!h) return;
     if (t.dataset.act === 'open') {
       S.results = resultsOf(h); S.demo = false; S.histId = h.id;
-      S.question = h.q; $('#f-q').value = h.q;
+      S.question = h.q;
       S.category = h.cat; S.catAuto = false;
       if (h.date) { S.date = h.date; $('#f-date').value = h.date; updateLunar(); }
       location.hash = '#result';
     }
-    if (t.dataset.act === 'tie') { const r = resultsOf(h).jp; if (r) { tie(r.rec); renderHistory(); renderRackView(); } }
+    if (t.dataset.act === 'tie') { const r = resultsOf(h).jp; if (r) { tie(r.rec); renderHistory(); } }
     if (t.dataset.act === 'del') { S.history = S.history.filter(x => x !== h); saveHistory(); renderHistory(); }
   });
   $('#hist-clear').addEventListener('click', () => {
@@ -787,8 +871,11 @@ function renderRackView() {
     const rec = recById('jp', k.id);
     const { x, y, r } = slotXY(SLOT_ORDER[i], k.id);
     const label = `第${cnNum(rec.number)}番 ${rec.rank}`;
+    // 迎风：风从左往右吹，越靠右越晚摆起；每支签的快慢、摆幅各自不同
+    const u = hashOf(k.id + ':wind');
+    const sway = `--sw-d:${(4.6 + u * 2.2).toFixed(2)}s;--sw-f:${(2.2 + hashOf(k.id + ':flut') * 1.1).toFixed(2)}s;--sw-a:${(2.2 + u * 2).toFixed(1)}deg;--sw-del:${(-(x / RACK.w) * 2.4 - u * 1.5).toFixed(2)}s`;
     return `<button type="button" class="knot${k.id === S.rackSel ? ' sel' : ''}${k.id === S.rackFresh ? ' fresh' : ''}" data-id="${esc(k.id)}"
-      style="left:${pct(x, RACK.w)};top:${pct(y, RACK.h)};--r:${r.toFixed(1)}deg;--length:${(.9 + hashOf(k.id + 'fold') * .13).toFixed(2)}" aria-pressed="${k.id === S.rackSel}" aria-label="${esc(label)}">
+      style="left:${pct(x, RACK.w)};top:${pct(y, RACK.h)};--r:${r.toFixed(1)}deg;--length:${(.9 + hashOf(k.id + 'fold') * .13).toFixed(2)};${sway}" aria-pressed="${k.id === S.rackSel}" aria-label="${esc(label)}">
       <span class="k-tail${kyoCls(rec.rank)}" lang="ja">${esc(rec.rank)}</span></button>`;
   }).join('');
   $('#rk-frame').style.setProperty('--ar', RACK.w / RACK.h);
@@ -800,6 +887,7 @@ function renderRackView() {
 function renderRackDetail() {
   const el = $('#rk-detail');
   const k = S.rack.find(x => x.id === S.rackSel);
+  el.dataset.state = k ? 'sel' : S.rack.length ? 'idle' : 'empty';
   if (!k) {
     el.innerHTML = S.rack.length
       ? `<h3>择一签细阅</h3><p class="muted">架上之签留作纪念；满 ${RACK.slots} 支后，新签至则最早一支先让位。</p>`
@@ -817,8 +905,8 @@ function renderRackDetail() {
 function bindRack() {
   $('#rk-frame').addEventListener('click', e => {
     const k = e.target.closest('.knot');
-    if (!k) return;
-    S.rackSel = S.rackSel === k.dataset.id ? null : k.dataset.id;
+    if (!k && !S.rackSel) return;
+    S.rackSel = !k || S.rackSel === k.dataset.id ? null : k.dataset.id;
     $$('#rk-frame .knot').forEach(b => { const on = b.dataset.id === S.rackSel; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', String(on)); });
     renderRackDetail();
   });
@@ -826,11 +914,11 @@ function bindRack() {
     const t = e.target.closest('[data-act]');
     if (!t) return;
     if (t.dataset.act === 'variant') { openVariant(t.dataset.n); }
-    if (t.dataset.act === 'untie') { S.rack = S.rack.filter(x => x.id !== S.rackSel); S.rackSel = null; saveRack(); renderRackView(); renderHistory(); }
+    if (t.dataset.act === 'untie') { S.rack = S.rack.filter(x => x.id !== S.rackSel); S.rackSel = null; saveRack(); renderRackView(); }
   });
   $('#rk-clear').addEventListener('click', () => {
     if (!confirm('把签架上的签全部取下？')) return;
-    S.rack = []; S.rackSel = null; saveRack(); renderRackView(); renderHistory();
+    S.rack = []; S.rackSel = null; saveRack(); renderRackView();
   });
 }
 
@@ -847,9 +935,9 @@ function bindExplore() {
   const track = $('#ex-track');
   const go = i => {
     S.panel = Math.max(0, Math.min(3, i));
-    if (S.panel === 3) culture(getJSON, n => { S.varSel=n; renderVariants(); });
+    if (S.panel === 3) culture(getJSON, showPair);
     history.replaceState(null,'','#'+['explore','explore-jp','explore-tarot','explore-culture'][S.panel]);
-    track.children[S.panel].scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'nearest', inline: 'start' });
+    track.scrollTo({left:S.panel*track.clientWidth,behavior:'instant'});
     syncTabs();
   };
   $$('.ex-tabs button').forEach(b => b.addEventListener('click', () => go(Number(b.dataset.i))));
@@ -863,7 +951,15 @@ function bindExplore() {
   let ts = 0;
   track.addEventListener('scroll', () => {
     clearTimeout(ts);
-    ts = setTimeout(() => { S.panel = Math.round(track.scrollLeft / track.clientWidth); syncTabs(); }, 80);
+    ts = setTimeout(() => {
+      if(!track.clientWidth) return;
+      const i=Math.max(0,Math.min(3,Math.round(track.scrollLeft/track.clientWidth)));
+      if(i!==S.panel){
+        S.panel=i;
+        history.replaceState(null,'','#'+['explore','explore-jp','explore-tarot','explore-culture'][i]);
+        syncTabs();
+      }
+    }, 80);
   });
   document.addEventListener('dh-goto', () => go(3));
   document.addEventListener('dm-sign', e => { S.cnView = 'sign'; S.region = e.detail; renderCN(); go(0); });
@@ -891,7 +987,8 @@ function bindExplore() {
       S.tarotStage = 'flipped';
       renderTarotPanel();
     }
-    if (a === 'tarot-reset') { S.tarotStage = 'spread'; renderTarotPanel(); }
+    if (a === 'tarot-next') stepTarot(1);
+    if (a === 'tarot-dot') stepTarot(Number(t.dataset.i) - TAROT_EXHIBITS.indexOf(S.tarotExhibit.number));
   });
   ex.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.id === 'kiyo-n') { e.preventDefault(); lookupKiyo(); }
@@ -899,6 +996,10 @@ function bindExplore() {
 }
 
 function syncTabs() {
+  $$('.ex-panel').forEach((panel,i)=>{
+    panel.classList.toggle('current',i===S.panel);
+    panel.inert=i!==S.panel;
+  });
   if(document.body.dataset.view==='explore') setBgmScene('explore', S.panel);
 
   $$('.ex-tabs button').forEach(b => b.setAttribute('aria-selected', String(Number(b.dataset.i) === S.panel)));
@@ -911,7 +1012,7 @@ async function renderExplore() {
   requestAnimationFrame(() => { const t = $('#ex-track'); t.scrollTo({ left: S.panel * t.clientWidth, behavior: 'instant' }); });
   renderCN();
   renderTarotPanel();
-  culture(getJSON, n => { S.varSel=n; renderVariants(); }, ['#explore-variant','#variants'].includes(location.hash));
+  culture(getJSON, showPair, ['#explore-variant','#variants'].includes(location.hash));
   renderVariants();
   $('#ex-jp').innerHTML = '<div class="info">正在载入地图…</div>';
   try {
@@ -957,7 +1058,7 @@ function renderAtlasView(k) {
   const el = $(k === 'cn' ? '#ex-cn' : '#ex-jp');
   el.classList.add('is-atlas', 'dm-host');
   const title = k === 'cn' ? '中国 · 占卜地图' : '日本 · 占卜地图';
-  const sub = k === 'cn' ? '34 个省级行政区，每处一支签，划过即可观览' : '47 个都道府县，每处一支签，划过即可观览';
+  const sub = k === 'cn' ? '34 个省级行政区 · 点签看当地卜法' : '47 个都道府县 · 点地区放大，点签看卜法';
   renderDivMap(el, k, getJSON, esc, `<div class="ex-head"><h3>${title}</h3>${viewSwitch(k)}</div><p class="dm-sub">${sub}</p>`);
 }
 function leaveAtlasView(el) {
@@ -1026,8 +1127,8 @@ function siteItem(s, num, farKm) {
   if (s.kind === 'draw') act = `<a class="btn primary" href="#ask">往此问签</a>`;
   if (s.id === 'kiyomizu') act = `<div class="lookup"><label class="fine" for="kiyo-n" style="align-self:center">查第</label><input id="kiyo-n" type="number" min="1" max="100" value="1" inputmode="numeric"><button type="button" class="btn" data-act="lookup">番</button><button type="button" class="btn" data-act="to-variants" data-n="1" id="kiyo-to">与浅草对照</button></div><div class="lookup-out" id="kiyo-out"></div>`;
   if (s.id === 'fushimi') act = `<p class="fine">收录 ${corpusCount('fushimiinaritaisha-omikuji', 31)} 番。</p>`;
-  return `<li class="item" id="site-${esc(s.id)}"><h4>${num ? `<span class="no">${num}</span>` : ''}${esc(s.name_zh)}<small lang="ja">${esc(s.name_local)}</small>${KIND[s.kind] ? `<span class="kind k-${s.kind}">${KIND[s.kind]}</span>` : ''}</h4>
-    ${farKm ? `<p class="fine">在放大图之外，约 ${farKm} km。</p>` : ''}<p>${esc(s.ritual)}</p>${act}
+  return `<li class="item" id="site-${esc(s.id)}"><h4>${num ? `<span class="no">${num}</span>` : ''}${esc(s.name_zh)}${KIND[s.kind] ? `<span class="kind k-${s.kind}">${KIND[s.kind]}</span>` : ''}</h4>
+    ${farKm ? `<p class="fine">在放大图之外，约 ${farKm} km。</p>` : ''}<p>${esc(s.ritual)}${s.ritual_mobile ? `<span class="mobile-only">${esc(s.ritual_mobile)}</span>` : ''}</p>${act}
     <p class="src">${s.sources.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`).join('')}</p></li>`;
 }
 
@@ -1059,14 +1160,53 @@ function renderTarotPanel() {
     $('.back', el)?.focus();
   } else {
     const r = { sys: 'tarot', rec: S.tarotExhibit, orient: 'up' };
-    el.innerHTML = `<div class="tarot-stage"><div class="tarot-result">${slipHTML(r)}</div>
-      <div class="actions center"><button type="button" class="btn" data-act="tarot-reset">另观样牌</button><a class="btn primary" href="#ask">往此问签</a></div></div>`;
+    const at = TAROT_EXHIBITS.indexOf(S.tarotExhibit.number);
+    const dots = TAROT_EXHIBITS.map((n, i) => `<button type="button" class="tarot-dot${i === at ? ' on' : ''}" data-act="tarot-dot" data-i="${i}" aria-label="第 ${i + 1} 张样签"${i === at ? ' aria-current="true"' : ''}></button>`).join('');
+    el.innerHTML = `<div class="tarot-stage"><div class="tarot-result${S.tarotSlide ? ` slide-${S.tarotSlide}` : ''}">${slipHTML(r)}</div>
+      <div class="tarot-dots" role="group" aria-label="样签">${dots}</div>
+      <div class="actions center"><button type="button" class="btn" data-act="tarot-next">切换样签</button><a class="btn primary" href="#ask">往此问签</a></div></div>`;
+    S.tarotSlide = null;
+    revealSlips(el);
   }
+  bindTarotSwipe(el);
+}
+
+// 样签左右切换：按钮、圆点、左右滑动都走这里，循环翻看
+function stepTarot(d) {
+  if (!d) return;
+  const list = TAROT_EXHIBITS, at = list.indexOf(S.tarotExhibit.number);
+  const n = list[(at + d + list.length * 4) % list.length];
+  S.tarotExhibit = S.data.pools.tarot.records.find(rec => rec.number === n);
+  S.tarotSlide = d > 0 ? 'next' : 'prev';
+  renderTarotPanel();
+}
+// 牌面上横向滑动换样签；起手在牌面上时，横滑不再带动整个勘文页翻面板
+function bindTarotSwipe(el) {
+  const card = $('.tarot-result', el);
+  if (!card) return;
+  let x0 = null, y0 = 0;
+  card.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { x0 = e.clientX; y0 = e.clientY; } });
+  card.addEventListener('pointercancel', () => { x0 = null; });
+  card.addEventListener('pointerup', e => {
+    if (x0 == null) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) stepTarot(dx < 0 ? 1 : -1);
+  });
 }
 
 // ---------------------------------------------------------------------------
 // 数字人文 · 异文对照
 // ---------------------------------------------------------------------------
+async function showPair(n) {
+  S.varSel=n;
+  await renderVariants();
+  const detail=$('#var-detail');
+  if (S.varSel===n && detail.getClientRects().length) {
+    detail.scrollIntoView({block:'start',inline:'nearest'});
+  }
+}
+
 async function renderVariants() {
   if (!S.variants) {
     $('#var-detail').textContent = '正在载入…';
@@ -1104,7 +1244,6 @@ async function renderVariants() {
   else if (r.glyph_only) verdict = '文字相同，只有新旧字形之别。';
   else if (!r.ds.length && !r.dk.length) verdict = '两寺写法完全相同。';
   else verdict = `有 ${Math.max(r.ds.length, r.dk.length)} 处异文。`;
-  if (r?.rk === '不明') verdict += '清水寺本等级不明，不计入分歧。';
   if (different(r)) verdict += `等级不同：浅草寺「${r.rs}」，清水寺「${r.rk}」。`;
   $('#var-detail').innerHTML = `<p class="verdict"><b>第 ${n} 番</b>　${esc(verdict)}</p>
     <div class="pair">
@@ -1153,7 +1292,7 @@ async function renderVariantEntries() {
 
 async function renderVariantClasses() {
   const el = $('#var-class');
-  if (!el) return;
+  if (!el || el.childElementCount) return;
   if (!S.vcls) {
     try { S.vcls = await getJSON('data/variants-classification.json'); }
     catch { el.innerHTML = ''; return; }
@@ -1163,37 +1302,139 @@ async function renderVariantClasses() {
   const names = { 字形: '同字异形', 通假: '同音借用', 形近: '疑为形讹', 传本: '两读皆通' };
   el.innerHTML = `<h3>异文分级一览<span class="fine">共 69 处 · 人工校勘</span></h3>
     <div class="vc-grid">${['字形', '通假', '形近', '传本'].map(k => `
-      <section class="vc-group vc-${k}">
-        <h4>${k} · ${counts[k]} 处<small>${names[k]}</small></h4>
+      <details class="vc-group vc-${k}" ${matchMedia("(min-width:901px)").matches ? "open" : ""}>
+        <summary>${k} · ${counts[k]} 处　<small>${names[k]}</small></summary>
         <ul>${groups[k].map(g => `<li><b>第${cnNum(g.n)}番</b><span class="vc-lines"><i class="s">浅草　${esc(g.ctx_s)}</i><i class="k">清水　${esc(g.ctx_k)}</i></span><em>${esc(g.note)}</em></li>`).join('')}</ul>
-      </section>`).join('')}</div>`;
+      </details>`).join('')}</div>`;
 }
 
 // ---------------------------------------------------------------------------
-// 来源与方法
+// 签库：按签谱翻看全部签文；出处写在每套签谱的卷首，图像字体音乐放在页尾
 // ---------------------------------------------------------------------------
+const AR_REGIONS = ['中国大陆', '香港', '台湾', '日本', '—'];
+const AR = { set: null, band: '', q: '' };
+const arRegion = r => (r === '—' ? '西洋' : r);
+
 async function renderSources() {
-  if (!S.corpora) { try { S.corpora = await getJSON('data/corpora.json'); } catch { S.corpora = { corpora: [] }; } }
-  let music = {};
-  try { music = await getJSON('data/music.json'); } catch { /* 没有曲目清单就不列 */ }
+  const body = $('#src-body');
+  if (!S.archive) {
+    body.innerHTML = '<p class="ar-empty">正在翻开签库…</p>';
+    try { S.archive = await getJSON('data/archive.json'); } catch (e) { body.innerHTML = `<p class="ar-empty">签库数据没有载入（${esc(e.message)}）。</p>`; return; }
+  }
+  const A = S.archive;
+  if (!AR.set) AR.set = A.sets[0].id;
+  const regions = AR_REGIONS.filter(r => A.sets.some(s => s.region === r));
+  body.innerHTML = `
+    <p class="ar-lead">${A.sets.length} 套签谱，${A.items.length.toLocaleString('zh-CN')} 条签文与卦、牌。选一套翻看，卷首注明出处。</p>
+    <nav class="ar-sets" aria-label="签谱">${regions.map(r => `<div class="ar-region"><h3>${esc(arRegion(r))}</h3><div class="ar-chips">${
+      A.sets.filter(s => s.region === r).map(s => `<button type="button" data-set="${esc(s.id)}" aria-pressed="${s.id === AR.set}">${esc(s.name)}<small>${s.count}</small></button>`).join('')
+    }</div></div>`).join('')}</nav>
+    <section class="ar-book" id="ar-book" aria-live="polite"></section>
+    <div class="ar-more">
+      <p>同样说“吉”，签诗还要求人做什么？<a href="#deeds">读签诗里的劝诫</a></p>
+      <details><summary>抽签所用版本</summary>
+      <div class="tbl-wrap"><table class="stack"><thead><tr><th>抽取池</th><th>条数</th><th>来源</th><th>授权与说明</th></tr></thead><tbody>${drawPoolRows()}</tbody></table></div>
+      </details>
+      <details><summary>图像、字体与音乐</summary><ul id="src-credits">${creditItems({})}</ul></details>
+    </div>`;
+  $$('.ar-sets button', body).forEach(b => b.addEventListener('click', () => {
+    AR.set = b.dataset.set; AR.band = ''; AR.q = '';
+    $$('.ar-sets button', body).forEach(x => x.setAttribute('aria-pressed', x === b));
+    renderBook();
+    $('#ar-book').scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+  }));
+  renderBook();
+  if (!matchMedia('(max-width:900px), (pointer:coarse)').matches) {
+    getJSON('data/music.json').then(m => { const ul = $('#src-credits'); if (ul) ul.innerHTML = creditItems(m); }).catch(() => {});
+  }
+}
+
+function drawPoolRows() {
   const P = S.data.pools;
-  const pool = p => `<tr><td data-l="抽取池">${esc(p.name)}</td><td data-l="条数">${p.count}</td><td data-l="来源"><a href="${esc(p.source.url)}" target="_blank" rel="noopener">${esc(p.source.title)}</a></td><td data-l="授权与说明">${esc(p.source.license)}</td></tr>`;
-  const drawPools = ORDER.flatMap(k => k === 'cn' ? Object.values(P.cn.sets || {}).map(s => ({ ...s, name: '中国灵签 · ' + s.name })) : [P[k]]);
-  $('#src-body').innerHTML = `
-    <p>这个网站让同一个问题经过三种占卜传统。原文、来源解析和本项目写的解读在页面上分开标明：原文与来源解析照录并注明出处；解签页的「本签解语」与「迷津一点」覆盖 609 支签与牌（塔罗正逆位各一），共 687 组，由 DeepSeek 按各签系文风逐条生成。它们是今人的解读，不是寺方原文。</p>
-    <h3>首发抽取池</h3>
-    <div class="tbl-wrap"><table class="stack"><thead><tr><th>抽取池</th><th>条数</th><th>来源</th><th>授权与说明</th></tr></thead><tbody>${drawPools.map(pool).join('')}</tbody></table></div>
-    <h3>本地收录的全部语料</h3>
-    <div class="tbl-wrap"><table class="stack"><thead><tr><th>语料</th><th>条数</th><th>来源</th></tr></thead><tbody>${S.corpora.corpora.map(c => `<tr><td data-l="语料">${esc(c.name_zh)}</td><td data-l="条数">${c.count ?? ''}</td><td data-l="来源">${c.source_url ? `<a href="${esc(c.source_url)}" target="_blank" rel="noopener">${esc(new URL(c.source_url).hostname)}</a>` : ''}</td></tr>`).join('')}</tbody></table></div>
-    <h3>图像、字体与音乐</h3>
-    <ul>
-      <li>塔罗牌图：1909 年 Rider–Waite–Smith 版，Wikimedia Commons 公版扫描。</li>
-      <li>中国底图：自然资源部标准地图，审图号 GS(2016)2923号，整幅使用，未作修改。日本底图：Natural Earth 1:50m（公有领域）；占卜地图所用都道府县界为「地球地図日本」（国土地理院）经 dataofjapan/land 整理，注记出典。各占卜点位的官网与资料来源链接见地图卡片。</li>
-      <li>历法与八字：<a href="https://github.com/6tail/lunar-javascript" target="_blank" rel="noopener">lunar-javascript</a>（MIT），本地文件。</li>
-      <li>字体：Cormorant Garamond、UnifrakturMaguntia（SIL OFL 1.1，字体文件随网站发布）。</li>
-      ${music.credits?.length ? `<li>中式、日式、塔罗背景音乐选自以下曲目，均来自 <a href="https://pixabay.com/music/" target="_blank" rel="noopener">Pixabay</a>，按 Pixabay Content License 使用：<ul class="credits">${music.credits.map(c => `<li>${esc(c.title)}${c.artist ? ` · ${esc(c.artist)}` : ''}${c.id ? `（Pixabay #${esc(c.id)}）` : ''}</li>`).join('')}</ul></li>` : ''}
-    </ul>
-  `;
+  const pools = ORDER.flatMap(k => k === 'cn' ? Object.values(P.cn.sets || {}).map(s => ({ ...s, name: '中国灵签 · ' + s.name })) : [P[k]]);
+  return pools.map(p => `<tr><td data-l="抽取池">${esc(p.name)}</td><td data-l="条数">${p.count}</td><td data-l="来源"><a href="${esc(p.source.url)}" target="_blank" rel="noopener">${esc(p.source.title)}</a></td><td data-l="授权与说明">${esc(p.source.license)}</td></tr>`).join('');
+}
+
+function creditItems(music) {
+  return `
+    <li>塔罗牌图：1909 年 Rider–Waite–Smith 版，Wikimedia Commons 公版扫描。</li>
+    <li>中国底图：自然资源部标准地图，审图号 GS(2016)2923号，整幅使用，未作修改。日本底图：Natural Earth 1:50m（公有领域）；占卜地图所用都道府县界为「地球地図日本」（国土地理院）经 dataofjapan/land 整理，注记出典。各占卜点位的官网与资料来源链接见地图卡片。</li>
+    <li>历法与八字：<a href="https://github.com/6tail/lunar-javascript" target="_blank" rel="noopener">lunar-javascript</a>（MIT），本地文件。</li>
+    <li>字体：Cormorant Garamond、UnifrakturMaguntia；签文与正文用佑字·祝（Yuji Syuku），简体补字用马善政毛笔楷书，繁体补字用霞鹜文楷 TC（均为 SIL OFL 1.1，按网站用字裁剪后随网站发布）。</li>
+    ${music.credits?.length ? `<li>中式、日式、塔罗背景音乐选自以下曲目，均来自 <a href="https://pixabay.com/music/" target="_blank" rel="noopener">Pixabay</a>，按 Pixabay Content License 使用：<ul class="credits">${music.credits.map(c => `<li>${esc(c.title)}${c.artist ? ` · ${esc(c.artist)}` : ''}${c.id ? `（Pixabay #${esc(c.id)}）` : ''}</li>`).join('')}</ul></li>` : ''}`;
+}
+
+function arNum(set, n) {
+  if (set.type === '塔罗') return String(n);
+  if (set.type === '卦') return `第${cnNum(n)}卦`;
+  return `第${cnNum(n)}${set.region === '日本' ? '番' : '签'}`;
+}
+
+function arMeaning(m, q, mark) {
+  const join = a => a.map(x => mark(x, q)).join('、');
+  const row = (k, a) => a.length ? `<p><b>${k}</b>${join(a)}</p>` : '';
+  const waite = [['正位', m.waite_up], ['逆位', m.waite_rev], ['正位又作', m.waite_up_more], ['逆位又作', m.waite_rev_more]].filter(x => x[1]);
+  const life = [['感情', m.love], ['事业', m.career], ['学业', m.study]].filter(x => x[1].length);
+  const link = (u, t) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${t} ↗</a>` : '';
+  return `<div class="ar-mean">
+    ${m.keywords.length ? `<p class="ar-kw">${m.nature ? `<i class="nat">${esc(m.nature)}</i>` : ''}${m.keywords.map(k => `<i>${mark(k, q)}</i>`).join('')}</p>` : ''}
+    ${row('关键意义', m.key)}
+    ${m.brief ? `<p>${mark(m.brief, q)}</p>` : ''}
+    ${m.reversal.map(r => `<p><b>逆位</b>${mark(r, q)}</p>`).join('')}
+    ${m.commentary.length || life.length ? `<details><summary>详解</summary>
+      ${m.commentary.map(c => `<p>${mark(c, q)}</p>`).join('')}
+      ${row('正面', m.positive)}${row('负面', m.negative)}${row('感觉', m.feelings)}${row('其他意义', m.alt)}
+      ${life.map(([k, rows]) => `<p class="ar-life"><b>${k}</b>${rows.map(([l, a]) => `<span><em>${esc(l)}</em>${join(a)}</span>`).join('')}</p>`).join('')}
+      ${row('思考', m.reflections)}
+      <p class="ar-gd">${esc(m.credit)}　${link(m.src, "Nes' Tarot 原页")}</p>
+    </details>` : ''}
+    ${waite.length || m.wiki_zh ? `<details><summary>维基与 Waite 1911 原书</summary>
+      ${m.wiki_zh ? `<p>${mark(m.wiki_zh, q)}</p><p class="ar-gd">${link(m.wiki_zh_url, '中文维基')}</p>` : ''}
+      ${waite.map(([k, v]) => `<p><b>${k}</b>${mark(v, q)}</p>`).join('')}
+      <p class="ar-gd">${m.gd ? `金色黎明对应　${esc(m.gd)}　` : ''}${link(m.wiki_en_url, 'Wikipedia')}</p>
+    </details>` : ''}
+  </div>`;
+}
+
+function renderBook() {
+  const A = S.archive, box = $('#ar-book');
+  const set = A.sets.find(s => s.id === AR.set);
+  const all = A.items.filter(i => i.set === set.id);
+  const bands = ['上', '中', '下'].filter(b => all.some(i => i.band === b));
+  const links = set.url.split(/\s*;\s*/).filter(Boolean);
+  const host = u => { try { return new URL(u).hostname; } catch { return u; } };
+  box.innerHTML = `
+    <header class="ar-head">
+      <div><h3>${esc(set.name)}</h3><p class="ar-meta">${esc(arRegion(set.region))} · ${esc(set.type)} · ${set.count} 条</p>${set.grades.length ? `<p class="ar-meta">等级：${set.grades.map(esc).join('、')}</p>` : ''}</div>
+    </header>
+    <details class="ar-src-box"><summary>出处</summary><p class="ar-src">${esc(set.source)}　${links.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(host(u))} ↗</a>`).join('　')}</p>
+    ${set.note ? `<p class="ar-note">${esc(set.note)}</p>` : ''}</details>
+    <div class="ar-tools">
+      ${bands.length ? `<div class="ar-bands" role="group" aria-label="按吉凶筛选">${['', ...bands].map(b => `<button type="button" data-band="${b}" aria-pressed="${AR.band === b}">${b || '全部'}</button>`).join('')}</div>` : ''}
+      <input type="search" id="ar-q" placeholder="查找字句" value="${esc(AR.q)}" aria-label="在本套签谱里搜索">
+      <span class="ar-count" id="ar-count"></span>
+    </div>
+    <ol class="ar-list" id="ar-list"></ol>`;
+  const mark = (l, q) => q ? esc(l).replace(new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), x => `<mark>${x}</mark>`) : esc(l);
+  const list = () => {
+    const q = AR.q.trim();
+    const hit = all.filter(i => (!AR.band || i.band === AR.band) && (!q || [i.title, i.story, ...i.lines, ...(i.meaning ? [i.meaning.brief, i.meaning.wiki_zh, i.meaning.waite_up, i.meaning.waite_rev, ...i.meaning.keywords, ...i.meaning.key, ...i.meaning.reversal, ...i.meaning.commentary] : [])].join('\n').toLowerCase().includes(q.toLowerCase())));
+    $('#ar-count').textContent = hit.length === all.length ? '' : `${hit.length} / ${all.length} 条`;
+    $('#ar-list').innerHTML = hit.map(i => `<li class="ar-item${i.lines.length ? '' : ' bare'}">
+      <div class="ar-n">${arNum(set, i.n)}</div>
+      <div class="ar-main">
+        <p class="ar-t">${i.title ? `<span>${mark(i.title, q)}</span>` : ''}${i.grade ? `<span class="ar-g b-${esc(i.band || 'x')}">${esc(i.grade)}</span>` : ''}${i.variant ? '<span class="ar-v" title="别的传本里这支签字句不同">有异文</span>' : ''}</p>
+        ${i.lines.length ? `<p class="ar-poem">${i.lines.map(l => `<span>${mark(l, q)}</span>`).join('')}</p>` : ''}
+        ${i.story && i.story !== i.title ? `<p class="ar-story">典故　${mark(i.story, q)}</p>` : ''}
+        ${i.meaning ? arMeaning(i.meaning, q, mark) : ''}
+        ${i.tags.length ? `<p class="ar-tags">${i.tags.map(t => `<i>${esc(t)}</i>`).join('')}</p>` : ''}
+      </div></li>`).join('') || '<li class="ar-empty">没有找到。</li>';
+  };
+  $$('.ar-bands button', box).forEach(b => b.addEventListener('click', () => {
+    AR.band = b.dataset.band; $$('.ar-bands button', box).forEach(x => x.setAttribute('aria-pressed', x === b)); list();
+  }));
+  $('#ar-q').addEventListener('input', e => { AR.q = e.target.value; list(); });
+  list();
 }
 
 boot();
