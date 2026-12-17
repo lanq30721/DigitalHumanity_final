@@ -13,7 +13,8 @@ root = Path(__file__).resolve().parents[1]
 site = root / 'site'
 dest = root / 'dist'
 extensions = {'.svg','.jpg','.webp','.json','.html','.css','.js','.ttf','.woff2','.txt','.png','.woff','.otf','.geojson'}
-retired = {'river','sky','wake','planet','hand','ink'}
+# 不再用的旧图；lake/dawn 是另一版星湖背景，没采用
+retired = {'river','sky','wake','planet','hand','ink','pluck','ripple','lake','lake-tall','dawn','dawn-tall'}
 
 
 def mini_text(text):

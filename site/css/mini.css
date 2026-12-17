@@ -15,6 +15,7 @@
 /* 谶录标题：手机包里放回正文（顶栏一行已放不下） */
 .history .hist-bar { position: static; transform: none; height: auto; justify-content: center; margin: 0 0 12px; }
 .history .hist-bar #hist-title { font-size: 26px; }
+body.hdr-off .history .hist-bar { translate: none; opacity: 1; pointer-events: auto; }
 
 /* 首页：整体上移；底部按钮与 Carpe diem. 抬到 Home 指示条上方 */
 .view.ask { padding-top: calc(var(--hdr) + clamp(12px, 3svh, 40px)); align-content: start; }

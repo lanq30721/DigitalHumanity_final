@@ -8,12 +8,13 @@
 <link rel="preload" href="fonts/cormorant-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css?v=117">
 <link rel="stylesheet" href="css/fortune.css?v=37">
-<link rel="stylesheet" href="css/oracle.css?v=5">
+<link rel="stylesheet" href="css/oracle.css?v=10">
 <link rel="stylesheet" href="css/culture.css?v=11">
 <link rel="stylesheet" href="css/divmap.css?v=10">
 <link rel="stylesheet" href="css/atlas.css?v=2">
 <link rel="stylesheet" href="css/music.css?v=1">
 <link rel="stylesheet" href="css/rack.css?v=4">
+<link rel="stylesheet" href="css/library.css?v=1">
 </head>
 <body data-view="ask">
 <a class="skip" href="#main">跳到正文</a>
@@ -22,8 +23,7 @@
   <nav aria-label="主导航">
     <a href="#ask">问签</a>
     <a href="#history">谶录</a>
-    <a href="#explore">勘文</a>
-    <a href="#sources">签库</a>
+    <a href="#explore">签库</a>
   </nav>
   <div class="bgm-wrap">
     <button type="button" class="bgm" id="bgm" aria-pressed="false" aria-label="播放背景音乐" title="背景音乐">
@@ -39,6 +39,11 @@
 
 <!-- 仅为纸张高光染色，保留印刷纹样和纸纤维明暗。 -->
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <!-- 塔罗出水：水下与倒影的细碎折光 -->
+  <filter id="water-refraction" x="-10%" y="-5%" width="120%" height="110%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".006 .105" numOctaves="1" seed="9" result="waves"/>
+    <feDisplacementMap in="SourceGraphic" in2="waves" scale="9" xChannelSelector="R" yChannelSelector="B"/>
+  </filter>
   <filter id="paper-gold" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
     <feColorMatrix in="SourceGraphic" result="lightPaper" values="
       0 0 0 0 0
@@ -225,19 +230,22 @@
     </div>
   </section>
 
-  <!-- P3 · 探索 -->
+  <!-- 签库：中国、日本按地图看各地签谱，塔罗看牌义，签诗文化做对读 -->
   <section class="view explore" data-view="explore" aria-labelledby="ex-title">
     <div class="ex-top">
-      <h2 id="ex-title">勘文</h2>
+      <h2 id="ex-title">签库</h2>
       <div class="ex-tabs" role="tablist" aria-label="板块">
         <button role="tab" type="button" data-i="0" aria-selected="true">中国灵签</button>
         <button role="tab" type="button" data-i="1" aria-selected="false">日本御神签</button>
         <button role="tab" type="button" data-i="2" aria-selected="false">塔罗牌</button>
         <button role="tab" type="button" data-i="3" aria-selected="false">签诗文化</button>
       </div>
-      <div class="ex-arrows">
-        <button type="button" class="btn sm" id="ex-prev" aria-label="上一个板块">‹</button>
-        <button type="button" class="btn sm" id="ex-next" aria-label="下一个板块">›</button>
+      <div class="ex-tools">
+        <details class="ex-cred" id="ex-cred"><summary>版本与出处</summary><div class="ex-cred-pop" id="ex-cred-body"></div></details>
+        <div class="ex-arrows">
+          <button type="button" class="btn sm" id="ex-prev" aria-label="上一个板块">‹</button>
+          <button type="button" class="btn sm" id="ex-next" aria-label="下一个板块">›</button>
+        </div>
       </div>
     </div>
     <div class="ex-track" id="ex-track" tabindex="0" aria-label="左右滑动切换板块">
@@ -268,11 +276,6 @@
     </div>
   </section>
 
-  <!-- 签库：各套签谱的签文与出处 -->
-  <section class="view sources" data-view="sources" aria-labelledby="src-title">
-    <h2 id="src-title">签库</h2>
-    <div id="src-body"></div>
-  </section>
 </main>
 <button type="button" class="crystal-return" id="crystal-return" hidden aria-label="回到占卜结果"><span class="crystal-orb" aria-hidden="true"></span><span class="crystal-label">回到签文</span></button>
 <dialog id="star-passage" aria-label="星海浮签，三签揭晓">
@@ -281,7 +284,7 @@
 </dialog>
 
 
-<script type="module" src="js/main.js?v=165"></script>
+<script type="module" src="js/main.js?v=170"></script>
 <script type="module" src="js/sky-motion.js?v=4"></script>
 </body>
 </html>
