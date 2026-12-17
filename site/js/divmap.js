@@ -62,12 +62,11 @@ function jpGeometry(M, jp) {
   return { vb, inset, boxes, pts: spread(pts, 13, 24) };
 }
 
-// 手机上点地图放大的分区（按都道府县编号）
+// 点地图放大的分区（按都道府县编号）
 const JP_ZONES = [
   ['北海道',[1]],['东北',[2,3,4,5,6,7]],['关东',[8,9,10,11,12,13,14]],['中部',[15,16,17,18,19,20,21,22,23]],
   ['近畿',[24,25,26,27,28,29,30]],['中国',[31,32,33,34,35]],['四国',[36,37,38,39]],['九州',[40,41,42,43,44,45,46]],['冲绳',[47]]
 ];
-const zoomable = () => matchMedia('(max-width:849px)').matches;
 
 
 const CN_POINTS = [
@@ -196,7 +195,7 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
       </svg>${marksHTML(g, vb.w, vb.h)}`;
   }
 
-  // ---------- 放大框（手机）：点哪块地区，左上角放大这一块 ----------
+  // ---------- 放大框：点哪块地区，左上角放大这一块 ----------
   function zoneBox(ids) {
     const g = S.geo.jp;
     if (ids.includes(47)) {   // 冲绳县域含大东诸岛，海面太大：以签点所在的本岛一带为中心放大
@@ -363,6 +362,7 @@ ${(isCN ? CN_POINTS : JP_POINTS).join('')}
     if (ev.pointerType==='touch' || S.pinned || !ev.target.closest('.dm-map')) return;
     const mk = ev.target.closest('.dm-mk');
     const pref = ev.target.closest('.pref');
+    if (!mk && !pref && ev.target.closest('.dm-zoom')) return;   // 放大框空白处不去找底图上的点
     const id = mk ? mk.dataset.r : pref ? pref.dataset.pref : nearest(ev, S.mode === 'cn' ? 70 : 34);
     if (!id || id === want) return;
     want = id;
@@ -398,8 +398,8 @@ ${(isCN ? CN_POINTS : JP_POINTS).join('')}
     if (t.closest('[data-pin]')) { S.pinned = !S.pinned; paintSlip(); syncMarks(); return; }
     if (t.closest('[data-back]')) { S.pinned = false; S.active[S.mode] = null; paintSlip(); syncMarks(); return; }
     if (t.closest('[data-zoom-close]')) { t.closest('.dm-zoom').remove(); return; }
-    // 手机：在主图上点地区先放大，放大框里再选县和点位
-    if (S.mode === 'jp' && zoomable() && !t.closest('.dm-zoom') && t.closest('.dm-map')) {
+    // 日本：在主图上点地区先放大，放大框里再选县和点位
+    if (S.mode === 'jp' && !t.closest('.dm-zoom') && t.closest('.dm-map')) {
       const hit = t.closest('.pref') || t.closest('.dm-mk') || t.closest('.inset');
       const id = hit ? (hit.dataset.pref || hit.dataset.r || 47) : null;
       if (id) { openZoom(id); return; }

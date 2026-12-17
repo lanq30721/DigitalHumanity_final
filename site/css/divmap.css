@@ -182,3 +182,5 @@
 .dm-zoom-map > svg {position:absolute;left:0;top:0;width:100%;height:100%}
 .dm-zoom .pref {cursor:pointer}
 .is-jp .dm-map > svg .inset {cursor:zoom-in;pointer-events:all}
+/* 电脑：放大框放在地图左侧的空白处，不挡地图 */
+@media (min-width:850px) { .dm-zoom { left:auto; right:calc(100% + 18px); top:12%; width:88%; } .dm-zoom header { font-size:16px; padding:6px 8px 4px 16px; } }

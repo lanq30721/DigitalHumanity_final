@@ -2,7 +2,7 @@ import {prepareOracle,showOracle} from './oracle.js?v=2';
 import { initBgm, setBgmScene } from './bgm.js?v=17';
 import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=1';
 import { culture, rules } from './culture.js?v=19';
-import { renderDivMap, leaveDivMap } from './divmap.js?v=17';
+import { renderDivMap, leaveDivMap } from './divmap.js?v=18';
 import { createStarlight } from './starlight.js?v=16';
 const starlight = createStarlight(document.querySelector('.starlight'));
 // 赛博占卜 · 页面逻辑。纯静态：所有数据和模型参数都从同源 JSON 读取，运行时不请求外部接口。
@@ -1032,7 +1032,7 @@ function renderAtlasView(k) {
   const el = $(k === 'cn' ? '#ex-cn' : '#ex-jp');
   el.classList.add('is-atlas', 'dm-host');
   const title = k === 'cn' ? '中国 · 占卜地图' : '日本 · 占卜地图';
-  const sub = k === 'cn' ? '34 个省级行政区 · 点签看当地卜法' : (matchMedia('(max-width:849px)').matches ? '47 个都道府县 · 点地区放大，点签看卜法' : '47 个都道府县 · 点签看当地卜法');
+  const sub = k === 'cn' ? '34 个省级行政区 · 点签看当地卜法' : '47 个都道府县 · 点地区放大，点签看卜法';
   renderDivMap(el, k, getJSON, esc, `<div class="ex-head"><h3>${title}</h3>${viewSwitch(k)}</div><p class="dm-sub">${sub}</p>`);
 }
 function leaveAtlasView(el) {
