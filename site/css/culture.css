@@ -1,5 +1,7 @@
 /* 签上春秋 */
-#ex-var { --jade:#24645f; --bronze:#885e27; --line:#b3925c55; --gutter:clamp(20px,3vw,54px);
+#ex-var { --jade:#24645f;
+  /* 签诗文化里的主按钮用小标题的幽绿，不用全站的夜蓝 */
+  --jade-btn:radial-gradient(ellipse at 46% 110%,#4d8a7c,transparent 70%),linear-gradient(120deg,#123c38,#24645f 56%,#1a4743); --bronze:#885e27; --line:#b3925c55; --gutter:clamp(20px,3vw,54px);
   padding:0; background:#fffdf7f5; border:1px solid #fff; border-radius:20px; scrollbar-color:#bfab84 transparent; scrollbar-width:thin; }
 .dh-header { display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px var(--gutter);
   background:linear-gradient(90deg,#fffcf1ac,#fffbee80 60%,#fffdf22e),url(../assets/bg/river-scroll.webp) center 88% /cover; border-bottom:1px solid var(--line); }
@@ -47,6 +49,14 @@
 #ex-var .dh-stick button {flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr var(--w,20px) 1fr;align-items:center;gap:8px;padding:0;
   text-align:left;font-size:12.5px;color:#5a6472;white-space:nowrap;border-radius:0}
 .dh-stick i {grid-column:2;align-self:stretch;background:var(--c);transition:filter .2s}
+/* 签条着色：中国青绿、明黄金、朱红；日本青竹、山吹、紅梅。左右一道光，像一根圆签 */
+.dh-stick [data-c] i {--rod:linear-gradient(90deg,#ffffff2a,#ffffff0d 35%,#fff0 60%,#0000001f)}
+.dh-slip.cn [data-c="0"] i {background:var(--rod),linear-gradient(180deg,#2c5670,#3c7484 45%,#6f9f88)}
+.dh-slip.cn [data-c="1"] i {background:var(--rod),linear-gradient(180deg,#f1dda2,#e0bf63 50%,#b8924c)}
+.dh-slip.cn [data-c="2"] i {background:var(--rod),linear-gradient(180deg,#d27a64,#bb5446 55%,#86393c)}
+.dh-slip.jp [data-c="0"] i {background:var(--rod),linear-gradient(180deg,#365f58,#4c7a6d 50%,#86ad99)}
+.dh-slip.jp [data-c="1"] i {background:var(--rod),linear-gradient(180deg,#f5e2b2,#e8c574 50%,#c09548)}
+.dh-slip.jp [data-c="2"] i {background:var(--rod),linear-gradient(180deg,#d491a2,#b9657b 50%,#814556)}
 .dh-stick span {grid-column:3}
 .dh-stick button+button i {border-top:1.5px solid #fffdf6}
 .dh-stick em {font-style:normal;font-weight:600;color:#33404e}
@@ -267,8 +277,8 @@
   display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;
   padding:9px 29px 9px 34px;border:1px solid #be965b;border-radius:26px;
   color:#fff6df;font:600 15px/1.5 var(--song);letter-spacing:.02em;text-wrap:balance;
-  background:var(--crescent) 10px center/17px 17px no-repeat,var(--orbit) right -10px center/auto 40px no-repeat,var(--night-btn);
-  box-shadow:inset 0 0 0 2px #ffdf9c32,0 4px 9px -4px #19325770
+  background:var(--crescent) 10px center/17px 17px no-repeat,var(--orbit) right -10px center/auto 40px no-repeat,var(--jade-btn);
+  box-shadow:inset 0 0 0 2px #ffdf9c32,0 4px 9px -4px #12403a70
 }
 #main #ex-var .dh-coda button + button {
   color:#573922;background-image:var(--crescent),var(--orbit),var(--day-btn);
@@ -278,9 +288,9 @@
 #ex-var .dh-turn button {
   border:1px solid #ba955c;border-radius:50%;color:#fff3d3;
   width:36px;height:36px;line-height:1;
-  background:var(--orbit) right -20px center/auto 33px no-repeat,var(--night-btn)
+  background:var(--orbit) right -20px center/auto 33px no-repeat,var(--jade-btn)
 }
-#ex-var .dh-turn button:not(:disabled):hover {background:var(--night-btn)}
+#ex-var .dh-turn button:not(:disabled):hover {background:var(--jade-btn)}
 #ex-var .dh-turn select {min-height:36px;color:#54371c;background:var(--day-btn);padding:0 5px;border-radius:15px;border:1px solid #bb91588c}
 #main #ex-var :is(.dh-coda button,:where(#dh-body) button[data-dh="pair"],.dh-turn button):not(:disabled):is(:hover,:focus-visible) {outline:2px solid #bd924e;outline-offset:2px}
 @media(max-width:760px) {

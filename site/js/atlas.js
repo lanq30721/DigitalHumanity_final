@@ -10,6 +10,8 @@ const points = {
   jiezhou:[34,43], tangyin:[68,35], suzhou:[44,57], putuo:[85,48],
   ganzhou:[37,71], putian:[86,63], hongkong:[42,86], tainan:[68,94]
 };
+// 这两部已收进签库，点了就在签库里翻
+const archived = {wen:'wenwang-jinqianke',jiazi:'tianshang-shengmu'};
 let pairData,books,number=1,book='wen';
 export function mapPins(regions,selected,esc){
   const ends=regions.map(r=>points[r.id]||[r.x*100,r.y*100]);
@@ -34,16 +36,18 @@ function restore(el,selector){
   if(selector)(el.querySelector(selector+':not(:disabled)')||el.querySelector('select'))?.focus({preventScroll:true});
 }
 export async function bindAtlas(el,region,getJSON,esc){
-  const info=el.querySelector('.info');
+  // 签库卡片顶上是查找栏，内容写进下面的 .lib-body
+  const info=el.querySelector('.lib-body')||el.querySelector('.info');
   const shelfButtons=el.querySelectorAll('[data-book]');
   for(const btn of shelfButtons)btn.onclick=async()=>{
     book=btn.dataset.book;
     for(const b of shelfButtons)b.setAttribute('aria-pressed',String(btn===b));
     el.querySelectorAll('.atlas-pin').forEach(b=>b.setAttribute('aria-pressed','false'));
     el.querySelector('.cn-map').classList.add('atlas-reading');
+    if(archived[book]){el.dispatchEvent(new CustomEvent('lib-open',{bubbles:true,detail:{set:archived[book]}}));return;}
     info.innerHTML=`<small>古籍别卷　·　未指定地点</small><h3>${bookNames[book]}</h3><p class="sub">${blurbs[book]}</p><div class="atlas-sheet">正在翻开…</div>
       <p class="src"><a target="_blank" rel="noopener" href="https://zh.wikisource.org/wiki/${sources[book]}">维基文库 · ${bookNames[book]} ↗</a></p>`;
-    info.scrollTop=0;
+    (info.closest('.info')||info).scrollTop=0;
     const block=info.querySelector('.atlas-sheet');
     try{books ||= await getJSON('data/atlas-books.json')}catch{block.textContent='古籍载入失败，请重新选择。';return}
     if(!block.isConnected)return;
@@ -56,10 +60,11 @@ export async function bindAtlas(el,region,getJSON,esc){
     }
     show(1);
   };
-  if(!['ganzhou','putian','suzhou','jiezhou'].includes(region.id))return;
+  const list=info.querySelector('.list');
+  if(!region||!list||!['ganzhou','putian','suzhou','jiezhou'].includes(region.id))return;
   const holder=document.createElement('div');
   holder.className='atlas-pair';
-  info.querySelector('.list').after(holder);
+  list.after(holder);
   try{
     [pairData,books]=await Promise.all([pairData || getJSON('data/guandi-jiangdong-variants.json'), books || getJSON('data/atlas-books.json')]);
   }catch{holder.textContent='对照本载入失败，请重新选择地点。';return}

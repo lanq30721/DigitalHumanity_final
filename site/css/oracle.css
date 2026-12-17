@@ -1,6 +1,6 @@
-/* 星海浮签 · 同一触点分出三道轨迹。 */
-#star-passage, #star-passage::backdrop {background:#050b25}
-#star-passage button {top:auto;bottom:max(16px,env(safe-area-inset-bottom));background:#10163692}
+/* 星海浮签 · 同一触点分出三道轨迹。整体压低饱和度：底色、夜幕偏灰青，图片另行降了饱和（?v=2）。 */
+#star-passage, #star-passage::backdrop {background:#141827}
+#star-passage button {top:auto;bottom:max(16px,env(safe-area-inset-bottom));background:#20263c99}
 .draw.oracle-stage {
   --spread:min(30vw,43dvh);
   --paper-h:min(44vw,39dvh);
@@ -18,7 +18,7 @@
   --axis:0deg;translate:-50% -50%;rotate:var(--axis)
 }
 .oracle-horizon,.oracle-dusk {position:absolute;inset:0}
-.oracle-dusk {background:radial-gradient(ellipse closest-side,#110e51ed 12%,#14215cab 66%,transparent 132%)}
+.oracle-dusk {background:radial-gradient(ellipse closest-side,#1d1f3ce8 12%,#262c4aa8 66%,transparent 132%)}
 .running .oracle-dusk {animation:oracle-nightfall 6s both}
 .running .oracle-river {animation:oracle-voyage 6s both}
 @keyframes oracle-nightfall {
@@ -45,7 +45,7 @@
 .oracle-wrist {mask-image:linear-gradient(black 41%,transparent 44%)}
 .oracle-touch {
   position:absolute;width:min(33vw,27dvh);height:auto;translate:-52% -49%;
-  filter:brightness(1.23) drop-shadow(0 0 9px #ffb846)
+  filter:brightness(1.12) drop-shadow(0 0 8px #e7c27c99)
 }
 .oracle-comet {position:absolute;translate:-50% -50%}
 .running .oracle-catch {animation:oracle-catch 3s both}
@@ -88,7 +88,7 @@
 .ray-tarot .oracle-card img {height:100%;width:100%;object-fit:contain}
 .ray-tarot .oracle-card img.rev {transform:rotate(180deg)}
 .running .oracle-ray:not(.ray-tarot) .oracle-card {animation:oracle-unseal 1.9s var(--delay) cubic-bezier(.25,.6,.25,1) both}
-.ray-tarot .oracle-card {--water-delay:4.2s}
+.ray-tarot .oracle-card {--water-delay:4.2s;filter:none}
 .ray-tarot .water-card {width:100%;height:100%}
 .running .oracle-card .paper {--ink-delay:calc(var(--delay) + .9s)}
 @media(orientation:portrait) {
@@ -186,10 +186,12 @@
 @keyframes mist-part-l {0% {opacity:0;transform:translateX(4%) scale(.9)} 18% {opacity:.92} 100% {opacity:0;transform:translateX(-46%) scale(1.15)}}
 @keyframes mist-part-r {0% {opacity:0;transform:translateX(-4%) scale(.9) scaleX(-1)} 18% {opacity:.92} 100% {opacity:0;transform:translateX(46%) scale(1.15) scaleX(-1)}}
 
-/* A fixed waterline masks the moving card. Only the image rotates for reversed draws. */
+/* 出水：固定水线遮住上升的牌；水下一层暗影、水面一道倒影和一圈圈水纹。只有牌面图片随正逆位旋转。 */
 .water-card {display:block;position:relative;isolation:isolate;flex:none}
-.water-window {display:block;height:100%}
+.water-window {display:block;height:100%;overflow:hidden}
 .water-window img {display:block}
+.water-depth,.water-reflection,.water-crest {display:none}
+.tarot-fig .water-card {--water-delay:.18s}
 @media (prefers-reduced-motion:no-preference) {
   :is(.running .oracle-card, .slip.revealing) .paper p span,
   .dm-lot .dm-poem span, .poem > span {
@@ -198,33 +200,74 @@
   .dm-poem span:nth-child(2),.poem span:nth-child(2) {--column:1}
   .dm-poem span:nth-child(3),.poem span:nth-child(3) {--column:2}
   .dm-poem span:nth-child(4),.poem span:nth-child(4) {--column:3}
-  :is(.running .ray-tarot, .slip.revealing) .water-window {
-    animation:water-rise 2.6s cubic-bezier(.33,.05,.2,1) var(--water-delay,.08s) both
+  /* 解签页：揭开之前先藏着 */
+  .slip.waiting .paper p span,.slip.waiting .water-card {opacity:0}
+
+  .water-depth,.water-reflection {
+    display:block;position:absolute;inset:0;pointer-events:none;z-index:-1;
+    transform-origin:center bottom;filter:url(#water-refraction);
+    mask-image:linear-gradient(to top,#000 0%,#0008 23%,transparent 60%);
+    -webkit-mask-image:linear-gradient(to top,#000 0%,#0008 23%,transparent 60%)
   }
+  .water-depth {
+    top:100%;bottom:auto;transform-origin:center top;opacity:0;transform:scaleY(.68);
+    mask-image:linear-gradient(black,transparent 26%);-webkit-mask-image:linear-gradient(black,transparent 26%)
+  }
+  .water-depth > * {position:relative;top:-100%}
+  .water-reflection {transform:scaleY(-.69);opacity:.42}
+  .water-crest {
+    display:block;position:absolute;top:100%;left:50%;width:132%;height:7%;
+    translate:-50% -50%;pointer-events:none;opacity:0;
+    background:radial-gradient(closest-side,#fff8dbbb 2%,#ffe6d654 35%,transparent 100%)
+  }
+  /* 解签页：牌下留一小条水面放倒影 */
+  .slip .tarot-fig .water-card {margin-bottom:clamp(22px,4dvh,40px)}
+  .tarot-fig .water-reflection {
+    transform:scaleY(-.38);opacity:.37;
+    mask-image:linear-gradient(to top,#000 0%,transparent 43%);-webkit-mask-image:linear-gradient(to top,#000 0%,transparent 43%)
+  }
+  .tarot-fig .water-window img {object-fit:contain}
+  :is(.running .ray-tarot, .slip.revealing) .water-window > * {
+    animation:surface-rise 2.6s var(--water-delay,.18s) cubic-bezier(.26,.08,.22,1) both
+  }
+  :is(.running .ray-tarot, .slip.revealing) .water-depth {animation:submerged 2.8s calc(var(--water-delay,.18s) - .16s) both}
+  :is(.running .ray-tarot, .slip.revealing) .water-reflection {animation:mirror-sway 2.6s var(--water-delay,.18s) ease-in-out infinite alternate}
+  :is(.running .ray-tarot, .slip.revealing) .water-crest {animation:water-glint 3.6s calc(var(--water-delay,.18s) - .12s) both}
   :is(.running .ray-tarot, .slip.revealing) .water-card::before,
   :is(.running .ray-tarot, .slip.revealing) .water-card::after {
-    content:"";position:absolute;left:50%;top:99%;translate:-50% -50%;width:155%;aspect-ratio:3;
-    background:url(../assets/oracle/ripple.webp) center/contain no-repeat;pointer-events:none;
-    animation:water-rings 3.4s var(--water-delay,.08s) ease-out both
+    content:"";position:absolute;left:50%;top:100%;translate:-50% -50%;width:168%;aspect-ratio:4.45;
+    background:url(../assets/oracle/tide.webp?v=2) center/100% 100% no-repeat;pointer-events:none;
+    animation:tide-rings 4.4s calc(var(--water-delay,.18s) - .14s) ease-out both
   }
-  .water-card::before {z-index:-1}
-  .water-card::after {clip-path:inset(51% 0 0)}
+  :is(.running .ray-tarot, .slip.revealing) .water-card::before {z-index:-1}
+  :is(.running .ray-tarot, .slip.revealing) .water-card::after {clip-path:inset(42% 0 0);animation-delay:calc(var(--water-delay,.18s) + .48s);width:147%}
+  .slip.revealing .water-card::before,.slip.revealing .water-card::after {width:155%;filter:brightness(.92) saturate(.74)}
 }
 @keyframes lot-ink {
   0% {opacity:0;translate:0 -6%;clip-path:inset(0 0 100% 0);filter:blur(5px)}
   55% {opacity:.85;filter:blur(1.5px)}
   100% {opacity:1;translate:0 0;clip-path:inset(0 0 -2% 0);filter:none}
 }
-/* 塔罗从水面下慢慢浮起：先是水下的模糊倒影，出水后变清晰 */
-@keyframes water-rise {
-  0%,6% {translate:0 100%;clip-path:inset(0 0 100% 0);opacity:0;filter:blur(6px) saturate(.6) brightness(.8)}
-  38% {opacity:.85;filter:blur(3px) saturate(.75) brightness(.9)}
-  80% {translate:0 -2%;clip-path:inset(0);opacity:1;filter:blur(.4px)}
-  100% {translate:0 0;clip-path:inset(-10%);opacity:1;filter:none}
+@keyframes surface-rise {
+  0% {translate:0 101%}
+  20% {translate:0 79%}
+  74% {translate:0 2.2%}
+  86% {translate:0 3.4%}
+  100% {translate:0 0}
 }
-@keyframes water-rings {
-  0% {opacity:0;scale:.24}
-  21% {opacity:1;scale:.9}
-  60% {opacity:.97;scale:1}
-  100% {opacity:0;scale:1.2 .65}
+@keyframes submerged {0%,90%,100% {opacity:0} 14% {opacity:.48} 63% {opacity:.25}}
+@keyframes mirror-sway {
+  from {translate:-.6px 0;scale:1 .94}
+  to {translate:.6px 0;scale:1 1.06}
+}
+@keyframes tide-rings {
+  0% {opacity:0;scale:.12 .18}
+  13% {opacity:1;scale:.72 .78}
+  43% {opacity:.94;scale:.91 .86}
+  67% {opacity:.65;scale:1.03 .96}
+  100% {opacity:0;scale:1.25 1.16}
+}
+@keyframes water-glint {
+  0% {opacity:0;scale:.1 .45} 18% {opacity:.92;scale:.93 1}
+  57% {opacity:.78;scale:1.04 .78} 100% {opacity:.36;scale:1.04 .47}
 }

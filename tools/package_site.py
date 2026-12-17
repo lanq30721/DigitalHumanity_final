@@ -12,8 +12,9 @@ from zipfile import ZipFile, ZIP_DEFLATED
 root = Path(__file__).resolve().parents[1]
 site = root / 'site'
 dest = root / 'dist'
-extensions = {'.svg','.jpg','.webp','.json','.html','.css','.js','.ttf','.woff2','.txt','.png','.woff','.otf','.geojson'}
-retired = {'river','sky','wake','planet','hand','ink'}
+extensions = {'.m4a','.svg','.jpg','.webp','.json','.html','.css','.js','.ttf','.woff2','.txt','.png','.woff','.otf','.geojson'}
+# 不再用的旧图；lake/dawn 是另一版星湖背景，没采用
+retired = {'river','sky','wake','planet','hand','ink','pluck','ripple','lake','lake-tall','dawn','dawn-tall'}
 
 
 def mini_text(text):
@@ -35,7 +36,10 @@ def stage_site(stage, mini):
         rel = f.relative_to(site)
         if not f.is_file() or any(k.startswith('.') for k in rel.parts):
             continue
-        if rel.parts[:2] in (('assets','audio'),('assets','fortune')):
+        if rel.parts[:2] == ('assets','fortune'):
+            continue
+        # 配乐 67 MB 放不进 10 MB 的小红书包，只在小工具里去掉；网页端照常发布
+        if mini and rel.parts[:2] == ('assets','audio'):
             continue
         if rel.parent == Path('assets/oracle') and rel.stem in retired:
             continue
@@ -57,12 +61,12 @@ def stage_site(stage, mini):
             if rel.as_posix() == 'index.html':
                 if '</head>' not in text:
                     raise ValueError('index.html 缺少 </head>')
-                text = text.replace('</head>','<link rel="stylesheet" href="css/mini.css?v=1">\n</head>',1)
+                text = text.replace('</head>','<link rel="stylesheet" href="css/mini.css?v=3">\n</head>',1)
             target.write_text(text)
         else:
             shutil.copyfile(f,target)
-    (stage/'data/music.json').write_text('{"tracks":[],"credits":[]}')
     if mini:
+        (stage/'data/music.json').write_text('{"tracks":[],"credits":[]}')
         (stage/'licenses.json').write_text(json.dumps(licenses,ensure_ascii=False))
         subprocess.run([os.getenv('NODE','node'), str(root/'tools/mini_images.cjs'), str(stage)],check=True)
 
