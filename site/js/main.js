@@ -1,7 +1,7 @@
 import {prepareOracle,showOracle,reflectFace} from './oracle.js?v=10';
 import { initBgm, setBgmScene } from './bgm.js?v=17';
 import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=2';
-import { culture, rules } from './culture.js?v=19';
+import { culture, rules } from './culture.js?v=20';
 import { renderDivMap, leaveDivMap } from './divmap.js?v=19';
 import { createStarlight } from './starlight.js?v=16';
 const starlight = createStarlight(document.querySelector('.starlight'));
@@ -10,7 +10,7 @@ import { loadNormMap, norm } from './text.js';
 import { IntentModel } from './intent.js';
 import { Ranker } from './ranker.js';
 import { draw } from './draw.js';
-import { gradeBand, compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=27';
+import { gradeBand, compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=28';
 // 刚抽出的签才弹吉凶彩蛋；从记录里重开不弹
 let freshResult = null;
 
@@ -165,9 +165,9 @@ async function boot() {
   initBgm();
   window.addEventListener('hashchange', route);
   bindHeader();
-  // 已有签文时，点「问签」或站标回到结果页，不打断这一问
+  // 已有签文时，点「问签」回到结果页，不打断这一问；左上角站标总回问签首页，下次起签前可点「回到签文」
   document.addEventListener('click', e => {
-    const a = e.target.closest('.top a[href="#ask"]');
+    const a = e.target.closest('.top nav a[href="#ask"]');
     if (!a) return;
     if (S.fromHist) { S.fromHist = false; return; } // 刚从谶录看旧签，点「问签」就回问签页
     if (hasResult()) { e.preventDefault(); location.hash = '#result'; }
@@ -607,8 +607,6 @@ function revealSlips(host) {
     return;
   }
   host.querySelectorAll('.water-card').forEach(reflectFace);
-  // 签诗浮现时盖一层纱，随字句显出向两边散开
-  host.querySelectorAll('.slip .paper').forEach(p => p.querySelector('.paper-veil') || p.insertAdjacentHTML('beforeend', '<i class="paper-veil" aria-hidden="true"></i>'));
   revealObserver = new IntersectionObserver((entries, observer) => {
     for (const entry of entries) if (entry.intersectionRatio >= .15) {
       const slip = entry.target.closest('.slip');

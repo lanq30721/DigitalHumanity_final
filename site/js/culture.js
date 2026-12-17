@@ -14,7 +14,9 @@ rules.ky = [...rules.ss,['不明']];
 const swatch = list => `<ul class="dh-swatch">${list.map(([c,t,small])=>`<li><i style="--c:${c}"></i><span>${t}${small?`<small>${small}</small>`:''}</span></li>`).join('')}</ul>`;
 const gephi = (src,alt,title,text,legend) => `<figure class="dh-gephi"><a href="${src}" target="_blank" rel="noopener" title="在新页面打开原图">
   <img src="${src}" alt="${alt}" loading="lazy"></a><figcaption><h4>${title}</h4><p>${text}</p>${legend}<p class="dh-note">点图在新页面打开原图，可放大细读。用 Gephi 绘制。</p></figcaption></figure>`;
-const shades = ['#347b79','#c69b50','#934d58','#a1acbb'];
+// 上中下三档：中国青绿、明黄金、朱红；日本青竹、山吹、紅梅（渐变定义在 index.html 的隐藏 svg 和 fortune.css）
+const shades = ['#1f6f7a','#e2a823','#c4372b','#a1acbb'];
+const sideOf = key => key==='ss'||key==='ky' ? 'jp' : 'cn';
 const topics = ['未通与转机','劳心与自省','功名与富贵','云开月明','劝君与家门','花木与春风'];
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const btn = (type,value,label,on=false,attrs='') =>
@@ -63,7 +65,7 @@ function shape(){
     const cx=2*P[1][1]-(P[0][1]+P[2][1])/2;
     const curve=`M${P[0][0]-w*.6},${P[0][1]+(P[0][1]-P[1][1])*.25} L${P[0][0]},${P[0][1]} Q${P[1][0]},${cx} ${P[2][0]},${P[2][1]} L${P[2][0]+w*.6},${P[2][1]+(P[2][1]-P[1][1])*.25}`;
     const sticks=(x,yt,i)=>big?Array.from({length:7},(_,k)=>{const sx=x-w*.33+k*w*.11, h=10+((k*37+i*11)%9);return `<line x1="${sx}" y1="${yt}" x2="${sx+(k-3)*.8}" y2="${yt-h}" class="sh-st"/>`;}).join(''):'';
-    const tubes=n.map((v,i)=>{const x=xs[i], yt=y(v);return `${sticks(x,yt,i)}<rect x="${x-w/2}" y="${yt}" width="${w}" height="${base-yt}" rx="${big?7:3}" style="fill:${shades[i]}"/>
+    const tubes=n.map((v,i)=>{const x=xs[i], yt=y(v);return `${sticks(x,yt,i)}<rect x="${x-w/2}" y="${yt}" width="${w}" height="${base-yt}" rx="${big?7:3}" style="fill:${shades[i]};fill:url(#lot-${sideOf(key)}-${i})"/>
       <text x="${x}" y="${yt-(big?22:6)}" class="sh-n">${v}</text>${big?`<text x="${x}" y="${base+24}" class="sh-b">${['吉','中','凶'][i]}</text>`:''}`;}).join('');
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${get(key).name}：吉 ${n[0]}、中 ${n[1]}、凶 ${n[2]}">
       <line x1="${W*.06}" y1="${base}" x2="${W*.94}" y2="${base}" class="sh-ground"/>${tubes}<path d="${curve}" class="sh-curve"/></svg>`;
@@ -99,7 +101,7 @@ function grades(){
       const attrs=`title="${s.name} · ${label} 支" aria-label="${s.name} · ${label} 支"`;
       const on=key===set&&i===grade;
       return {n,on,
-        seg:n?btn('grade',key+i,`<i></i><span>${n>=6?`${esc(v.name)} <em>${n}</em>`:''}</span>`,on,attrs+` style="flex-grow:${n};--c:${shades[v.color]}"`):'',
+        seg:n?btn('grade',key+i,`<i></i><span>${n>=6?`${esc(v.name)} <em>${n}</em>`:''}</span>`,on,attrs+` data-c="${v.color}" style="flex-grow:${n};--c:${shades[v.color]}"`):'',
         link:n&&n<6?btn('grade',key+i,label,on,attrs):''};
     });
     return `<figure class="dh-slip ${jp?'jp':'cn'}"><div class="dh-stick">${parts.map(p=>p.seg).join('')}</div>

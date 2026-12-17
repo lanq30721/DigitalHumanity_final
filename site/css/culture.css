@@ -47,6 +47,14 @@
 #ex-var .dh-stick button {flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr var(--w,20px) 1fr;align-items:center;gap:8px;padding:0;
   text-align:left;font-size:12.5px;color:#5a6472;white-space:nowrap;border-radius:0}
 .dh-stick i {grid-column:2;align-self:stretch;background:var(--c);transition:filter .2s}
+/* 签条着色：中国青绿、明黄金、朱红；日本青竹、山吹、紅梅。左右一道光，像一根圆签 */
+.dh-stick [data-c] i {--rod:linear-gradient(90deg,#ffffff40,#ffffff0a 42%,#0000 58%,#0000002e)}
+.dh-slip.cn [data-c="0"] i {background:var(--rod),linear-gradient(180deg,#123f63,#1f6f80 45%,#4f9c78)}
+.dh-slip.cn [data-c="1"] i {background:var(--rod),linear-gradient(180deg,#fbe08a,#eab52c 50%,#b9821c)}
+.dh-slip.cn [data-c="2"] i {background:var(--rod),linear-gradient(180deg,#e2553a,#c8302a 55%,#8f1d22)}
+.dh-slip.jp [data-c="0"] i {background:var(--rod),linear-gradient(180deg,#1d4f47,#357564 50%,#7aae96)}
+.dh-slip.jp [data-c="1"] i {background:var(--rod),linear-gradient(180deg,#fde2a0,#f3bd48 50%,#cf8a1c)}
+.dh-slip.jp [data-c="2"] i {background:var(--rod),linear-gradient(180deg,#dd7a97,#c24467 50%,#86283f)}
 .dh-stick span {grid-column:3}
 .dh-stick button+button i {border-top:1.5px solid #fffdf6}
 .dh-stick em {font-style:normal;font-weight:600;color:#33404e}

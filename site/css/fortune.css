@@ -19,11 +19,36 @@
 }
 .book-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
 .book-grid section {padding:12px 0}
+/* 上中下三档色条。中国：青绿（千里江山的石青到石绿）、明黄到金、朱红；日本：青竹、山吹、紅梅到臙脂。
+   三档仍是绿、黄、红，一眼分得开；黄档用深色字，其余用白字。 */
+:root {
+  --cn-up:linear-gradient(100deg,#123f63 0%,#1c6680 34%,#2a8579 66%,#5aa07a 100%);
+  --cn-mid:linear-gradient(100deg,#f8dc7c 0%,#efc23c 30%,#e3a91f 66%,#c08a1d 100%);
+  --cn-down:linear-gradient(100deg,#e35a3d 0%,#d0372a 38%,#b5241e 72%,#8f1d22 100%);
+  --jp-up:linear-gradient(100deg,#1d4f47 0%,#2c6a5d 40%,#3f8574 74%,#6aa38c 100%);
+  --jp-mid:linear-gradient(100deg,#fde2a0 0%,#f6c75a 36%,#eaa627 72%,#cf8a1c 100%);
+  --jp-down:linear-gradient(100deg,#d8708e 0%,#c3486a 38%,#a63553 72%,#83273f 100%);
+  /* 千里江山的远山：浅色山脊叠在青绿上 */
+  --cn-ridge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'%3E%3Cpath d='M0 29L9 19L17 24L29 9L41 22L51 14L63 26L77 11L89 21L99 13L111 25L120 18V40H0Z' fill='%23d9f0dc' fill-opacity='.16' stroke='%23f3d58a' stroke-opacity='.45' stroke-width='.6'/%3E%3Cpath d='M0 36L13 27L25 32L39 21L53 31L69 23L83 32L97 25L109 31L120 27V40H0Z' fill='%230a3048' fill-opacity='.24'/%3E%3C/svg%3E");
+  /* 日本的青海波 */
+  --jp-wave:radial-gradient(circle at 50% 100%,#0000 0 33%,#ffffff26 34% 38%,#0000 39% 53%,#ffffff26 54% 58%,#0000 59% 73%,#ffffff26 74% 78%,#0000 79%);
+  --bar-gloss:linear-gradient(180deg,#ffffff47,#ffffff0d 48%,#0000 52%,#00000014);
+}
 .book-bar {display:flex;gap:3px;margin:8px 0}
-.book-bar button {background:#286865;color:white;padding:0;min-height:42px;cursor:pointer;border:0;font-size:14px}
-.book-bar button:nth-child(2){background:#806336}
-.book-bar button:nth-child(3){background:#90414a}
-.book-bar button[aria-pressed=true]{outline:1px solid #fff;outline-offset:-4px}
+.book-bar button {position:relative;padding:0;min-height:42px;cursor:pointer;border:0;font-size:14px;color:#fff;
+  text-shadow:0 1px 2px #0006;box-shadow:inset 0 0 0 1px #ffffff40;transition:filter .2s,transform .2s}
+.book-bar button:first-child {border-radius:10px 2px 2px 10px}
+.book-bar button:last-child {border-radius:2px 10px 10px 2px}
+.book-grid [data-side=cn] .book-bar button {box-shadow:inset 0 0 0 1px #f3d58a99,inset 0 -3px 6px -3px #0004}
+.book-grid [data-side=cn] .book-bar button:nth-child(1) {background:var(--bar-gloss),var(--cn-ridge) left bottom/120px 100% repeat-x,var(--cn-up)}
+.book-grid [data-side=cn] .book-bar button:nth-child(2) {background:linear-gradient(105deg,#0000 32%,#fff7 46%,#0000 60%),var(--bar-gloss),var(--cn-mid)}
+.book-grid [data-side=cn] .book-bar button:nth-child(3) {background:var(--bar-gloss),var(--cn-down)}
+.book-grid [data-side=jp] .book-bar button:nth-child(1) {background:var(--bar-gloss),var(--jp-wave) 0 0/22px 11px,var(--jp-wave) 11px 5.5px/22px 11px,var(--jp-up)}
+.book-grid [data-side=jp] .book-bar button:nth-child(2) {background:var(--bar-gloss),var(--jp-wave) 0 0/22px 11px,var(--jp-wave) 11px 5.5px/22px 11px,var(--jp-mid)}
+.book-grid [data-side=jp] .book-bar button:nth-child(3) {background:var(--bar-gloss),var(--jp-wave) 0 0/22px 11px,var(--jp-wave) 11px 5.5px/22px 11px,var(--jp-down)}
+.book-bar button:nth-child(2) {color:#43290a;text-shadow:0 1px 0 #fff6}
+.book-bar button:hover:not(:disabled) {filter:brightness(1.07) saturate(1.05)}
+.book-bar button[aria-pressed=true] {outline:2px solid #fffbea;outline-offset:-5px;z-index:1;box-shadow:0 0 0 1.5px #c9a257,0 6px 14px -6px #0007}
 .book-grid blockquote {margin:6px 0 0;font-family:var(--song)}
 .book-note,#compare small {font-size:14px;color:#675541}
 .turn-meaning {padding-block:14px;border-block:1px solid #b7915e66}
@@ -435,10 +460,15 @@ body[data-view] .top nav a[aria-current=page],
 /* 签面与正文：手写楷体。佑字·祝（日本毛笔楷书）排繁体与假名；
    它没有的简体字由马善政毛笔楷书补，两款都没有的繁体字由霞鹜文楷 TC 补。三款均为 SIL OFL 1.1，只裁出网站用到的字。 */
 @font-face {font-family:"Yuji Syuku";src:url(../fonts/yuji-syuku.woff2) format("woff2");font-display:swap}
-@font-face {font-family:"Ma Shan Zheng";src:url(../fonts/mashanzheng.woff2) format("woff2");font-display:swap}
+@font-face {font-family:"Ma Shan Zheng";src:url(../fonts/mashanzheng.woff2?v=2) format("woff2");font-display:swap}
 @font-face {font-family:"WenKai Fill";src:url(../fonts/wenkai-tc-fill.woff2) format("woff2");font-display:swap}
+/* 佑字·祝按日本字形写「浅残践」（右边三横）、「角解触」（中竖出头）、「鬼」（无撇）、「突臭」（大无点）、「骨滑」等字。
+   中文里这些字改用马善政的中文字形；日文（lang="ja"）里照旧用佑字·祝。 */
+@font-face {font-family:"Lot CN Form";src:url(../fonts/mashanzheng.woff2?v=2) format("woff2");font-display:swap;
+  unicode-range:U+5080,U+6127,U+69D0,U+6B8B,U+6D45,U+6ED1,U+7A81,U+81ED,U+89D2,U+89E3,U+89E6,U+8DF5,U+9AA8,U+9B3C,U+9B41,U+9B42,U+9B45,U+9B4F,U+9B51,U+9B54}
+:root,[lang|="zh"] {--lot-font:"Lot CN Form","Yuji Syuku","Ma Shan Zheng","WenKai Fill",var(--song)}
+[lang="ja"] {--lot-font:"Yuji Syuku","Ma Shan Zheng","WenKai Fill",var(--song)}
 :root {
-  --lot-font:"Yuji Syuku","Ma Shan Zheng","WenKai Fill",var(--song);
   --tarot-font:var(--lot-font);
   --reading-size:16.64px;
   --note-size:14.56px
@@ -638,6 +668,13 @@ body[data-view] .top nav a[aria-current=page],
   background:linear-gradient(180deg,#22336ef2,#18244ff2);color:#f6e7c1;font:600 14px/1 var(--song);letter-spacing:.12em;
   box-shadow:0 10px 26px -8px rgba(16,24,60,.6),inset 0 1px 0 rgba(255,255,255,.18)}
 .crystal-return[hidden] {display:none}
+/* 问签首页：点左上角回来后，「回到签文」放右下角，不压住「试观一例 / 读签诗」；窄屏把那一行抬到它上面 */
+body[data-view="ask"] .crystal-return {left:auto;right:max(3vw,20px);transform:none}
+@media (max-width:1100px){
+  body[data-view="ask"] .crystal-return {right:50%;transform:translateX(50%)}
+  body[data-view="ask"]:has(#crystal-return:not([hidden])) .view.ask.on {padding-bottom:128px}
+  body[data-view="ask"]:has(#crystal-return:not([hidden])) .ask .aside {bottom:86px}
+}
 .crystal-orb {position:relative;width:38px;height:38px;margin-right:10px;border-radius:50%;
   background:radial-gradient(circle at 34% 28%,#fff 0 7%,#e4edff 16%,#9bb6ee 38%,#4f6cc0 62%,#283b86 82%,#1b2656);
   box-shadow:0 0 0 2px #e6c980,0 4px 0 1px #9c7a3c,0 0 16px 3px rgba(158,190,255,.55),inset -4px -6px 10px rgba(10,16,48,.45)}

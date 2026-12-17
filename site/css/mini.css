@@ -20,6 +20,9 @@ body.hdr-off .history .hist-bar { translate: none; opacity: 1; pointer-events: a
 /* 首页：整体上移；底部按钮与 Carpe diem. 抬到 Home 指示条上方 */
 .view.ask { padding-top: calc(var(--hdr) + clamp(12px, 3svh, 40px)); align-content: start; }
 .ask .aside { bottom: calc(var(--sab) + 14px); }
+.crystal-return { bottom: calc(var(--sab) + 14px); }
+body[data-view="ask"]:has(#crystal-return:not([hidden])) .ask .aside { bottom: calc(var(--sab) + 80px); }
+body[data-view="ask"]:has(#crystal-return:not([hidden])) .ask .motto-hero { bottom: calc(var(--sab) + 82px); }
 .ask .motto-hero { bottom: calc(var(--sab) + 16px); }
 
 /* 摇签页：卡片保持原高，标题、卡片和按钮在顶栏与屏幕底之间垂直居中 */

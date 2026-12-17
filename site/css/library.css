@@ -153,3 +153,53 @@ body.hdr-off .history .hist-bar { translate: 0 -72px; opacity: 0; pointer-events
   .ex-tarot-in:has(> .lib-drawer:not([hidden])) > .tarot-stage:has(.tarot-result) { padding-right: 0; }
   .lib-toggle[aria-expanded="true"] { display: none; }
 }
+
+/* 日本签库：按钮跟背景同色，星夜紫到樱花粉。主按钮深紫配白字，「翻阅签诗」浅紫粉配深紫字 */
+#ex-jp {
+  --sakura-deep: radial-gradient(ellipse at 82% 135%, #f6b6d3b3, transparent 62%), linear-gradient(118deg, #2b2158 0%, #47337f 36%, #7b4f9f 68%, #c27aa9 100%);
+  --sakura-soft: radial-gradient(ellipse at 88% 120%, #f9c6dc, transparent 64%), linear-gradient(118deg, #f1e8fd 0%, #e5d3f7 46%, #f3cfe2 100%);
+}
+#main #ex-jp :is(.item .btn:not([data-act=lookup]), .lib-host .ar-head .btn) {
+  --button-base: var(--sakura-deep); border-color: #d6a6c8; color: #fff; text-shadow: 0 1px 2px #24124a8c;
+  background-blend-mode: normal; box-shadow: inset 0 0 0 2px #ffd6ea33, 0 6px 14px -7px #4b2a7acc;
+}
+#main #ex-jp .lib-acts .btn.lib-open {
+  --button-base: var(--sakura-soft); border-color: #c4a0da; color: #3a2363; text-shadow: none;
+  background-blend-mode: normal; box-shadow: inset 0 0 0 2px #ffffffb3, 0 5px 12px -7px #6b3d8a99;
+}
+#main #ex-jp :is(.item .btn:not([data-act=lookup]), .lib-host .ar-head .btn):is(:hover, :focus-visible):not(:disabled) {
+  transform: translateY(-2px); box-shadow: inset 0 0 0 2px #ffd6ea55, 0 8px 18px -6px #8a4f9a99;
+}
+#main #ex-jp .item .btn:focus-visible { outline: 2px solid #b980d6; outline-offset: 2px; }
+#ex-jp .ex-switch button[aria-selected="true"] { background: linear-gradient(118deg, #34286c, #6f4898 64%, #c07ba9); }
+#ex-jp .lib-chip { background: linear-gradient(118deg, #47337f, #b06aa5); }
+#ex-jp .lib-q { border-color: #d7c4e6; }
+#ex-jp .lib-q:focus { border-color: #a97fcb; box-shadow: 0 0 0 3px #a97fcb3d; }
+#ex-jp :is(.lib-back, .lib-more, .ar-jump, .ar-src-box summary, .ar-mean summary) { color: #5a3b93; }
+
+/* 塔罗签库：按钮换成深空蓝，带几点星光，字用浅金 */
+#ex-tarot {
+  --space-btn: radial-gradient(1.3px 1.3px at 21% 30%, #fff 55%, transparent 60%), radial-gradient(1px 1px at 64% 74%, #d8e3ff 55%, transparent 60%),
+    radial-gradient(1.1px 1.1px at 86% 26%, #fff 55%, transparent 60%), radial-gradient(ellipse at 50% 140%, #4a6be0a6, transparent 62%),
+    linear-gradient(118deg, #050a26 0%, #0b1a4e 40%, #16307e 74%, #2a2a76 100%);
+}
+#main #ex-tarot :is(.actions .btn, .lib-host .ar-head .btn) {
+  --button-base: var(--space-btn); border-color: #caa968; color: #f6ecd2; text-shadow: 0 1px 2px #0008;
+  background-blend-mode: normal; box-shadow: inset 0 0 0 1px #a9bcff2e, 0 6px 16px -6px #050a2ad0;
+}
+#main #ex-tarot :is(.actions .btn, .lib-host .ar-head .btn):is(:hover, :focus-visible):not(:disabled) {
+  transform: translateY(-2px); box-shadow: inset 0 0 0 1px #a9bcff55, 0 0 0 1px #caa96866, 0 8px 20px -6px #2a3f9acc;
+}
+#ex-tarot .lib-toggle { background: var(--space-btn); border-color: #caa968; color: #f6ecd2; box-shadow: 0 8px 20px -10px #050a2a; }
+#ex-tarot .lib-toggle:hover { background: var(--space-btn); filter: brightness(1.15); }
+#ex-tarot .lib-x { background: linear-gradient(118deg, #0b1a4e, #1d3a8f); color: #eef2ff; }
+#ex-tarot .lib-x:hover { background: linear-gradient(118deg, #10235f, #2647a6); }
+#ex-tarot .lib-chip { background: linear-gradient(118deg, #0b1a4e, #1d3a8f); }
+#ex-tarot .lib-q:focus { border-color: #5b78d8; box-shadow: 0 0 0 3px #5b78d838; }
+#ex-tarot :is(.lib-back, .lib-more, .ar-jump, .ar-src-box summary, .ar-mean summary) { color: #1d3a8f; }
+#ex-jp .no { background: linear-gradient(135deg, #3b2b75, #8a55a3 70%, #c27aa9); }
+#ex-jp .ar-bands button { color: #4a2f80; }
+#ex-jp .ar-bands button[aria-pressed="true"] { background: linear-gradient(118deg, #47337f, #a8659f); border-color: #6b4a9a; color: #fff; }
+#ex-tarot .ar-bands button[aria-pressed="true"] { background: linear-gradient(118deg, #0b1a4e, #1d3a8f); border-color: #1d3a8f; color: #fff; }
+#ex-jp .mk.num .d { background: linear-gradient(135deg, #3b2b75, #8a55a3 70%, #c27aa9); }
+#ex-jp .mk.sel .d { box-shadow: 0 0 0 4px #6b4a9a, 0 0 0 8px rgba(255, 255, 255, .75), 0 4px 12px 4px rgba(91, 47, 122, .35); }
