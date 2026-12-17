@@ -431,3 +431,42 @@ body[data-view] .top nav a[aria-current=page],
   body[data-journal=rack] .history .hist-rack {max-width:min(1500px,100%,calc((100vh - 330px) * 1.5));background:none;box-shadow:none;border-radius:0;padding:0}
   body[data-journal=rack] .history .rk-frame {-webkit-mask-image:radial-gradient(120% 100% at 50% 45%,#000 62%,transparent 100%);mask-image:radial-gradient(120% 100% at 50% 45%,#000 62%,transparent 100%)}
 }
+
+/* 签文字体：中日签用润植家康熙字典美化体（繁体、日文字形由汇文明朝体补齐），塔罗用汇文明朝体（CC0）。只作用于签文内容，界面文字不变。 */
+@font-face {font-family:"Kangxi Lots";src:url(../fonts/kangxi-lots.woff2) format("woff2");font-display:swap}
+@font-face {font-family:"Huiwen Mincho";src:url(../fonts/huiwen.woff2) format("woff2");font-display:swap}
+:root {--lot-font:"Kangxi Lots","Huiwen Mincho",var(--song),serif;--tarot-font:"Huiwen Mincho",var(--song),serif}
+#slips :is(.slip-cn,.slip-jp) :is(.paper,.facts,.sec p,.basis dd),
+.rite:not(.deck) .rite-out,#compare blockquote,
+.poem,.lines,.vc-lines,.dh-poem,.dm-lot,.atlas-verses,.rk-detail,.rk-n,
+#ex-cn :is(p,dd,li,blockquote)[lang],#ex-jp :is(p,dd,li,blockquote)[lang] {font-family:var(--lot-font)}
+#slips .slip-tarot :is(.tarot-name,.sec p,.basis dd),.rite.deck .rite-out,#ex-tarot :is(.tarot-result,.tarot-result p,.tarot-name) {font-family:var(--tarot-font)}
+
+/* 结果页：运势得分与两个按钮同一行 */
+.r-score-row {display:flex;flex-wrap:wrap;align-items:center;margin-top:8px}
+.r-score-row > * {margin:5px 16px 5px 0}
+#main .r-score-row .fortune-score {font:600 17px/1.5 var(--song);color:#253964}
+.fortune-score .fs-label {display:block;font-size:13px;font-weight:400;letter-spacing:.3em;color:#6a6f88}
+.fortune-score .fs-item {white-space:nowrap}
+.fortune-score .fs-item b {font:700 22px var(--latin);margin-left:4px}
+.fortune-score i {font-style:normal;margin:0 10px;color:#b9a06a}
+#main .r-actions {margin-top:0;justify-content:flex-start}
+.r-actions {display:flex;flex-wrap:wrap}
+.r-actions .btn + .btn {margin-left:10px}
+#r-q[hidden] {display:none}
+
+/* 悬浮水晶球：有签文时，在其他页面随时回到结果 */
+.crystal-return {position:fixed;left:50%;bottom:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;
+  display:flex;align-items:center;padding:5px 16px 5px 5px;border:1px solid #d9bd7c;border-radius:999px;cursor:pointer;
+  background:linear-gradient(180deg,#22336ef2,#18244ff2);color:#f6e7c1;font:600 14px/1 var(--song);letter-spacing:.12em;
+  box-shadow:0 10px 26px -8px rgba(16,24,60,.6),inset 0 1px 0 rgba(255,255,255,.18)}
+.crystal-return[hidden] {display:none}
+.crystal-orb {position:relative;width:38px;height:38px;margin-right:10px;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#fff 0 7%,#e4edff 16%,#9bb6ee 38%,#4f6cc0 62%,#283b86 82%,#1b2656);
+  box-shadow:0 0 0 2px #e6c980,0 4px 0 1px #9c7a3c,0 0 16px 3px rgba(158,190,255,.55),inset -4px -6px 10px rgba(10,16,48,.45)}
+.crystal-orb:after {content:"";position:absolute;left:9px;right:9px;bottom:-9px;height:6px;border-radius:0 0 8px 8px;background:linear-gradient(#e9cd86,#a07c3a)}
+.crystal-return:hover .crystal-orb,.crystal-return:focus-visible .crystal-orb {box-shadow:0 0 0 2px #f2d896,0 4px 0 1px #9c7a3c,0 0 24px 6px rgba(170,200,255,.8),inset -4px -6px 10px rgba(10,16,48,.45)}
+@media (prefers-reduced-motion:no-preference){.crystal-orb {animation:crystal-glow 3.2s ease-in-out infinite}}
+@keyframes crystal-glow {50%{box-shadow:0 0 0 2px #e6c980,0 4px 0 1px #9c7a3c,0 0 26px 7px rgba(158,190,255,.8),inset -4px -6px 10px rgba(10,16,48,.45)}}
+#slips .flip-read {margin-top:10px;padding-top:8px;border-top:1px dashed #b9a06a66}
+#slips .flip-read b {display:block;margin-bottom:2px;font:600 13px var(--song);letter-spacing:.2em;color:#8a6d3b}

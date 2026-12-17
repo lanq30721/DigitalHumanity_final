@@ -10,7 +10,7 @@ import { loadNormMap, norm } from './text.js';
 import { IntentModel } from './intent.js';
 import { Ranker } from './ranker.js';
 import { draw } from './draw.js';
-import { gradeBand, compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=20';
+import { gradeBand, compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=22';
 // 刚抽出的签才弹吉凶彩蛋；从记录里重开不弹
 let freshResult = null;
 
@@ -33,11 +33,12 @@ const ORDER = ['cn', 'jp', 'tarot'];
 const TAROT_EXHIBITS = [1, 17, 18];
 
 const SYS = {
-  cn: { trad: '中国灵签', rite: 'tube' },
-  jp: { trad: '日本御神签', rite: 'box' },
+  cn: { trad: '灵签', rite: 'tube' },
+  jp: { trad: '御神签', rite: 'box' },
   tarot: { trad: '塔罗牌', rite: 'deck' },
 };
 // 中国灵签可切换的签系（观音默认，另有关帝、黄大仙）
+const hasResult = () => ORDER.some(k => S.results && S.results[k]);
 const cnSets = () => S.data?.pools.cn.sets || {};
 const cnRule = () => ({guanyin:'gy',guandi:'gd',wongtaisin:'wt'})[S.cnSet];
 const cnPool = () => cnSets()[S.cnSet] || S.data?.pools.cn;
@@ -156,6 +157,12 @@ async function boot() {
   bindRack();
   initBgm();
   window.addEventListener('hashchange', route);
+  // 已有签文时，点「问签」或站标回到结果页，不打断这一问
+  document.addEventListener('click', e => {
+    const a = e.target.closest('.top a[href="#ask"]');
+    if (a && hasResult()) { e.preventDefault(); location.hash = '#result'; }
+  });
+  $('#crystal-return').addEventListener('click', () => { location.hash = '#result'; });
   try {
     const [pools, , intent, ranker, sites, lotWords] = await Promise.all([
       getJSON('data/draw-pools.json'), loadNormMap(), IntentModel.load(), Ranker.load(), getJSON('data/sites.json'),
@@ -192,6 +199,7 @@ function route() {
   document.body.dataset.view = v;
   setBgmScene(v, v==='result'?0:S.panel);
   if (v !== 'result') { stopReading(); delete document.body.dataset.reading; const egg = $('#fortune-egg'); if (egg.open) egg.close(); }
+  $('#crystal-return').hidden = !hasResult() || v === 'result' || v === 'draw';
   starlight.show(v);
   $$('.view').forEach(el => el.classList.toggle('on', el.dataset.view === v));
   $$('.top nav a').forEach(a => {
@@ -350,8 +358,8 @@ function renderDraw() {
   $('#altar').classList.remove('skipped');
   $('#altar').innerHTML = ORDER.map((k, i) => {
     const pool = k === 'cn' ? cnPool() : S.data.pools[k];
-    const cap = `${SYS[k].trad}
-      <small class="rite-source">${esc(pool.name)}</small>
+    const cap = k === 'tarot' ? `${SYS[k].trad}
+      <small class="rite-source">${esc(pool.name)}</small>` : `${esc(pool.name)}
       <small class="rite-count">${pool.count} ${k === 'tarot' ? '张' : '首'}</small>`;
     return `<div class="rite ${SYS[k].rite}" data-sys="${k}">
       <div class="rite-stage" data-light="${i}">
@@ -503,6 +511,12 @@ function bindResult() {
     S.round += 1;
     startDraw();
   });
+  // 只有「另立一问」把问签页还原到初始
+  $('#b-new').addEventListener('click', () => {
+    S.results = {}; S.demo = false; S.histId = null;
+    $('#f-q').value = ''; S.question = '';
+    location.hash = '#ask';
+  });
   $('#slips').addEventListener('click', e => {
     const t = e.target.closest('[data-act]');
     if (!t) return;
@@ -572,7 +586,9 @@ function slipHTML(r) {
       <img src="${esc(rec.image)}" alt="${esc(rec.name_zh)}（${rev ? '逆位' : '正位'}）" class="${rev ? 'rev' : ''}" width="132" height="222" loading="lazy">
       <div><div class="tarot-name">${roman(rec.number)} · ${esc(rec.name_zh)} · ${rev ? '逆位' : '正位'}<small>${esc(rec.name_en)}</small></div></div></div></div>`;
     const tw = w ? (rev ? w['逆位'] : w['正位']) : null;
-    focus = `${tagLine}${tw ? `<p lang="zh-Hant">${esc(tw.解语)}</p>` : note ? `<p>${esc(note.text_zh)}</p>` : ''}`;
+    const flip = w ? (rev ? w['正位'] : w['逆位']) : null;
+    const flipText = flip?.迷津 || flip?.解语 || '';
+    focus = `${tagLine}${tw ? `<p lang="zh-Hant">${esc(tw.解语)}</p>` : note ? `<p>${esc(note.text_zh)}</p>` : ''}${flipText ? `<p class="flip-read"><b>${rev ? '若为正位' : '若为逆位'}</b>${esc(flipText)}</p>` : ''}`;
     const corr = rec.correspondence || {};
     basis = `<dt>Waite 牌义（${rev ? 'Reversed' : 'Upright'}，${esc(rec.section || 'Part III')}）</dt><dd lang="en">${esc(rev ? rec.meaning_rev : rec.meaning_up)}</dd>
       ${corr.title ? `<dt>金色黎明对应</dt><dd lang="en">${esc([corr.title, corr.hebrew_letter, corr.planet, corr.zodiac].filter(Boolean).join(' · '))}</dd>` : ''}
@@ -586,7 +602,7 @@ function slipHTML(r) {
     ? `<button type="button" class="btn ink" data-act="tie" data-sys="jp"${S.rack.some(x => x.id === rec.id) ? ' disabled' : ''}>${S.rack.some(x => x.id === rec.id) ? '已系上签架' : rec.rank_key === 'kyo' ? '把凶签系到签架' : '系到签架'}</button>`
     : '';
   return `<article class="slip slip-${sys}" data-music="${sys}">
-    <header class="slip-head"><b>${SYS[sys].trad}</b><span>${esc(pool.name)}</span></header>
+    <header class="slip-head">${sys === 'tarot' ? `<b>${SYS[sys].trad}</b><span>${esc(pool.name)}</span>` : `<b>${esc(pool.name)}</b>`}</header>
     ${main}
     <section class="sec"><h4>${{'cn':'签中指要','jp':'签言解语','tarot':'牌面释读'}[sys] || '指要'}</h4>${focus}</section>
     ${hint ? `<section class="sec"><h4>迷津一点</h4>${hint}</section>` : ''}
@@ -604,7 +620,8 @@ function renderResult() {
   const reading = () => setReading(i=>setBgmScene('result',i));
   const list = ORDER.filter(k => S.results[k]).map(k => S.results[k]);
   const q = S.question.trim();
-  $('#r-q').textContent = q || '今日签';
+  $('#r-q').textContent = q;
+  $('#r-q').hidden = !q;
   const meta = [S.demo ? '<span class="badge">示例</span>' : '', esc(S.date), esc(lunarLine(S.date)), esc(baziLine()), S.name.trim() ? `为 ${esc(S.name.trim())} 所抽` : '']
     .filter(Boolean).join('　');
   $('#r-meta').innerHTML = meta;
@@ -626,10 +643,11 @@ function renderResult() {
   const compare = $('#compare');
   compare.replaceChildren();
   const {cn,jp,tarot} = S.results;
-  if(cn && jp) compareBooks(compare,[
+  // 只有观音灵签与浅草寺观音百签同源，才做中日对读
+  if(cn && jp && S.cnSet==='guanyin') compareBooks(compare,[
     {pool:cnPool(),rule:cnRule(),rec:cn.rec},
     {pool:S.data.pools.jp,rule:'ss',rec:jp.rec}
-  ],rules,tarot && {...tarot,words:S.lotWords?.by_id?.[tarot.rec.id]});
+  ],rules);
   reading();
   renderRackLine();
 }
@@ -721,8 +739,8 @@ function histItem(h) {
   const tile = k => {
     const r = R[k];
     if (!r) return '';
-    if (k === 'cn') return `<div class="hr" data-music="${k}"><b>中国灵签</b><span>第${cnNum(r.rec.number)}签</span><small lang="zh-Hant">${r.rec.grade ? esc(r.rec.grade) + ' · ' : ''}${esc(r.rec.title)}</small></div>`;
-    if (k === 'jp') return `<div class="hr" data-music="${k}"><b>日本御神签</b><span>第${cnNum(r.rec.number)}番 <em class="rank${kyoCls(r.rec.rank)}" lang="ja">${esc(r.rec.rank)}</em></span><small lang="ja">${esc(r.rec.lines[0])}……</small></div>`;
+    if (k === 'cn') return `<div class="hr" data-music="${k}"><b>灵签</b><span>第${cnNum(r.rec.number)}签</span><small lang="zh-Hant">${r.rec.grade ? esc(r.rec.grade) + ' · ' : ''}${esc(r.rec.title)}</small></div>`;
+    if (k === 'jp') return `<div class="hr" data-music="${k}"><b>御神签</b><span>第${cnNum(r.rec.number)}番 <em class="rank${kyoCls(r.rec.rank)}" lang="ja">${esc(r.rec.rank)}</em></span><small lang="ja">${esc(r.rec.lines[0])}……</small></div>`;
     return `<div class="hr hr-tarot" data-music="${k}"><img src="${esc(r.rec.image)}" alt="" class="${r.orient === 'rev' ? 'rev' : ''}" width="36" height="60" loading="lazy"><div><b>塔罗牌</b><span>${esc(r.rec.name_zh)} · ${r.orient === 'rev' ? '逆位' : '正位'}</span><small>${esc(r.rec.name_en)}</small></div></div>`;
   };
   const asked = h.date && h.date !== dayKey(h.at) ? `<span class="hi-for">问的是 ${Number(h.date.slice(5, 7))}月${Number(h.date.slice(8))}日</span>` : '';

@@ -34,8 +34,7 @@ export function renderFortune(results, celebrate) {
   const readout = document.querySelector('#fortune-score');
   readout.hidden = !score;
   if (!score) return;
-  readout.querySelector('strong').textContent = fmt(score.total);
-  readout.querySelector('small').textContent = '中式签 ' + fmt(score.china) + ' · 日本签 ' + fmt(score.japan);
+  readout.innerHTML = '<span class="fs-label">今日运势得分</span><span class="fs-item">中式灵签 <b>' + fmt(score.china) + '</b></span><i>｜</i><span class="fs-item">日式神签 <b>' + fmt(score.japan) + '</b></span>';
   const kind = score.total >= LUCKY ? 'lucky' : score.total <= UNLUCKY ? 'unlucky' : '';
   const dialog = document.querySelector('#fortune-egg');
   if (!celebrate || !kind || !dialog.showModal) return;
@@ -134,7 +133,7 @@ function closeRead(el,rec){
 export function gradeBand(rec, groups) {
   return groups.findIndex(set=>set.includes(grade(rec)));
 }
-export function compareBooks(host, books, rules, tarot) {
+export function compareBooks(host, books, rules) {
   const labels = ['上段','中段','下段'];
 
   const panels = books.map(({pool,rule,rec})=>{
@@ -144,15 +143,13 @@ export function compareBooks(host, books, rules, tarot) {
   if(panels.length!==2) return;
   const [cn,jp] = panels;
   const tilt = (jp.selected-cn.selected)*4;
-  const heading = /观音/.test(cn.pool.name) ? '都是观音签，中日怎样说吉凶？' : cn.pool.name+'与浅草观音签，怎样说吉凶？';
-  host.innerHTML = `<h3>${heading}</h3>
+  host.innerHTML = `<h3>都是观音签，漂洋过海后如何流传？</h3>
     <div class="balance" style="--tilt:${tilt}deg" aria-hidden="true">
       <div><b>${grade(cn.rec)}</b><b>${grade(jp.rec)}</b></div>
       <i>✧</i>
     </div>
     <p>${tilt===0?'这两支签落在同一档。':tilt<0?'浅草寺签的判词更吉。':cn.pool.name+'的判词更吉。'}哪一档最常见？点色条换一首，找找诗里给人的提醒。</p>
     <div class="book-grid"></div>
-    <div class="turn-meaning"></div>
     <div class="book-links"><a href="#explore-culture">看百签分布 →</a><a href="#deeds">吉签也有条件吗？ →</a></div>`;
   for(const {pool,bins,selected,rec} of panels) {
     const panel = document.createElement('section');
@@ -176,18 +173,5 @@ export function compareBooks(host, books, rules, tarot) {
     });
     show(selected<0?0:selected);
     host.querySelector('.book-grid').append(panel);
-  }
-  if(tarot){
-    const el=host.querySelector('.turn-meaning');
-    el.innerHTML='<h4></h4><p aria-live="polite"></p><button></button>';
-    let rev=tarot.orient==='rev';
-    const update=()=>{
-      el.querySelector('h4').textContent='换个方向读「'+tarot.rec.name_zh+'」 · '+(rev?'逆位':'正位');
-      el.querySelector('p').textContent=tarot.words?.[rev?'逆位':'正位']?.迷津 || tarot.rec[rev?'meaning_rev':'meaning_up'];
-      el.querySelector('button').textContent=rev?'对照正位':'对照逆位';
-    };
-    el.querySelector('button').onclick=()=>{rev=!rev;update();};
-    update();
-    el.insertAdjacentHTML('beforeend','<small>两种提醒中，哪一句会让你改变下一步？</small>');
   }
 }
