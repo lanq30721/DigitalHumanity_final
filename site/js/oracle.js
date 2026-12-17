@@ -53,6 +53,7 @@ function compose(stage,rites,bands,reverse) {
     // Let the outer filaments lag behind the bright core.
     layer(ray,'oracle-echo',name);
     layer(ray,'oracle-wisp',name);
+    if(sys!=='tarot'){ layer(ray,'oracle-mist mist-l','silk'); layer(ray,'oracle-mist mist-r','silk'); }
     for(let i=0;i<6;i++){
       const fleck = layer(ray,'oracle-fleck',i%2 ? 'spark' : 'polaris');
       fleck.style.setProperty('--bearing',(i*137)+'deg');
@@ -118,7 +119,7 @@ export async function showOracle(isCurrent,rites,bands,reverse) {
     stage.style.setProperty('--ratio', String(scan.naturalWidth / scan.naturalHeight));
     untrack = track(dialog,stage);
     stage.classList.add('running');
-    timeout=setTimeout(finish,6000);
+    timeout=setTimeout(finish,9200);
     await ended;
   } finally {
     clearTimeout(timeout);
