@@ -6,8 +6,8 @@ function art(name) {
     const img = new Image();
     img.alt = '';
     img.onerror = () => cache.delete(name);
-    // v=2：背景、光团和纱降了饱和度，换了新的手；带版本号免得浏览器拿旧图
-    img.src = new URL('../assets/oracle/'+name+'.webp?v=2',import.meta.url);
+    // v=3：背景换成新的天空云图（降 10% 饱和）；带版本号免得浏览器拿旧图
+    img.src = new URL('../assets/oracle/'+name+'.webp?v=3',import.meta.url);
     cache.set(name,img);
   }
   return cache.get(name);
