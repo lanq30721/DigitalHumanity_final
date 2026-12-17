@@ -155,7 +155,7 @@ body.hdr-off .history .hist-bar { translate: 0 -72px; opacity: 0; pointer-events
 }
 
 /* 日本签库：按钮跟背景同色，星夜紫到樱花粉。主按钮深紫配白字，「翻阅签诗」浅紫粉配深紫字 */
-#ex-jp {
+:root {
   --sakura-deep: radial-gradient(ellipse at 82% 135%, #f6b6d3b3, transparent 62%), linear-gradient(118deg, #2b2158 0%, #47337f 36%, #7b4f9f 68%, #c27aa9 100%);
   --sakura-soft: radial-gradient(ellipse at 88% 120%, #f9c6dc, transparent 64%), linear-gradient(118deg, #f1e8fd 0%, #e5d3f7 46%, #f3cfe2 100%);
 }
@@ -203,3 +203,10 @@ body.hdr-off .history .hist-bar { translate: 0 -72px; opacity: 0; pointer-events
 #ex-tarot .ar-bands button[aria-pressed="true"] { background: linear-gradient(118deg, #0b1a4e, #1d3a8f); border-color: #1d3a8f; color: #fff; }
 #ex-jp .mk.num .d { background: linear-gradient(135deg, #3b2b75, #8a55a3 70%, #c27aa9); }
 #ex-jp .mk.sel .d { box-shadow: 0 0 0 4px #6b4a9a, 0 0 0 8px rgba(255, 255, 255, .75), 0 4px 12px 4px rgba(91, 47, 122, .35); }
+
+/* 解签页日本签的「系到签架 / 已系上签架」：跟粉色青海波底同色，星夜紫到樱花粉 */
+#main .slip-jp [data-act=tie] {
+  --button-base: var(--sakura-deep); border-color: #d6a6c8; color: #fff; text-shadow: 0 1px 2px #24124a8c;
+  background-blend-mode: normal; box-shadow: inset 0 0 0 2px #ffd6ea33, 0 6px 14px -7px #4b2a7acc;
+}
+#main .slip-jp [data-act=tie]:disabled { opacity: .9; }

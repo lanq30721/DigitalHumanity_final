@@ -1,4 +1,4 @@
-import {prepareOracle,showOracle,reflectFace} from './oracle.js?v=11';
+import {prepareOracle,showOracle,reflectFace} from './oracle.js?v=12';
 import { initBgm, setBgmScene } from './bgm.js?v=17';
 import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=2';
 import { culture, rules } from './culture.js?v=21';
