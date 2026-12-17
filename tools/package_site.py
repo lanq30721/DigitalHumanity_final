@@ -46,11 +46,18 @@ def stage_site(stage, mini):
             continue
         if f.name == ('UnifrakturMaguntia.ttf' if mini else 'UnifrakturMaguntia.woff'):
             continue
+        # mini.css 只给小红书小工具：顶部安全区、胶囊、Home 指示条。网页端不发布它。
+        if rel.as_posix() == 'css/mini.css' and not mini:
+            continue
         target = stage / rel
         target.parent.mkdir(parents=True,exist_ok=True)
         if mini and f.suffix in ('.js','.html','.css'):
             text = mini_text(f.read_text())
             text = text.replace('UnifrakturMaguntia.ttf) format("truetype")','UnifrakturMaguntia.woff) format("woff")')
+            if rel.as_posix() == 'index.html':
+                if '</head>' not in text:
+                    raise ValueError('index.html 缺少 </head>')
+                text = text.replace('</head>','<link rel="stylesheet" href="css/mini.css?v=1">\n</head>',1)
             target.write_text(text)
         else:
             shutil.copyfile(f,target)

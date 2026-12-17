@@ -1,0 +1,37 @@
+/* 只进小红书小工具手机包（tools/package_site.py --mini 注入），网页端不加载。
+   顶部安全区与右上角胶囊：胶囊约在 y 54–86、右侧约 94px 宽，顶栏与它同一行并让出右侧。 */
+:root {
+  --sat: max(env(safe-area-inset-top, 0px), var(--sat-test, 44px));
+  --sab: max(env(safe-area-inset-bottom, 0px), var(--sab-test, 0px));
+  --cap-room: 104px;
+}
+:root:root { --hdr: calc(56px + var(--sat)); }
+
+/* 顶栏：和胶囊同一行，右侧让出胶囊 */
+.top { padding-top: calc(var(--sat) + 3px); padding-right: var(--cap-room); }
+.top nav { gap: 0; }
+.top nav a { padding-inline: 9px; }
+
+/* 谶录标题：手机包里放回正文（顶栏一行已放不下） */
+.history .hist-bar { position: static; transform: none; height: auto; justify-content: center; margin: 0 0 12px; }
+.history .hist-bar #hist-title { font-size: 26px; }
+
+/* 首页：整体上移；底部按钮与 Carpe diem. 抬到 Home 指示条上方 */
+.view.ask { padding-top: calc(var(--hdr) + clamp(12px, 3svh, 40px)); align-content: start; }
+.ask .aside { bottom: calc(var(--sab) + 14px); }
+.ask .motto-hero { bottom: calc(var(--sab) + 16px); }
+
+/* 摇签页：卡片保持原高，标题、卡片和按钮在顶栏与屏幕底之间垂直居中 */
+.view.draw.on {
+  display: flex; flex-direction: column; justify-content: center;
+  min-height: 100svh; padding-top: var(--hdr); padding-bottom: calc(var(--sab) + 12px);
+}
+.view.draw.on > * { flex: none; }
+
+/* 其他页面：正文离顶栏再远一点 */
+.view.result.on, .view.history.on, .view.explore.on, .view.sources.on { margin-top: 2svh; }
+.view.result.on, .view.history.on, .view.explore.on, .view.sources.on { padding-bottom: calc(var(--sab) + 16px); }
+
+/* 手机包把 celestial-gilt.webp 从 1280px 缩到 840px（tools/mini_images.cjs），
+   边框切片按同一比例 0.65625 换算，否则首页金框两侧会断掉。 */
+.ask #ask-form::after { border-image-slice: 236 249 197; }
