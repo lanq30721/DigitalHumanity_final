@@ -14,7 +14,7 @@ function art(name) {
 }
 const lights = ['gold','blue'];
 export function prepareOracle(){
-  if (!quiet.matches) ['opal','gesture','polaris','silk','coral','aqua','tide','spark','twins',...lights].forEach(art);
+  if (!quiet.matches) ['opal','gesture','polaris','silk-gold','silk-blue','coral','aqua','tide','spark','twins',...lights].forEach(art);
 }
 
 // 水面下的签面与倒影：复制真实牌面，倒影跟着正逆位一起翻
@@ -45,7 +45,9 @@ function compose(stage,rites,bands,reverse) {
   const horizon = layer(far,'oracle-horizon');
   layer(horizon,'oracle-river','opal');
   layer(horizon,'oracle-dusk');
-  layer(far,'oracle-current','silk');
+  // 纱只用金、蓝两色，跟签光一致：中国签金纱，日本签蓝纱，塔罗蓝纱
+  const tones = [...rites].map(r => r.dataset.sys==='cn' ? 'silk-gold' : 'silk-blue');
+  layer(far,'oracle-current',tones[0] || 'silk-gold');
   const field = layer(stage,'oracle-field');
   // The star and fingers move as one from the catch until the release.
   const catchPoint = layer(field,'oracle-catch');
@@ -71,7 +73,7 @@ function compose(stage,rites,bands,reverse) {
     // Let the outer filaments lag behind the bright core.
     layer(ray,'oracle-echo',name);
     layer(ray,'oracle-wisp',name);
-    if(sys!=='tarot'){ layer(ray,'oracle-mist mist-l','silk'); layer(ray,'oracle-mist mist-r','silk'); }
+    if(sys!=='tarot'){ const silk = sys==='cn' ? 'silk-gold' : 'silk-blue'; layer(ray,'oracle-mist mist-l',silk); layer(ray,'oracle-mist mist-r',silk); }
     for(let i=0;i<6;i++){
       const fleck = layer(ray,'oracle-fleck',i%2 ? 'spark' : 'polaris');
       fleck.style.setProperty('--bearing',(i*137)+'deg');
@@ -88,7 +90,7 @@ function compose(stage,rites,bands,reverse) {
   }
 
   const near = layer(stage,'oracle-near');
-  layer(near,'oracle-surge','silk');
+  layer(near,'oracle-surge',tones[tones.length-1] || 'silk-blue');
   for(let i=0;i<21;i++){
     const front = i%4===0;
     const node = layer(front ? near : far,'oracle-spark',front ? ['aqua','coral','polaris'][i%3] : 'spark');

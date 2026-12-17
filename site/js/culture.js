@@ -15,7 +15,7 @@ const swatch = list => `<ul class="dh-swatch">${list.map(([c,t,small])=>`<li><i 
 const gephi = (src,alt,title,text,legend) => `<figure class="dh-gephi"><a href="${src}" target="_blank" rel="noopener" title="在新页面打开原图">
   <img src="${src}" alt="${alt}" loading="lazy"></a><figcaption><h4>${title}</h4><p>${text}</p>${legend}<p class="dh-note">点图在新页面打开原图，可放大细读。用 Gephi 绘制。</p></figcaption></figure>`;
 // 上中下三档：中国青绿、明黄金、朱红；日本青竹、山吹、紅梅（渐变定义在 index.html 的隐藏 svg 和 fortune.css）
-const shades = ['#1f6f7a','#e2a823','#c4372b','#a1acbb'];
+const shades = ['#3c7484','#dcb860','#bb5446','#a1acbb'];
 const sideOf = key => key==='ss'||key==='ky' ? 'jp' : 'cn';
 const topics = ['未通与转机','劳心与自省','功名与富贵','云开月明','劝君与家门','花木与春风'];
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');

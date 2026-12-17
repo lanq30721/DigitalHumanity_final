@@ -9,7 +9,7 @@ const settings = {
   'deco/celestial-gilt.webp':[840,85], 'deco/morandi-melody.webp':[520,79],
   'deco/nanmu-lots.webp':[512,87],
   'moon/dial.webp':[470,80], 'moon/moon.webp':[340,80], 'moon/night-tall.webp':[500,78],
-  'oracle/silk.webp':[1570,87], 'oracle/tide.webp':[640,86],
+  'oracle/silk-gold.webp':[1570,87], 'oracle/silk-blue.webp':[1570,87], 'oracle/tide.webp':[640,86],
   'oracle/opal.webp':[1400,80], 'oracle/gesture.webp':[900,80], 'bg/rack-asagiri.webp':[1000,78]
 };
 for(const light of ['gold','blue','twins']) settings['oracle/'+light+'.webp']=[470,85];

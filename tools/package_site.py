@@ -58,7 +58,7 @@ def stage_site(stage, mini):
             if rel.as_posix() == 'index.html':
                 if '</head>' not in text:
                     raise ValueError('index.html 缺少 </head>')
-                text = text.replace('</head>','<link rel="stylesheet" href="css/mini.css?v=2">\n</head>',1)
+                text = text.replace('</head>','<link rel="stylesheet" href="css/mini.css?v=3">\n</head>',1)
             target.write_text(text)
         else:
             shutil.copyfile(f,target)

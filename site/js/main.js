@@ -1,7 +1,7 @@
-import {prepareOracle,showOracle,reflectFace} from './oracle.js?v=10';
+import {prepareOracle,showOracle,reflectFace} from './oracle.js?v=11';
 import { initBgm, setBgmScene } from './bgm.js?v=17';
 import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=2';
-import { culture, rules } from './culture.js?v=20';
+import { culture, rules } from './culture.js?v=21';
 import { renderDivMap, leaveDivMap } from './divmap.js?v=19';
 import { createStarlight } from './starlight.js?v=16';
 const starlight = createStarlight(document.querySelector('.starlight'));
@@ -10,7 +10,7 @@ import { loadNormMap, norm } from './text.js';
 import { IntentModel } from './intent.js';
 import { Ranker } from './ranker.js';
 import { draw } from './draw.js';
-import { gradeBand, compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=28';
+import { gradeBand, compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=29';
 // 刚抽出的签才弹吉凶彩蛋；从记录里重开不弹
 let freshResult = null;
 

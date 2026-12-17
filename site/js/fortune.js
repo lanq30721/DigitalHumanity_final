@@ -1,4 +1,4 @@
-import { lexicon } from './culture.js?v=20';
+import { lexicon } from './culture.js?v=21';
 import { norm } from './text.js';
 
 export const japaneseRanks = ['凶','末吉','末小吉','小吉','半吉','吉','大吉'];
