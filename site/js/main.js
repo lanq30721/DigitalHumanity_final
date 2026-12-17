@@ -1,4 +1,4 @@
-import {prepareMoon,showMoon} from './moon-passage.js?v=2';
+import {prepareOracle,showOracle} from './oracle.js?v=2';
 import { initBgm, setBgmScene } from './bgm.js?v=17';
 import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=1';
 import { culture, rules } from './culture.js?v=19';
@@ -10,7 +10,7 @@ import { loadNormMap, norm } from './text.js';
 import { IntentModel } from './intent.js';
 import { Ranker } from './ranker.js';
 import { draw } from './draw.js';
-import { compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=18';
+import { gradeBand, compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=19';
 // 刚抽出的签才弹吉凶彩蛋；从记录里重开不弹
 let freshResult = null;
 
@@ -39,6 +39,7 @@ const SYS = {
 };
 // 中国灵签可切换的签系（观音默认，另有关帝、黄大仙）
 const cnSets = () => S.data?.pools.cn.sets || {};
+const cnRule = () => ({guanyin:'gy',guandi:'gd',wongtaisin:'wt'})[S.cnSet];
 const cnPool = () => cnSets()[S.cnSet] || S.data?.pools.cn;
 // 签系选择器：收起时显示当前签系，展开时三个签系横向排列
 function cnPicker() {
@@ -339,7 +340,7 @@ const RITE_ART = {
 };
 
 function renderDraw() {
-  prepareMoon();
+  prepareOracle();
   S.drawn = null;
   const dq = $('#draw-q');
   dq.textContent = S.question.trim() ? `「${S.question.trim()}」` : '无言的叩问 · 不落一字，也可起签。';
@@ -440,7 +441,10 @@ function bindDraw() {
     alignScan(altar);
     starlight.show('');
     try {
-      await showMoon(isCurrent,rites);
+      await showOracle(isCurrent,rites,{
+        cn:gradeBand(drawn.cn.rec,rules[cnRule()]),
+        jp:gradeBand(drawn.jp.rec,rules.ss)
+      },drawn.tarot.orient==='rev');
     } catch (error) {
       console.warn('彩绘加载失败，直接揭签', error);
     }
@@ -622,7 +626,7 @@ function renderResult() {
   compare.replaceChildren();
   const {cn,jp,tarot} = S.results;
   if(cn && jp) compareBooks(compare,[
-    {pool:cnPool(),rule:({guanyin:'gy',guandi:'gd',wongtaisin:'wt'})[S.cnSet],rec:cn.rec},
+    {pool:cnPool(),rule:cnRule(),rec:cn.rec},
     {pool:S.data.pools.jp,rule:'ss',rec:jp.rec}
   ],rules,tarot && {...tarot,words:S.lotWords?.by_id?.[tarot.rec.id]});
   reading();

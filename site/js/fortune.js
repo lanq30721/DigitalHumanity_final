@@ -131,12 +131,15 @@ function closeRead(el,rec){
 }
 
 // Compare raw labels within each book. Reuse the exhibition's three groups.
+export function gradeBand(rec, groups) {
+  return groups.findIndex(set=>set.includes(grade(rec)));
+}
 export function compareBooks(host, books, rules, tarot) {
   const labels = ['上段','中段','下段'];
 
   const panels = books.map(({pool,rule,rec})=>{
     const bins = rules[rule].map(set=>pool.records.filter(r=>set.includes(grade(r))));
-    return {pool,rec,bins,selected:bins.findIndex(bin=>bin.some(r=>r.id===rec.id))};
+    return {pool,rec,bins,selected:gradeBand(rec,rules[rule])};
   });
   if(panels.length!==2) return;
   const [cn,jp] = panels;
