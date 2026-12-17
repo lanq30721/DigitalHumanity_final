@@ -1,4 +1,4 @@
-# 把 site/ 发布到 GitHub Pages。仓库 Settings → Pages → Source 选「GitHub Actions」后生效。
+# 从 site/ 构建 dist/mobile 后发布到 GitHub Pages。仓库 Settings → Pages → Source 选「GitHub Actions」后生效。
 # site/data 与 site/assets 里的生成文件需要先在本地导出并提交（见 README）。
 name: Deploy site
 
@@ -29,9 +29,10 @@ jobs:
           for f in site/data/draw-pools.json site/data/variants.json site/data/kiyomizu.json site/assets/bg/hero.jpg; do
             test -f "$f" || { echo "缺少 $f"; exit 1; }
           done
+      - run: python3 tools/package_site.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: dist/mobile
       - id: deployment
         uses: actions/deploy-pages@v4

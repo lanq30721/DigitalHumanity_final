@@ -46,7 +46,8 @@ function compose(stage,rites,bands,reverse) {
 
   for (const rite of rites) {
     const sys = rite.dataset.sys;
-    const name = lights[bands[sys]] || 'twins';
+    // 光团按签系固定：中国灵签金色，日本御神签蓝色，塔罗双子
+    const name = {cn:'gold', jp:'blue'}[sys] || 'twins';
     const ray = layer(field,'oracle-ray ray-'+sys+' light-'+name);
     ray.style.setProperty('--spin', sys==='jp' || (sys==='tarot' && reverse) ? '-1' : '1');
     // Let the outer filaments lag behind the bright core.

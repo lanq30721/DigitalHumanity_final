@@ -142,32 +142,28 @@ export function compareBooks(host, books, rules) {
   });
   if(panels.length!==2) return;
   const [cn,jp] = panels;
-  const tilt = (jp.selected-cn.selected)*4;
   host.innerHTML = `<h3>都是观音签，漂洋过海后如何流传？</h3>
-    <div class="balance" style="--tilt:${tilt}deg" aria-hidden="true">
-      <div><b>${grade(cn.rec)}</b><b>${grade(jp.rec)}</b></div>
-      <i>✧</i>
-    </div>
+    <p class="book-tip">点击会在对应等级随机抽取签诗</p>
     <div class="book-grid"></div>
     <div class="book-links"><a href="#explore-culture">看百签分布 →</a><a href="#deeds">吉签也有条件吗？ →</a></div>`;
   for(const {pool,bins,selected,rec} of panels) {
     const panel = document.createElement('section');
-    panel.innerHTML = `<h4>${pool.name} · ${grade(rec)}</h4><div class="book-bar"></div><small></small><blockquote aria-live="polite"></blockquote>`;
+    panel.innerHTML = `<h4>${pool.name} · ${grade(rec)}</h4><div class="book-bar"></div><blockquote aria-live="polite"></blockquote>`;
     const bar=panel.querySelector('.book-bar');
     const pos=bins.map(bin=>bin.findIndex(r=>r.id===rec.id));
     function show(i){
       const bin=bins[i], r=bin[pos[i]];
       for(const b of bar.children) b.setAttribute('aria-pressed',String(b===bar.children[i]));
-      panel.querySelector('small').textContent=labels[i]+' · '+[...new Set(bin.map(grade))].join('、');
       closeRead(panel.querySelector('blockquote'),r);
     }
     bins.forEach((bin,i)=>{
       const b=document.createElement('button');
       b.style.flex=bin.length+' 1 0';
-      b.setAttribute('aria-label',pool.name+labels[i]+bin.length+'支，换读一首');
+      b.setAttribute('aria-label',pool.name+labels[i]+bin.length+'支，随机换读一首');
       b.textContent=labels[i][0]+' '+bin.length;
       b.disabled=!bin.length;
-      b.onclick=()=>{ pos[i]=(pos[i]+1)%bin.length; show(i); };
+      // 在该等级里随机换一首，尽量不和正在显示的重复
+      b.onclick=()=>{ let n=Math.floor(Math.random()*bin.length); if(bin.length>1&&n===pos[i]) n=(n+1+Math.floor(Math.random()*(bin.length-1)))%bin.length; pos[i]=n; show(i); };
       bar.append(b);
     });
     show(selected<0?0:selected);
