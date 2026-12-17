@@ -137,3 +137,6 @@
 @keyframes crystal-orb-glow {
   50% { filter: drop-shadow(0 0 12px rgba(170, 200, 255, .9)) drop-shadow(0 3px 3px rgba(10, 16, 48, .45)); }
 }
+
+/* 勘文·签诗文化：章节跳转按钮改用签面楷体 */
+#main #ex-var :is(.dh-coda button,:where(#dh-body) button[data-dh="pair"]) { font-family: var(--lot-font); }
