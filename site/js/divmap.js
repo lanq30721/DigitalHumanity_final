@@ -42,24 +42,17 @@ function cnGeometry(cn) {
   return { w: CN_W, h: CN_H, vb: { x: 0, y: 0, w: CN_W, h: CN_H }, pts: spread(pts, 42, 74) };
 }
 function jpGeometry(M, jp) {
-  // 主图只框本州、北海道、四国、九州；冲绳移进左上角的插框，小笠原等远岛不显示
+  // 主图按真实地理位置框到冲绳；小笠原等远岛不显示（东京的外包框不计入）
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const boxes = {};
   for (const p of M.prefectures) {
     const b = bbox(p.d); boxes[p.id] = b;
-    if (p.id === 47 || p.id === 13) continue;
+    if (p.id === 13) continue;
     x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1);
   }
   const vb = { x: x0 - 14, y: y0 - 14, w: x1 - x0 + 28, h: y1 - y0 + 28 };
-  const ok = boxes[47];
-  const shift = [vb.x + 18 - ok.x0, vb.y + 34 - ok.y0];
-  const inset = { x: vb.x + 8, y: vb.y + 8, w: ok.x1 - ok.x0 + 22, h: ok.y1 - ok.y0 + 40, shift };
-  const pts = jp.regions.map(r => {
-    let [x, y] = r.xy;
-    if (r.id === 47) { x += shift[0]; y += shift[1]; }
-    return { id: String(r.id), x, y };
-  });
-  return { vb, inset, boxes, pts: spread(pts, 13, 24) };
+  const pts = jp.regions.map(r => ({ id: String(r.id), x: r.xy[0], y: r.xy[1] }));
+  return { vb, boxes, pts: spread(pts, 13, 24) };
 }
 
 // 点地图放大的分区（按都道府县编号）
@@ -182,25 +175,23 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
   }
 
   function jpMapHTML() {
-    const M = S.jpmap, g = S.geo.jp, vb = g.vb, ins = g.inset;
+    const M = S.jpmap, g = S.geo.jp, vb = g.vb;
     const count = Object.fromEntries(S.jp.regions.map(r => [String(r.id), r.entries.length]));
     const pref = p => `<path class="pref${count[p.id] > 1 ? ' p2' : ''}" data-pref="${p.id}" d="${p.d}" fill-rule="evenodd"/>`;
-    const ok = M.prefectures.find(p => p.id === 47);
     return `<svg class="dm-jp" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" role="img" aria-label="日本都道府县">
         <path class="grat" d="${M.graticule}"/>
-        ${M.prefectures.filter(p => p.id !== 47).map(pref).join('')}
-        <rect class="inset" data-pref="47" x="${ins.x}" y="${ins.y}" width="${ins.w}" height="${ins.h}" rx="10"/>
-        <text class="inset-t" x="${ins.x + 12}" y="${ins.y + 22}">冲绳县</text>
-        <g transform="translate(${ins.shift[0]} ${ins.shift[1]})">${pref(ok)}</g>
+        ${M.prefectures.map(pref).join('')}
       </svg>${marksHTML(g, vb.w, vb.h)}`;
   }
 
   // ---------- 放大框：点哪块地区，左上角放大这一块 ----------
   function zoneBox(ids) {
     const g = S.geo.jp;
-    if (ids.includes(47)) {   // 冲绳县域含大东诸岛，海面太大：以签点所在的本岛一带为中心放大
-      const i = g.inset, q = g.pts.find(p => +p.id === 47) || { x: i.x + i.w / 2, y: i.y + i.h / 2 };
-      const w = i.w * .2, h = w * .9;
+    if (ids.includes(47)) {   // 冲绳县域含先岛、大东诸岛，海面太大：以签点所在的本岛一带为中心放大
+      const b = g.boxes[47], q = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
+      const r = S.jp.regions.find(x => +x.id === 47);
+      if (r) { q.x = r.xy[0]; q.y = r.xy[1]; }
+      const w = 68, h = w * .9;
       return { x0: q.x - w / 2, y0: q.y - h * .55, x1: q.x + w / 2, y1: q.y + h * .45 };
     }
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -219,10 +210,7 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
     const w = b.x1 - b.x0, h = b.y1 - b.y0;
     const count = Object.fromEntries(S.jp.regions.map(r => [String(r.id), r.entries.length]));
     const pref = p => `<path class="pref${count[p.id] > 1 ? ' p2' : ''}" data-pref="${p.id}" d="${p.d}" fill-rule="evenodd"/>`;
-    const ok = M.prefectures.find(p => p.id === 47);
-    const shapes = ids.includes(47)
-      ? `<g transform="translate(${g.inset.shift[0]} ${g.inset.shift[1]})">${pref(ok)}</g>`
-      : M.prefectures.filter(p => p.id !== 47).map(pref).join('');
+    const shapes = M.prefectures.map(pref).join('');
     const scale = w / g.vb.w / .66;
     const inside = g.pts.filter(p => ids.includes(+p.id)).map(p => ({ id: p.id, x: p.x, y: p.y }));
     const pts = spread(inside, 13 * scale, 24 * scale);
@@ -305,7 +293,7 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
     const src = (label, v, u) => v == null ? '' : `<p>${label} <b>${fmt(v)}</b> 座${u ? ` <a class="dm-src" href="${esc(u)}" target="_blank" rel="noopener">资料来源</a>` : ''}</p>`;
     const base = isCN
       ? '底图为自然资源部标准地图（审图号 GS(2016)2923号），整幅使用；签位按经纬度落在制图投影上。'
-      : '底图为国土地理院「地球地図日本」，经 dataofjapan/land 整理；冲绳县移入左上框内。';
+      : '底图为国土地理院「地球地図日本」，经 dataofjapan/land 整理。';
     const total = isCN ? (st.buddhist_temples || 0) + (st.taoist_temples || 0) : (st.shrines || 0) + (st.temples || 0);
     const temples = isCN
       ? src('佛教寺院', st.buddhist_temples, st.buddhist_temples_url) + src('道教宫观', st.taoist_temples, st.taoist_temples_url)
@@ -400,8 +388,8 @@ ${(isCN ? CN_POINTS : JP_POINTS).join('')}
     if (t.closest('[data-zoom-close]')) { t.closest('.dm-zoom').remove(); return; }
     // 日本：在主图上点地区先放大，放大框里再选县和点位
     if (S.mode === 'jp' && !t.closest('.dm-zoom') && t.closest('.dm-map')) {
-      const hit = t.closest('.pref') || t.closest('.dm-mk') || t.closest('.inset');
-      const id = hit ? (hit.dataset.pref || hit.dataset.r || 47) : null;
+      const hit = t.closest('.pref') || t.closest('.dm-mk');
+      const id = hit ? (hit.dataset.pref || hit.dataset.r) : null;
       if (id) { openZoom(id); return; }
     }
     const mk = t.closest('.dm-mk');

@@ -1,4 +1,4 @@
-/* 万星入掌 · 同一触点分出三道轨迹。 */
+/* 星海浮签 · 同一触点分出三道轨迹。 */
 #star-passage, #star-passage::backdrop {background:#050b25}
 #star-passage button {top:auto;bottom:max(16px,env(safe-area-inset-bottom));background:#10163692}
 .draw.oracle-stage {
@@ -13,26 +13,23 @@
 .oracle-far,.oracle-field,.oracle-near {
   position:absolute;inset:0;transition:transform .42s ease-out
 }
-.oracle-sky,.oracle-river {
+.oracle-river {
   position:absolute;width:108%;height:108%;top:50%;left:50%;object-fit:cover;
   --axis:0deg;translate:-50% -50%;rotate:var(--axis)
 }
-.running .oracle-sky {animation:oracle-depth 6s both}
 .oracle-horizon,.oracle-dusk {position:absolute;inset:0}
-.oracle-dusk {background:radial-gradient(ellipse closest-side,#030623f0 22%,#050a2abd 73%,transparent 155%)}
+.oracle-dusk {background:radial-gradient(ellipse closest-side,#110e51ed 12%,#14215cab 66%,transparent 132%)}
 .running .oracle-dusk {animation:oracle-nightfall 6s both}
 .running .oracle-river {animation:oracle-voyage 6s both}
 @keyframes oracle-nightfall {
   0% {opacity:0} 22%,36% {opacity:.32} 49%,100% {opacity:1}
 }
-.oracle-current,.oracle-surge,.oracle-planet {
-  position:absolute;left:50%;top:42%;translate:-50% -50%;width:138vmax
+.oracle-current,.oracle-surge {
+  position:absolute;left:50%;top:42%;translate:-50% -50%;width:108vmax
 }
-.oracle-surge {width:155vmax;scale:-1 1}
-.oracle-planet {width:clamp(105px,23vmin,310px)}
+.oracle-surge {width:118vmax;scale:-1 1}
 .running .oracle-current {animation:oracle-tide 3.1s both}
 .running .oracle-surge {animation:oracle-rush 2.6s both}
-.running .oracle-planet {animation:oracle-transit 2.9s both}
 .oracle-spark,.oracle-fleck {position:absolute}
 .oracle-near .oracle-spark {--dx:-58vw;--dy:27dvh}
 .oracle-far .oracle-spark {--dx:-13vw;--dy:9dvh;clip-path:inset(0 11% 13% 0)}
@@ -85,51 +82,42 @@
   animation:oracle-whirl 3.84s 2.16s both,oracle-veil 1.55s var(--delay) forwards
 }
 .oracle-card {
-  height:var(--paper-h);width:calc(var(--paper-h)*.58);
+  height:var(--paper-h);width:calc(var(--paper-h)*var(--ratio,.58));
   filter:drop-shadow(0 6px 6px #07092399)
 }
-.ray-jp .oracle-card {width:calc(var(--paper-h)*436/989)}
 .ray-tarot .oracle-card img {height:100%;width:100%;object-fit:contain}
 .ray-tarot .oracle-card img.rev {transform:rotate(180deg)}
-.running .oracle-card {animation:oracle-unseal 1.05s var(--delay) both}
+.running .oracle-ray:not(.ray-tarot) .oracle-card {animation:oracle-unseal .82s var(--delay) both}
+.ray-tarot .oracle-card {--water-delay:4.04s}
+.ray-tarot .water-card {width:100%;height:100%}
+.running .oracle-card .paper {--ink-delay:calc(var(--delay) + .34s)}
 @media(orientation:portrait) {
-  .oracle-sky,.oracle-river {width:108dvh;height:108vw;--axis:-90deg}
+  .oracle-river {width:108dvh;height:108vw;--axis:-90deg}
   .oracle-current {width:105vmax}
-  .oracle-surge {width:137vmax}
+  .oracle-surge {width:108vmax}
   .oracle-ray {--y:8dvh}
   .ray-cn,.ray-tarot {--y:16dvh}
 }
 @keyframes oracle-fade {
   0%,100% {opacity:0} 5%,96% {opacity:1}
 }
-@keyframes oracle-depth {
-  from {transform:scale(1.04)} to {transform:rotate(6deg) scale(1.34)}
-}
-/* Drift out from the painted clouds, then dive through the gap between stars. */
 @keyframes oracle-voyage {
-  0% {transform:scale(1.52) rotate(-11deg) translate(-8%,6%)}
-  29% {transform:scale(1.02) rotate(0);opacity:1}
-  37% {transform:scale(1.09) translateY(2%);opacity:.95}
-  60% {transform:scale(1.15) rotate(3deg) translateY(2%);opacity:.83}
-  100% {transform:scale(1.25) rotate(6deg) translateY(4%);opacity:.72}
+  0% {transform:scale(1.14) rotate(-3deg)}
+  30% {transform:scale(1)}
+  38% {transform:scale(1.02)}
+  100% {transform:scale(1.08) rotate(2deg)}
 }
 @keyframes oracle-tide {
-  0% {transform:translate(-26%,20%) rotate(-23deg)}
-  55% {transform:translate(5%,-22dvh) rotate(-6deg)}
-  70% {transform:translate(7%,-18dvh) rotate(-3deg);opacity:1}
-  100% {transform:translate(35%,-55dvh) rotate(12deg);opacity:0}
+  0% {transform:translate(-32%,0) rotate(-19deg)}
+  53% {transform:translate(0,-21dvh) rotate(-7deg)}
+  70% {transform:translate(6%,-18dvh) rotate(-2deg);opacity:1}
+  100% {transform:translate(29%,-45dvh) rotate(14deg);opacity:0}
 }
 @keyframes oracle-rush {
-  0% {transform:translate(15%,4%) rotate(-24deg) scale(1.5)}
-  57% {transform:translate(5%,46dvh) rotate(4deg)}
-  100% {transform:translate(-52%,85dvh) rotate(30deg)}
+  0% {transform:translate(12%,2%) rotate(-17deg)}
+  57% {transform:translate(0,43dvh) rotate(6deg)}
+  100% {transform:translate(-43%,74dvh) rotate(19deg)}
 }
-@keyframes oracle-transit {
-  0% {transform:translate(69vw,-15dvh) rotate(-28deg) scale(1.9)}
-  52% {transform:translate(36vw,19dvh) rotate(3deg) scale(.74)}
-  100% {transform:translate(56vw,67dvh) rotate(26deg) scale(.55)}
-}
-@keyframes oracle-recede {0%,64% {opacity:1} 100% {opacity:0}}
 @keyframes oracle-drift {
   0% {opacity:0;transform:scale(.1)}
   31%,72% {opacity:.95}
@@ -186,4 +174,45 @@
   24% {opacity:1}
   65% {transform:rotate(var(--angle)) rotateY(calc(var(--spin)*18deg)) translateY(-5%) scale(1.06)}
   100% {transform:rotate(var(--angle))}
+}
+
+/* A fixed waterline masks the moving card. Only the image rotates for reversed draws. */
+.water-card {display:block;position:relative;isolation:isolate;flex:none}
+.water-window {display:block;height:100%}
+.water-window img {display:block}
+@media (prefers-reduced-motion:no-preference) {
+  :is(.running .oracle-card, .slip.revealing) .paper p span,
+  .dm-lot .dm-poem span, .poem > span {
+    animation:lot-ink .55s cubic-bezier(.2,.7,.3,1) calc(var(--ink-delay,0s) + var(--column,0)*.136s) both
+  }
+  .dm-poem span:nth-child(2),.poem span:nth-child(2) {--column:1}
+  .dm-poem span:nth-child(3),.poem span:nth-child(3) {--column:2}
+  .dm-poem span:nth-child(4),.poem span:nth-child(4) {--column:3}
+  :is(.running .ray-tarot, .slip.revealing) .water-window {
+    animation:water-rise 1.24s cubic-bezier(.3,.05,.16,1) var(--water-delay,.08s) both
+  }
+  :is(.running .ray-tarot, .slip.revealing) .water-card::before,
+  :is(.running .ray-tarot, .slip.revealing) .water-card::after {
+    content:"";position:absolute;left:50%;top:99%;translate:-50% -50%;width:155%;aspect-ratio:3;
+    background:url(../assets/oracle/ripple.webp) center/contain no-repeat;pointer-events:none;
+    animation:water-rings 1.62s var(--water-delay,.08s) both
+  }
+  .water-card::before {z-index:-1}
+  .water-card::after {clip-path:inset(51% 0 0)}
+}
+@keyframes lot-ink {
+  from {opacity:0;translate:0 -9%;clip-path:inset(0 0 100% 0)}
+  to {opacity:1;translate:0 0;clip-path:inset(0 0 0 0)}
+}
+@keyframes water-rise {
+  0%,8% {translate:0 100%;clip-path:inset(0 0 100% 0);opacity:0}
+  40% {opacity:1}
+  78% {translate:0 -3%;clip-path:inset(0);opacity:1}
+  100% {translate:0 0;clip-path:inset(-10%);opacity:1}
+}
+@keyframes water-rings {
+  0% {opacity:0;scale:.24}
+  21% {opacity:1;scale:.9}
+  60% {opacity:.97;scale:1}
+  100% {opacity:0;scale:1.2 .65}
 }

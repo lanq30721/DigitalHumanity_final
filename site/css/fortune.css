@@ -92,13 +92,10 @@
   #reading-nav:not([hidden]) {display:flex;position:sticky;top:calc(var(--hdr) + 3px);z-index:5;margin:0 auto 10px;max-width:510px;border-radius:28px;padding:3px;background:#fffaf4;box-shadow:0 2px 12px #36101320}
   #reading-nav button {flex:1;padding:0;min-height:39px;border:0;background:none;color:#623d33;font:600 15px var(--song);border-radius:24px}
   #reading-nav button[aria-pressed=true] {background:#283650;color:#fff2d1}
-  #slips .slip,#compare {scroll-margin-top:48px}
   #slips .slip {filter:none;--h:clamp(170px,25svh,230px);padding:calc(31 * var(--paper-unit)) 10% calc(34 * var(--paper-unit))}
   #slips .slip:before {border-image-width:calc(49 * var(--paper-unit)) 0 calc(39 * var(--paper-unit))}
   #slips .slip:after {display:none}
   #slips .slip-main {padding-top:8px;gap:4px}
-  #slips .paper {width:calc(var(--h)*.76)}
-  #slips .paper p span {font-size:calc(var(--h)*.105);letter-spacing:.1em}
   #slips .slip-head {min-height:0}
   #slips .slip-head b {font-size:20px}
   #slips .slip-head span {font-size:14px}
@@ -144,8 +141,6 @@
   .draw .rite-out small,.draw .rite-cap small {font-size:12px}
   .draw .rite-cap .rite-count {display:none}
   .draw .actions {margin-top:10px}
-  .draw .cn-pick {left:calc(100% - 26px)}
-  .draw .cn-pick-menu {transform:translateX(-26%)}
   .draw .tarot-deck {transform:scale(.76)}
 }
 
@@ -251,18 +246,28 @@ body:has(#star-passage[open]) {overflow:hidden}
 @media(min-width:761px){.history .hi-res {grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.history .hi-res {grid-template-columns:minmax(0,1fr)}}
 
-/* 御神签原图 436 × 989。保留绳结和花边，长文只延展纸芯。 */
-.draw .rite.box .reveal-card {width:calc(var(--h) * 436 / 989);aspect-ratio:436/989}
+/* 松石祥云完整保留在页脚，只拉伸中间的空白宣纸。 */
+#slips .slip-cn {padding-bottom:calc(63 * var(--paper-unit))}
+#slips .slip-cn::before {
+  border-image-slice:28% 0 23% fill;
+  border-image-width:calc(77 * var(--paper-unit)) 0 calc(63 * var(--paper-unit))
+}
+@media(max-width:849px){
+  #slips .slip-cn {padding-top:calc(40 * var(--paper-unit))}
+  #slips .slip-cn::before {border-image-width:calc(62 * var(--paper-unit)) 0 calc(63 * var(--paper-unit))}
+}
+
+/* 与同场塔罗使用相同尺寸。按原图 436 × 989 切出绳结和波纹，仅纸芯伸缩。 */
+.draw .paper-jp::after {
+  background:none;
+  border-image:var(--sheet) 294 0 130 fill / 67.43cqw 0 29.82cqw stretch;
+}
 .draw .rite.box .paper-jp {filter:drop-shadow(1px 2px 1px #4a223e4f) drop-shadow(1px 8px 5px #49233d36)}
 .draw .paper-jp::before {
   content:"";position:absolute;inset:21% 4% 24%;z-index:0;pointer-events:none;
   background:url(../assets/deco/silk-clouds.webp) center/230px auto;
   mix-blend-mode:multiply;opacity:.43;mask-image:linear-gradient(transparent,#000 24% 75%,transparent)
 }
-.draw .paper-jp b {top:19%;font-size:10.5cqw}
-.draw .paper-jp p {top:1%;height:48%}
-.draw .paper-jp p span {font-size:14cqw}
-.draw .paper-jp strong {top:73%;font-size:15cqw}
 .draw .omikuji-case img {object-fit:contain}
 #slips .slip-jp {padding-top:calc(50 * var(--paper-unit));padding-bottom:calc(50 * var(--paper-unit))}
 #slips .slip-jp::before {
@@ -272,11 +277,6 @@ body:has(#star-passage[open]) {overflow:hidden}
 #slips .slip-jp::after {
   display:block;opacity:.49;
   background:linear-gradient(105deg,#e0c5cf52,transparent 28% 70%,#b399b434),url(../assets/deco/silk-clouds.webp) center top / 380px auto repeat;
-}
-@media(max-width:849px){
-  #slips .slip-jp .paper {height:calc(var(--h)*.92)}
-  #slips .slip-jp .paper p span {letter-spacing:.25em}
-  .draw .rite.box .reveal-card {height:var(--h);width:calc(var(--h)*436/989)}
 }
 
 /* 弦月与星盘。背景随按钮伸缩，保留原文字和键盘焦点。 */
@@ -432,15 +432,192 @@ body[data-view] .top nav a[aria-current=page],
   body[data-journal=rack] .history .rk-frame {-webkit-mask-image:radial-gradient(120% 100% at 50% 45%,#000 62%,transparent 100%);mask-image:radial-gradient(120% 100% at 50% 45%,#000 62%,transparent 100%)}
 }
 
-/* 签文字体：中日签用润植家康熙字典美化体（繁体、日文字形由汇文明朝体补齐），塔罗用汇文明朝体（CC0）。只作用于签文内容，界面文字不变。 */
-@font-face {font-family:"Kangxi Lots";src:url(../fonts/kangxi-lots.woff2) format("woff2");font-display:swap}
-@font-face {font-family:"Huiwen Mincho";src:url(../fonts/huiwen.woff2) format("woff2");font-display:swap}
-:root {--lot-font:"Kangxi Lots","Huiwen Mincho",var(--song),serif;--tarot-font:"Huiwen Mincho",var(--song),serif}
-#slips :is(.slip-cn,.slip-jp) :is(.paper,.facts,.sec p,.basis dd),
-.rite:not(.deck) .rite-out,#compare blockquote,
-.poem,.lines,.vc-lines,.dh-poem,.dm-lot,.atlas-verses,.rk-detail,.rk-n,
-#ex-cn :is(p,dd,li,blockquote)[lang],#ex-jp :is(p,dd,li,blockquote)[lang] {font-family:var(--lot-font)}
-#slips .slip-tarot :is(.tarot-name,.sec p,.basis dd),.rite.deck .rite-out,#ex-tarot :is(.tarot-result,.tarot-result p,.tarot-name) {font-family:var(--tarot-font)}
+/* 签面与正文：手写楷体。佑字·祝（日本毛笔楷书）排繁体与假名；
+   它没有的简体字由马善政毛笔楷书补，两款都没有的繁体字由霞鹜文楷 TC 补。三款均为 SIL OFL 1.1，只裁出网站用到的字。 */
+@font-face {font-family:"Yuji Syuku";src:url(../fonts/yuji-syuku.woff2) format("woff2");font-display:swap}
+@font-face {font-family:"Ma Shan Zheng";src:url(../fonts/mashanzheng.woff2) format("woff2");font-display:swap}
+@font-face {font-family:"WenKai Fill";src:url(../fonts/wenkai-tc-fill.woff2) format("woff2");font-display:swap}
+:root {
+  --lot-font:"Yuji Syuku","Ma Shan Zheng","WenKai Fill",var(--song);
+  --tarot-font:var(--lot-font);
+  --reading-size:16.64px;
+  --note-size:14.56px
+}
+@media(max-width:849px){
+  :root {--reading-size:15.6px;--note-size:13.6px}
+}
+
+/* 签诗与正文。标题、菜单操作和图表坐标保留原有字形。 */
+#main :is(.echo,.r-meta,.hist-sub,.hist-note,.hi-q,.rk-sub,.hist-empty p,.rk-detail p,.dh-note,.rack-line),
+#main :is(.sources,.ex-panel) :is(p,blockquote,dd,li,td,figcaption),
+#main :is(.poem,.lines,.vc-lines,.dh-poem,.dm-lot,.atlas-verses,.rk-detail,.rk-n),
+#main :is(.vc-lines,.dh-poem,.dm-lot,.atlas-verses) :is([lang],em),
+#main :is(.slip .sec p,.slip .tag,.slip .basis dd,.basis .link,.vnote,.vnote button),
+#main :is(.slip .facts,.facts small,.facts .grade,.egg-line),
+#compare :is(blockquote,h4,small,.balance b),
+#altar :is(.rite-cap,.rite-cap small,.rite-out,.rite-out small,.cn-opt,.cn-pick summary span),
+#slips .slip:not(.slip-tarot) .slip-head b,
+.hr:not(.hr-tarot) :is(span,small,.rank),.rk-detail .rkd-head > *,
+.draw .paper :is(b,p,span,strong),#slips .paper :is(p,span) {font-family:var(--lot-font)}
+#altar .deck :is(.rite-cap,.rite-out,small),.hr-tarot :is(span,small),
+#main .slip-tarot :is(.slip-head b,.slip-head span,.tarot-name,.tarot-name small) {font-family:var(--tarot-font)}
+#main :is(.sources,.ex-panel) :is(p,blockquote,dd,li,td,figcaption),
+#main .slip :is(.sec p,.tag),#compare blockquote,.egg-line {
+  font-size:var(--reading-size);overflow-wrap:anywhere
+}
+#main :is(.basis dl,.basis dd,.basis .link,.vnote,.vnote button,.r-meta,.hist-sub,.hist-note),
+#main :is(.dm-note,.dm-title p,.dm-stat p,.dm-cols p,.dh-header p,.rk-detail .muted),
+#main .slip :is(.grade,.cite),#compare small {font-size:var(--note-size)}
+#main .slip .basis .orig {font-size:17.6px}
+#main .vnote button {padding:0;line-height:inherit;white-space:nowrap}
+#main .vnote {line-height:1.7;text-wrap:balance}
+#slips :is(.facts,.tarot-name) {font-size:clamp(17.6px,1.6vw,19.76px);text-wrap:balance}
+#slips :is(.facts,.tarot-name) small {font-size:15.6px}
+#slips .facts .grade {margin:0}
+#main .slip .sec :is(h4,summary) {font-size:15.6px}
+#main .slip .flip-read b {font-size:13.6px}
+#main .echo {font-size:clamp(13.6px,3.92vw,18.72px);text-wrap:balance}
+#main .egg-line {font-size:clamp(13.6px,4vw,16.64px)}
+#main .hi-q {font-size:clamp(16px,1.6vw,18.4px);overflow-wrap:anywhere}
+#main :is(.rk-sub,.rack-line,.dh-note) {font-size:var(--note-size)}
+#main .hr :is(span,small) {white-space:normal;overflow-wrap:anywhere;text-wrap:pretty}
+#main .hr span {font-size:17.6px}
+#main .hr small {font-size:13.6px}
+#main .rkd-head {justify-content:center;gap:.38em;flex-wrap:wrap}
+#main .rkd-head > * {font-size:19.2px}
+#main .rk-detail .poem,#main .dm-poem.v {font-size:clamp(16.8px,5.04vw,20.8px);max-height:none}
+#main .dh-poem div[lang] {font-size:clamp(16.8px,3.84vw,22.4px)}
+#compare h3 {text-wrap:balance}
+#compare .balance {margin-bottom:18px}
+#compare .balance b {font-size:16px}
+#compare .book-grid h4 {font-size:16.64px}
+#compare .book-bar button {font-size:clamp(12px,3.2vw,14.4px)}
+#compare blockquote {line-height:1.72}
+@media(max-width:849px){
+  #slips .slip,#compare {scroll-margin-top:calc(var(--hdr) + env(safe-area-inset-top))}
+}
+
+/* 手写楷体只有一个字重，不让浏览器模拟加粗。 */
+#main :is(.slip-head b,.facts,.grade,.tag,.tarot-name,.cn-opt),
+.draw .paper :is(b,strong) {font-synthesis:none;font-weight:400}
+@media(min-width:601px){
+  #altar :is(.rite-out,.rite-cap) small {color:#354561}
+  #altar .rite-cap {margin-block:10px}
+}
+#main .slip .sec p {line-height:1.9;letter-spacing:.025em;text-wrap:pretty}
+#slips .slip-head b {font-size:clamp(16px,calc(5.6 * var(--paper-unit)),20px)}
+#slips .slip-head span {font-size:13px}
+#slips .slip-main {gap:16px}
+#slips .slip .sec {margin-top:16px;padding-top:16px}
+#slips .slip {padding-inline:11%}
+@media(max-width:849px){
+  #slips .slip-main {gap:10px;padding-top:12px}
+  #slips .slip .sec {margin-top:14px;padding-top:12px}
+}
+
+/* 四列同宽。七言留足七字和字距，五言加大行间留白。 */
+#slips .paper {width:min(100%,256px);height:280px}
+#slips .paper p span {font-size:min(12.48cqw,28.7px);letter-spacing:.19em}
+#slips .paper-jp p span {letter-spacing:.4em}
+@media(max-width:849px){
+  #slips .paper {height:calc(var(--h)*1.12);width:min(100%,var(--h))}
+  #slips .paper p span {font-size:10.92cqw;letter-spacing:.19em}
+  #slips .slip-jp .paper {height:var(--h)}
+  #slips .slip-jp .paper p span {letter-spacing:.36em}
+}
+
+/* 摇签和全屏揭晓共用的小签纸 */
+.draw .paper-cn b {font-size:8.4cqw;top:13.6%}
+.draw .paper-cn p {top:-2%}
+.draw .paper-cn p span {font-size:11.44cqw;letter-spacing:.14em}
+/* 签号等级不做模拟粗体。 */
+.draw .paper-jp b,.jp-verdict,.rkd-head .seal {
+  font-weight:400;font-synthesis:none
+}
+.draw .paper-jp b {top:21%;font-size:8cqw;letter-spacing:.015em}
+.draw .paper-jp strong {top:28.7%;font-size:11.44cqw}
+.draw .paper-jp p {top:15%;height:44%}
+.draw .paper-jp p span {width:19%;font-size:11.44cqw;letter-spacing:.18em}
+#altar .rite {text-align:center;justify-items:center;letter-spacing:.035em}
+#altar :is(.rite-cap,.rite-out) {width:100%;line-height:1.55;text-align:center;text-wrap:balance}
+#altar .rite-cap {font-size:clamp(15.2px,2vw,18.72px)}
+#altar .rite-out {font-size:clamp(15.2px,2.16vw,22.88px)}
+#altar .rite-cap small,#altar .rite-out small {font-size:clamp(12.8px,1.6vw,14.56px)}
+#altar .rite-source {text-wrap:balance}
+#altar .rite-source span {display:inline-block;white-space:nowrap}
+#slips .slip-tarot .flip-read b {color:#ffe1a3}
+#r-meta {display:flex;flex-wrap:wrap;column-gap:.9em;overflow-wrap:anywhere}
+#r-meta span {text-wrap:balance}
+@media(min-width:901px){
+  body[data-view=result] .top {background:linear-gradient(#eff4faf7 0%,#eff4faf0 68%,transparent)}
+}
+@media(min-width:601px){
+  #altar .rite-stage {grid-row:span 1}
+  #altar .jp-verdict {font-size:clamp(13.6px,2.04vw,22.88px)}
+  #altar .cn-pick {left:calc(50% + clamp(49px,6.4vw,86px))}
+  #altar .cn-pick-menu {top:calc(50% + 105px);transform:translateX(-79%)}
+}
+@media(min-width:601px) and (max-height:820px){
+  .view.draw {padding-top:calc(var(--hdr) + 8px);padding-bottom:12px}
+  #draw-title {font-size:clamp(24px,3.68vh,32px)}
+  #altar {margin:12px auto}
+  #altar .rite-stage {min-height:286px;height:calc(var(--h) + 10px)}
+  #altar .rite-cap {margin-block:8px}
+  .view.draw .actions {margin-top:12px}
+}
+#altar .rite-out small {margin-top:.32em}
+#altar .cn-pick summary span {font-size:16px;letter-spacing:.04em}
+#altar .cn-pick-menu {gap:2px}
+#altar .cn-opt {font-size:15.6px;padding:8px 10px;min-height:44px}
+#altar .cn-opt[aria-pressed=true] {font-weight:600}
+.jp-verdict {display:inline-flex;align-items:baseline;justify-content:center;gap:.24em;white-space:nowrap}
+.jp-verdict i {font:700 .86em/1 Georgia,serif;align-self:center}
+@media(max-width:849px){
+  #altar .cn-pick summary span {font-size:14.4px}
+  #altar .cn-opt {font-size:14.4px;padding:7px 9px}
+
+  #altar .rite {min-width:0}
+}
+@media(min-width:601px) and (max-width:760px){
+  #altar .cn-pick {left:auto;right:0}
+  #altar .cn-pick summary {width:33px}
+  #altar .cn-pick-menu {left:auto;right:0;transform:none;padding:4px;gap:0}
+  #altar .cn-opt {font-size:13.6px;padding-inline:6px}
+}
+@media(max-width:600px){
+  #altar .rite {grid-template-columns:36% minmax(0,1fr);grid-template-rows:auto auto;gap:7px 10px;padding:11px 15px}
+  #altar .rite-stage {grid-area:1/1/3/2}
+  #altar .rite-cap {grid-column:2;align-self:end;font-size:clamp(14.4px,4.24vw,16.8px)}
+  #altar .rite-out {grid-column:2;align-self:start;font-size:clamp(13.6px,4.24vw,16.8px)}
+  #altar .rite:not(.done) .rite-cap {grid-row:1/3;align-self:center}
+  #altar .rite:not(.done) .rite-out {display:none}
+  #altar .rite-cap small,#altar .rite-out small {font-size:clamp(12px,3.24vw,12.8px)}
+  #altar .rite-source {line-height:1.25}
+  #altar .rite.done {--h:clamp(116px,min(42vw,18svh),174px)}
+  #altar .rite.done .rite-stage {height:var(--h)}
+  #altar .cn-pick {left:calc(100% - 12px)}
+  #altar .tube:has(.cn-pick[open]) {padding-bottom:74px}
+  #altar .cn-pick-menu {top:calc(50% + var(--h)*.5 + 10px);left:calc(50% + 12vw - 8px);transform:translateX(-50%)}
+  #altar .cn-pick summary {padding-block:8px}
+  #altar .rite-source span {display:block}
+  #altar .rite-source {margin:4px auto 3px}
+  #main .r-score-row {justify-content:center;gap:7px}
+  #main .r-score-row > * {margin:0}
+  #main .r-actions {justify-content:center;gap:6px}
+  #main .r-actions .btn {margin:0;padding-inline:clamp(24px,7.6vw,34px)}
+  #r-meta {justify-content:center;text-align:center}
+  #main .fs-label {text-align:center}
+  #r-q {text-align:center}
+  #main .r-meta {font-size:clamp(12px,3.28vw,13.6px)}
+  #main .r-score-row .fortune-score {font-family:var(--lot-font)}
+  #main .draw .actions {margin-top:12px}
+  #main .draw h2 {line-height:1.45;font-size:21px}
+  #main .draw .echo {line-height:1.5}
+  #main .ask #ask-form .date-row:has(.date-meta) {grid-template-columns:124px minmax(0,1fr);gap:8px}
+  #main .ask .date-meta {white-space:normal;overflow-wrap:anywhere}
+  #main .ask .date-meta .lunar {word-break:normal}
+  #altar .box .jp-verdict {font-size:min(1em,4vw)}
+}
 
 /* 结果页：运势得分与两个按钮同一行 */
 .r-score-row {display:flex;flex-wrap:wrap;align-items:center;margin-top:8px}
@@ -472,6 +649,17 @@ body[data-view] .top nav a[aria-current=page],
 #slips .flip-read b {display:block;margin-bottom:2px;font:600 13px var(--song);letter-spacing:.2em;color:#8a6d3b}
 .mobile-only {display:none}
 @media(max-width:849px){.mobile-only {display:inline}}
-/* 摇签卡片上的签谱名也用签文字体 */
-.draw .rite:not(.deck) .rite-cap,.cn-pick summary span {font-family:var(--lot-font)}
-.draw .rite.deck .rite-cap {font-family:var(--tarot-font)}
+
+/* 勘文·塔罗样签：左右滑动 / 切换样签 */
+#ex-tarot .tarot-result {touch-action:pan-y}
+#ex-tarot .tarot-result.slide-next .slip {animation:tarot-in-r .38s ease-out}
+#ex-tarot .tarot-result.slide-prev .slip {animation:tarot-in-l .38s ease-out}
+@keyframes tarot-in-r {from{opacity:0;transform:translateX(48px)}to{opacity:1;transform:none}}
+@keyframes tarot-in-l {from{opacity:0;transform:translateX(-48px)}to{opacity:1;transform:none}}
+.tarot-dots {display:flex;justify-content:center;margin:18px 0 4px}
+.tarot-dot {width:8px;height:8px;margin:0 6px;padding:0;border:1px solid #b8934a;border-radius:50%;background:transparent;cursor:pointer;transition:background .2s,transform .2s}
+.tarot-dot.on {background:#b8934a;transform:scale(1.25)}
+@media (prefers-reduced-motion:reduce) {#ex-tarot .tarot-result .slip {animation:none!important}}
+
+/* 今日运势：中式、日式各占一半的总得分 */
+.fortune-score .fs-total b {color:#a8432f}

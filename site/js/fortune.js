@@ -26,7 +26,7 @@ export function fortuneScore(results) {
 }
 const fmt = n => String(Math.round(n * 10) / 10);
 const eggs = {
-  lucky: ['上上之兆', '月满星明。\n好运来时，正是用力的时候。'],
+  lucky: ['上上之兆', '月满星明。\n好运既来，顺势而为。'],
   unlucky: ['否极泰来', '灯在手中，云会散开。\n行动起来会有好消息！']
 };
 export function renderFortune(results, celebrate) {
@@ -34,7 +34,7 @@ export function renderFortune(results, celebrate) {
   const readout = document.querySelector('#fortune-score');
   readout.hidden = !score;
   if (!score) return;
-  readout.innerHTML = '<span class="fs-label">今日运势得分</span><span class="fs-item">中式灵签 <b>' + fmt(score.china) + '</b></span><i>｜</i><span class="fs-item">日式神签 <b>' + fmt(score.japan) + '</b></span>';
+  readout.innerHTML = '<span class="fs-label">今日运势得分</span><span class="fs-item">中式灵签 <b>' + fmt(score.china) + '</b></span><i>｜</i><span class="fs-item">日式神签 <b>' + fmt(score.japan) + '</b></span><i>｜</i><span class="fs-item fs-total">总得分 <b>' + fmt(score.total) + '</b></span>';
   const kind = score.total >= LUCKY ? 'lucky' : score.total <= UNLUCKY ? 'unlucky' : '';
   const dialog = document.querySelector('#fortune-egg');
   if (!celebrate || !kind || !dialog.showModal) return;
@@ -148,7 +148,6 @@ export function compareBooks(host, books, rules) {
       <div><b>${grade(cn.rec)}</b><b>${grade(jp.rec)}</b></div>
       <i>✧</i>
     </div>
-    <p>${tilt===0?'这两支签落在同一档。':tilt<0?'浅草寺签的判词更吉。':cn.pool.name+'的判词更吉。'}哪一档最常见？点色条换一首，找找诗里给人的提醒。</p>
     <div class="book-grid"></div>
     <div class="book-links"><a href="#explore-culture">看百签分布 →</a><a href="#deeds">吉签也有条件吗？ →</a></div>`;
   for(const {pool,bins,selected,rec} of panels) {
