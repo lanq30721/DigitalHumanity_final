@@ -84,7 +84,7 @@ const S = {
   map: null, kiyo: null, variants: null, corpora: null,
   date: todayStr(), name: '', birth: '', hour: '', seed: true,
   question: '', pred: null, category: '其他', catAuto: true,
-  ritualStarted: false, drawn: null, results: {}, round: 0, demo: false, rack: [], history: [], histId: null, rackSel: null, rackFresh: null,
+  ritualStarted: false, drawn: null, results: {}, round: 0, demo: false, rack: [], history: [], histId: null, fromHist: false, histScroll: null, rackSel: null, rackFresh: null,
   varSel: 33, place: 'tokyo', region: 'ganzhou', panel: 0, cnView: 'sign', jpView: 'sign', tarotStage: 'idle', tarotExhibit: null, cnSet: 'guanyin',
   lotWords: null,
 };
@@ -160,7 +160,9 @@ async function boot() {
   // 已有签文时，点「问签」或站标回到结果页，不打断这一问
   document.addEventListener('click', e => {
     const a = e.target.closest('.top a[href="#ask"]');
-    if (a && hasResult()) { e.preventDefault(); location.hash = '#result'; }
+    if (!a) return;
+    if (S.fromHist) { S.fromHist = false; return; } // 刚从谶录看旧签，点「问签」就回问签页
+    if (hasResult()) { e.preventDefault(); location.hash = '#result'; }
   });
   $('#crystal-return').addEventListener('click', () => { location.hash = '#result'; });
   try {
@@ -199,12 +201,14 @@ function route() {
   const previous = document.body.dataset.view;
   document.body.dataset.view = v;
   setBgmScene(v, v==='result'?0:S.panel);
+  if (v !== 'result' && v !== 'history') S.fromHist = false;
   if (v !== 'result') { stopReading(); delete document.body.dataset.reading; const egg = $('#fortune-egg'); if (egg.open) egg.close(); }
   $('#crystal-return').hidden = !hasResult() || v === 'result' || v === 'draw';
   starlight.show(v);
   $$('.view').forEach(el => el.classList.toggle('on', el.dataset.view === v));
   $$('.top nav a').forEach(a => {
-    const cur = a.getAttribute('href') === `#${v}` || (v === 'draw' || v === 'result') && a.getAttribute('href') === '#ask';
+    const home = v === 'result' && S.fromHist ? '#history' : '#ask'; // 从谶录「查看」进来的结果仍算谶录
+    const cur = a.getAttribute('href') === `#${v}` || (v === 'draw' || v === 'result') && a.getAttribute('href') === home;
     a.setAttribute('aria-current', cur ? 'page' : 'false');
   });
   window.scrollTo(0, 0);
@@ -213,6 +217,8 @@ function route() {
 
   if (!S.data) return;
   ({ draw: renderDraw, result: renderResult, history: () => renderJournal(toRack), explore: renderExplore, sources: renderSources })[v]?.();
+  $('#b-hist').hidden = !(v === 'result' && S.fromHist);
+  if (v === 'history' && S.histScroll != null) { const y = S.histScroll; S.histScroll = null; requestAnimationFrame(() => window.scrollTo(0, y)); }
   if (v === 'result' && previous !== v && !reduced() && !matchMedia('(max-width:849px)').matches) {
     $$('#slips .slip').forEach((card, i) => card.animate([
       { opacity: .15, transform: 'translateY(18px)' },
@@ -332,7 +338,7 @@ function startDraw() {
   if (!S.data) return;
   S.ritualStarted = true;
   S.drawn = null;
-  S.demo = false;
+  S.demo = false; S.fromHist = false;
   if (location.hash === '#draw') route(); else location.hash = '#draw';
 }
 
@@ -497,7 +503,7 @@ function showDemo() {
     jp: { sys: 'jp', rec: P.jp.records.find(r => r.number === 1), orient: null, code: 'DEMO01' },
     tarot: { sys: 'tarot', rec: P.tarot.records.find(r => r.number === 1), orient: 'up', code: 'DEMO-I' },
   };
-  S.demo = true; S.histId = null;
+  S.demo = true; S.histId = null; S.fromHist = false;
   location.hash = '#result';
 }
 
@@ -513,13 +519,14 @@ function bindResult() {
     if (h) { h.cat = S.category; saveHistory(); }
     renderResult();
   });
+  $('#b-hist').addEventListener('click', () => { location.hash = '#history'; });
   $('#b-again').addEventListener('click', () => {
     S.round += 1;
     startDraw();
   });
   // 只有「另立一问」把问签页还原到初始
   $('#b-new').addEventListener('click', () => {
-    S.results = {}; S.demo = false; S.histId = null;
+    S.results = {}; S.demo = false; S.histId = null; S.fromHist = false;
     $('#f-q').value = ''; S.question = '';
     location.hash = '#ask';
   });
@@ -812,6 +819,7 @@ function bindHistory() {
     if (!h) return;
     if (t.dataset.act === 'open') {
       S.results = resultsOf(h); S.demo = false; S.histId = h.id;
+      S.fromHist = true; S.histScroll = window.scrollY;
       S.question = h.q;
       S.category = h.cat; S.catAuto = false;
       if (h.date) { S.date = h.date; $('#f-date').value = h.date; updateLunar(); }
