@@ -8,7 +8,7 @@
   position:absolute;inset:0;isolation:isolate;overflow:hidden;
   padding:0;min-height:0;opacity:0;pointer-events:none
 }
-.oracle-stage.running {animation:oracle-fade 6s both}
+.oracle-stage.running {animation:oracle-fade 9.2s both}
 .oracle-stage img {display:block;max-width:none;user-select:none}
 .oracle-far,.oracle-field,.oracle-near {
   position:absolute;inset:0;transition:transform .42s ease-out
@@ -79,7 +79,7 @@
   100% {transform:rotate(calc(var(--bearing) + 75deg)) translateY(calc(var(--cloud)*.87)) scale(.38);opacity:0}
 }
 .running .oracle-wisp {
-  animation:oracle-whirl 3.84s 2.16s both,oracle-veil 1.55s var(--delay) forwards
+  animation:oracle-whirl 3.84s 2.16s both,oracle-veil 3.2s var(--delay) cubic-bezier(.4,0,.2,1) forwards
 }
 .oracle-card {
   height:var(--paper-h);width:calc(var(--paper-h)*var(--ratio,.58));
@@ -87,10 +87,10 @@
 }
 .ray-tarot .oracle-card img {height:100%;width:100%;object-fit:contain}
 .ray-tarot .oracle-card img.rev {transform:rotate(180deg)}
-.running .oracle-ray:not(.ray-tarot) .oracle-card {animation:oracle-unseal .82s var(--delay) both}
-.ray-tarot .oracle-card {--water-delay:4.04s}
+.running .oracle-ray:not(.ray-tarot) .oracle-card {animation:oracle-unseal 1.9s var(--delay) cubic-bezier(.25,.6,.25,1) both}
+.ray-tarot .oracle-card {--water-delay:4.2s}
 .ray-tarot .water-card {width:100%;height:100%}
-.running .oracle-card .paper {--ink-delay:calc(var(--delay) + .34s)}
+.running .oracle-card .paper {--ink-delay:calc(var(--delay) + .9s)}
 @media(orientation:portrait) {
   .oracle-river {width:108dvh;height:108vw;--axis:-90deg}
   .oracle-current {width:105vmax}
@@ -99,7 +99,7 @@
   .ray-cn,.ray-tarot {--y:16dvh}
 }
 @keyframes oracle-fade {
-  0%,100% {opacity:0} 5%,96% {opacity:1}
+  0%,100% {opacity:0} 3.3%,97% {opacity:1}
 }
 @keyframes oracle-voyage {
   0% {transform:scale(1.14) rotate(-3deg)}
@@ -168,13 +168,23 @@
   70% {transform:scale(1.25) rotate(calc(var(--spin)*115deg))}
   100% {transform:scale(1.1) rotate(calc(var(--spin)*150deg))}
 }
-@keyframes oracle-veil {0% {opacity:1} 100% {opacity:.45}}
+@keyframes oracle-veil {0% {opacity:1;filter:none} 100% {opacity:.28;filter:blur(2px)}}
+/* 拨云见日：签纸从云雾里慢慢显形，先朦胧后清晰 */
 @keyframes oracle-unseal {
-  0% {transform:rotateY(calc(var(--spin)*-90deg)) scale(.1);opacity:0}
-  24% {opacity:1}
-  65% {transform:rotate(var(--angle)) rotateY(calc(var(--spin)*18deg)) translateY(-5%) scale(1.06)}
-  100% {transform:rotate(var(--angle))}
+  0% {transform:rotateY(calc(var(--spin)*-38deg)) translateY(6%) scale(.82);opacity:0;filter:blur(10px) brightness(1.5)}
+  35% {opacity:.75;filter:blur(4px) brightness(1.25)}
+  70% {transform:rotate(var(--angle)) rotateY(calc(var(--spin)*6deg)) translateY(-2%) scale(1.02);opacity:1;filter:blur(.6px) brightness(1.05)}
+  100% {transform:rotate(var(--angle));opacity:1;filter:none}
 }
+/* 两片云从签前向左右分开 */
+.oracle-mist {position:absolute;z-index:3;top:0;left:0;width:calc(var(--cloud)*1.5);height:auto;translate:-50% -50%;opacity:0;pointer-events:none;
+  mask-image:radial-gradient(closest-side,#000 45%,transparent);-webkit-mask-image:radial-gradient(closest-side,#000 45%,transparent)}
+.mist-l {clip-path:inset(0 50% 0 0)}
+.mist-r {clip-path:inset(0 0 0 50%)}
+.running .mist-l {animation:mist-part-l 3s calc(var(--delay) - .2s) cubic-bezier(.45,0,.2,1) both}
+.running .mist-r {animation:mist-part-r 3s calc(var(--delay) - .2s) cubic-bezier(.45,0,.2,1) both}
+@keyframes mist-part-l {0% {opacity:0;transform:translateX(4%) scale(.9)} 18% {opacity:.92} 100% {opacity:0;transform:translateX(-46%) scale(1.15)}}
+@keyframes mist-part-r {0% {opacity:0;transform:translateX(-4%) scale(.9) scaleX(-1)} 18% {opacity:.92} 100% {opacity:0;transform:translateX(46%) scale(1.15) scaleX(-1)}}
 
 /* A fixed waterline masks the moving card. Only the image rotates for reversed draws. */
 .water-card {display:block;position:relative;isolation:isolate;flex:none}
@@ -183,32 +193,34 @@
 @media (prefers-reduced-motion:no-preference) {
   :is(.running .oracle-card, .slip.revealing) .paper p span,
   .dm-lot .dm-poem span, .poem > span {
-    animation:lot-ink .55s cubic-bezier(.2,.7,.3,1) calc(var(--ink-delay,0s) + var(--column,0)*.136s) both
+    animation:lot-ink 1.15s cubic-bezier(.25,.6,.3,1) calc(var(--ink-delay,0s) + var(--column,0)*.28s) both
   }
   .dm-poem span:nth-child(2),.poem span:nth-child(2) {--column:1}
   .dm-poem span:nth-child(3),.poem span:nth-child(3) {--column:2}
   .dm-poem span:nth-child(4),.poem span:nth-child(4) {--column:3}
   :is(.running .ray-tarot, .slip.revealing) .water-window {
-    animation:water-rise 1.24s cubic-bezier(.3,.05,.16,1) var(--water-delay,.08s) both
+    animation:water-rise 2.6s cubic-bezier(.33,.05,.2,1) var(--water-delay,.08s) both
   }
   :is(.running .ray-tarot, .slip.revealing) .water-card::before,
   :is(.running .ray-tarot, .slip.revealing) .water-card::after {
     content:"";position:absolute;left:50%;top:99%;translate:-50% -50%;width:155%;aspect-ratio:3;
     background:url(../assets/oracle/ripple.webp) center/contain no-repeat;pointer-events:none;
-    animation:water-rings 1.62s var(--water-delay,.08s) both
+    animation:water-rings 3.4s var(--water-delay,.08s) ease-out both
   }
   .water-card::before {z-index:-1}
   .water-card::after {clip-path:inset(51% 0 0)}
 }
 @keyframes lot-ink {
-  from {opacity:0;translate:0 -9%;clip-path:inset(0 0 100% 0)}
-  to {opacity:1;translate:0 0;clip-path:inset(0 0 0 0)}
+  0% {opacity:0;translate:0 -6%;clip-path:inset(0 0 100% 0);filter:blur(5px)}
+  55% {opacity:.85;filter:blur(1.5px)}
+  100% {opacity:1;translate:0 0;clip-path:inset(0 0 -2% 0);filter:none}
 }
+/* 塔罗从水面下慢慢浮起：先是水下的模糊倒影，出水后变清晰 */
 @keyframes water-rise {
-  0%,8% {translate:0 100%;clip-path:inset(0 0 100% 0);opacity:0}
-  40% {opacity:1}
-  78% {translate:0 -3%;clip-path:inset(0);opacity:1}
-  100% {translate:0 0;clip-path:inset(-10%);opacity:1}
+  0%,6% {translate:0 100%;clip-path:inset(0 0 100% 0);opacity:0;filter:blur(6px) saturate(.6) brightness(.8)}
+  38% {opacity:.85;filter:blur(3px) saturate(.75) brightness(.9)}
+  80% {translate:0 -2%;clip-path:inset(0);opacity:1;filter:blur(.4px)}
+  100% {translate:0 0;clip-path:inset(-10%);opacity:1;filter:none}
 }
 @keyframes water-rings {
   0% {opacity:0;scale:.24}
