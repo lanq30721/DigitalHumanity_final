@@ -11,7 +11,7 @@ function art(name) {
   }
   return cache.get(name);
 }
-const lights = ['gold','blue','ink'];
+const lights = ['gold','blue'];
 export function prepareOracle(){
   if (!quiet.matches) ['opal','pluck','polaris','silk','coral','aqua','ripple','spark','twins',...lights].forEach(art);
 }

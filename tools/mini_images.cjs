@@ -9,11 +9,12 @@ const settings = {
   'deco/celestial-gilt.webp':[840,85], 'deco/morandi-melody.webp':[520,79],
   'deco/nanmu-lots.webp':[512,87],
   'moon/dial.webp':[470,80], 'moon/moon.webp':[340,80], 'moon/night-tall.webp':[500,78],
-  'oracle/silk.webp':[1570,87], 'oracle/ripple.webp':[510,87]
+  'oracle/silk.webp':[1570,87], 'oracle/ripple.webp':[510,87],
+  'oracle/opal.webp':[1400,80], 'oracle/pluck.webp':[900,80], 'bg/rack-asagiri.webp':[1000,78]
 };
-for(const light of ['gold','blue','ink','twins']) settings['oracle/'+light+'.webp']=[470,85];
+for(const light of ['gold','blue','twins']) settings['oracle/'+light+'.webp']=[470,85];
 const tarot = fs.readdirSync(path.join(root,'assets/tarot')).filter(n=>n.endsWith('.jpg'));
-for(const name of tarot) settings['tarot/'+name]=[368,81];
+for(const name of tarot) settings['tarot/'+name]=[368,74];
 (async()=>{
   for(const [rel,[width,quality]] of Object.entries(settings)){
     const file = path.join(root,'assets',rel);

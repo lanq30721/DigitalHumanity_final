@@ -13,7 +13,7 @@ root = Path(__file__).resolve().parents[1]
 site = root / 'site'
 dest = root / 'dist'
 extensions = {'.svg','.jpg','.webp','.json','.html','.css','.js','.ttf','.woff2','.txt','.png','.woff','.otf','.geojson'}
-retired = {'river','sky','wake','planet','hand'}
+retired = {'river','sky','wake','planet','hand','ink'}
 
 
 def mini_text(text):
