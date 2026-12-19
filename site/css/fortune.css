@@ -710,3 +710,27 @@ body:not([data-journal="rack"]):has(#crystal-return:not([hidden])) .view.history
 
 /* 今日运势：中式、日式各占一半的总得分 */
 .fortune-score .fs-total b {color:#a8432f}
+
+/* 首页最下方：指导老师署名，小字居中，压在页面最底一行 */
+.ask .ask-credit {position:absolute;left:50%;bottom:max(6px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2;margin:0;
+  font:500 12.5px/1.6 var(--song);letter-spacing:.12em;white-space:nowrap;color:#5c4d78;text-shadow:0 1px 1px #fff,0 0 6px #fff}
+@media (max-width:1100px){
+  .ask .aside {bottom:34px}
+  .ask .motto-hero {bottom:36px}
+  body[data-view="ask"]:has(#crystal-return:not([hidden])) .ask .aside {bottom:104px}
+  body[data-view="ask"] .crystal-return {bottom:calc(36px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:380px){ .ask .ask-credit {font-size:11.5px;letter-spacing:.06em} }
+@media (max-width:1100px){
+  .view.ask.on {padding-bottom:76px}
+  body[data-view="ask"]:has(#crystal-return:not([hidden])) .view.ask.on {padding-bottom:146px}
+}
+
+/* 地图札记与地点介绍统一用文楷，避免简繁、假名逐字切换笔体。 */
+@font-face {font-family:"Map WenKai";src:url(../fonts/map-wenkai.woff2) format("woff2");font-weight:400;font-display:swap}
+#main .ex-panel .dm-slip-in :is(p,li,.dm-points b,.dm-site span),
+#main .ex-panel .dm-title p {
+  font-family:"Map WenKai",var(--song);
+  font-weight:400;
+  font-synthesis:none;
+}

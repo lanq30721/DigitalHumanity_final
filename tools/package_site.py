@@ -13,8 +13,8 @@ root = Path(__file__).resolve().parents[1]
 site = root / 'site'
 dest = root / 'dist'
 extensions = {'.m4a','.svg','.jpg','.webp','.json','.html','.css','.js','.ttf','.woff2','.txt','.png','.woff','.otf','.geojson'}
-# 不再用的旧图；lake/dawn 是另一版星湖背景，没采用
-retired = {'river','sky','wake','planet','hand','ink','pluck','ripple','lake','lake-tall','dawn','dawn-tall'}
+# 和 oracle.js 保持一致，只发布当前动效会请求的图层。
+oracle_art = {'astral','water','polaris','crest','gold','blue','twins'}
 
 
 def mini_text(text):
@@ -30,18 +30,25 @@ def mini_text(text):
     return text
 
 
+def mini_tracks():
+    # 手机短版里标了 "mini": false 的（首页那首）只给手机网页，小工具首页仍用合成的风铃
+    tracks = json.loads((site/'data/music.json').read_text())['tracks']
+    return [t for t in tracks if t.get('mobile') and t.get('mini',True)]
+
+
 def stage_site(stage, mini):
     licenses = {}
+    mini_audio = {t['file'] for t in mini_tracks()}
     for f in sorted(site.rglob('*')):
         rel = f.relative_to(site)
         if not f.is_file() or any(k.startswith('.') for k in rel.parts):
             continue
         if rel.parts[:2] == ('assets','fortune'):
             continue
-        # 配乐 67 MB 放不进 10 MB 的小红书包，只在小工具里去掉；网页端照常发布
-        if mini and rel.parts[:2] == ('assets','audio'):
+        # 完整配乐 67 MB 放不进 10 MB 的小红书包：小工具只带 assets/audio/lite 里的手机短版，网页端全部发布
+        if mini and rel.parts[:2] == ('assets','audio') and rel.as_posix() not in mini_audio:
             continue
-        if rel.parent == Path('assets/oracle') and rel.stem in retired:
+        if rel.parent == Path('assets/oracle') and rel.stem not in oracle_art:
             continue
         if f.suffix not in extensions:
             raise ValueError(f'检查发布文件类型 {rel}')
@@ -61,12 +68,14 @@ def stage_site(stage, mini):
             if rel.as_posix() == 'index.html':
                 if '</head>' not in text:
                     raise ValueError('index.html 缺少 </head>')
-                text = text.replace('</head>','<link rel="stylesheet" href="css/mini.css?v=3">\n</head>',1)
+                text = text.replace('</head>','<link rel="stylesheet" href="css/mini.css?v=5">\n</head>',1)
             target.write_text(text)
         else:
             shutil.copyfile(f,target)
     if mini:
-        (stage/'data/music.json').write_text('{"tracks":[],"credits":[]}')
+        music = json.loads((site/'data/music.json').read_text())
+        music['tracks'] = mini_tracks()
+        (stage/'data/music.json').write_text(json.dumps(music,ensure_ascii=False))
         (stage/'licenses.json').write_text(json.dumps(licenses,ensure_ascii=False))
         subprocess.run([os.getenv('NODE','node'), str(root/'tools/mini_images.cjs'), str(stage)],check=True)
 

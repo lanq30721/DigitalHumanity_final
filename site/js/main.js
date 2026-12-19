@@ -1,5 +1,5 @@
-import {prepareOracle,showOracle,reflectFace} from './oracle.js?v=13';
-import { initBgm, setBgmScene } from './bgm.js?v=17';
+import {prepareOracle,showOracle,reflectFace} from './oracle.js?v=16';
+import { initBgm, setBgmScene } from './bgm.js?v=18';
 import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=2';
 import { culture, rules } from './culture.js?v=21';
 import { renderDivMap, leaveDivMap } from './divmap.js?v=19';
@@ -10,7 +10,7 @@ import { loadNormMap, norm } from './text.js';
 import { IntentModel } from './intent.js';
 import { Ranker } from './ranker.js';
 import { draw } from './draw.js';
-import { gradeBand, compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=29';
+import { compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=29';
 // 刚抽出的签才弹吉凶彩蛋；从记录里重开不弹
 let freshResult = null;
 
@@ -438,9 +438,18 @@ function alignScan(root) {
 
 function paperFace(sys, rec) {
   const jp = sys === 'jp';
+  // Four lines, read from right to left. Five- and seven-character verses
+  // both finish in 1.99s. Keep live text sharp while the ink settles.
+  const lines = rec.lines.map((line, col) => {
+    const chars = Array.from(line);
+    return '<span>'+chars.map((char,i) => {
+      const at = col*430 + Math.round(360*i/Math.max(1,chars.length-1));
+      return '<i style="--ink-at:'+at+'ms">'+esc(char)+'</i>';
+    }).join('')+'</span>';
+  });
   return `<div class="paper paper-${sys}">
     <b>第${cnNum(rec.number)}${jp?'番':'簽'}</b>
-    <p lang="${jp?'ja':'zh-Hant'}">${rec.lines.map((l,i)=>`<span style="--column:${i}">${esc(l)}</span>`).join('')}</p>
+    <p lang="${jp?'ja':'zh-Hant'}">${lines.join('')}</p>
     ${jp?`<strong lang="ja">${esc(rec.rank)}</strong>`:''}</div>`;
 }
 
@@ -489,10 +498,7 @@ function bindDraw() {
     alignScan(altar);
     starlight.show('');
     try {
-      await showOracle(isCurrent,rites,{
-        cn:gradeBand(drawn.cn.rec,rules[cnRule()]),
-        jp:gradeBand(drawn.jp.rec,rules.ss)
-      },drawn.tarot.orient==='rev');
+      await showOracle(isCurrent,rites,drawn.tarot.orient==='rev');
     } catch (error) {
       console.warn('彩绘加载失败，直接揭签', error);
     }

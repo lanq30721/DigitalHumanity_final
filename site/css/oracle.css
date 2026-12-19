@@ -1,273 +1,215 @@
-/* 星海浮签 · 同一触点分出三道轨迹。整体压低饱和度：底色、夜幕偏灰青，图片另行降了饱和（?v=2）。 */
-#star-passage, #star-passage::backdrop {background:#141827}
-#star-passage button {top:auto;bottom:max(16px,env(safe-area-inset-bottom));background:#20263c99}
+/* 星河浮签。只在水线以下折射倒影，签纸、牌面和字始终按原尺寸渲染。 */
+#star-passage,#star-passage::backdrop {background:#091937}
+#star-passage button {
+  top:auto;bottom:max(16px,var(--sab,env(safe-area-inset-bottom)));background:#0a1e41bd;
+  border-color:#ffe4acad;color:#fff6df;z-index:2
+}
 .draw.oracle-stage {
-  --spread:min(30vw,43dvh);
-  --paper-h:min(44vw,39dvh);
-  --cloud:min(38vw,48dvh);
-  position:absolute;inset:0;isolation:isolate;overflow:hidden;
-  padding:0;min-height:0;opacity:0;pointer-events:none
+  --paper-h:min(45vw,40dvh);
+  --spread:min(31vw,41dvh);
+  --line:calc(48% + var(--paper-h)*.5);
+  position:absolute;inset:0;overflow:hidden;isolation:isolate;
+  min-height:0;padding:0;pointer-events:none;opacity:0
 }
-.oracle-stage.running {animation:oracle-fade 9.2s both}
+.oracle-stage.running {animation:oracle-fade var(--duration) linear both}
 .oracle-stage img {display:block;max-width:none;user-select:none}
-.oracle-far,.oracle-field,.oracle-near {
-  position:absolute;inset:0;transition:transform .42s ease-out
+.oracle-far,.oracle-field,.oracle-near {position:absolute;inset:0;transition:transform .36s ease-out}
+.oracle-sky {
+  position:absolute;left:50%;top:50%;width:106%;height:106%;object-fit:cover;
+  translate:-50% -50%
 }
-.oracle-river {
-  position:absolute;width:108%;height:108%;top:50%;left:50%;object-fit:cover;
-  --axis:0deg;translate:-50% -50%;rotate:var(--axis)
+.oracle-water {
+  position:absolute;top:calc(var(--line) - 12dvh);bottom:-2dvh;left:-5%;
+  width:110%;height:calc(114dvh - var(--line));object-fit:fill;
+  mask-image:linear-gradient(transparent,#000b 15%,#000 25%)
 }
-.oracle-horizon,.oracle-dusk {position:absolute;inset:0}
-.oracle-dusk {background:radial-gradient(ellipse closest-side,#1d1f3ce8 12%,#262c4aa8 66%,transparent 132%)}
-.running .oracle-dusk {animation:oracle-nightfall 6s both}
-.running .oracle-river {animation:oracle-voyage 6s both}
-@keyframes oracle-nightfall {
-  0% {opacity:0} 22%,36% {opacity:.32} 49%,100% {opacity:1}
+.oracle-far::after {
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 49%,#0c1d49ac 0%,#101b4980 40%,transparent 73%)
 }
-.oracle-current,.oracle-surge {
-  position:absolute;left:50%;top:42%;translate:-50% -50%;width:108vmax
+@media(orientation:portrait){
+  .oracle-sky {width:106dvh;height:106vw;rotate:90deg}
+  .oracle-water {left:-41%;width:182%}
 }
-.oracle-surge {width:118vmax;scale:-1 1}
-.running .oracle-current {animation:oracle-tide 3.1s both}
-.running .oracle-surge {animation:oracle-rush 2.6s both}
-.oracle-spark,.oracle-fleck {position:absolute}
-.oracle-near .oracle-spark {--dx:-58vw;--dy:27dvh}
-.oracle-far .oracle-spark {--dx:-13vw;--dy:9dvh;clip-path:inset(0 11% 13% 0)}
-.running .oracle-spark {animation:oracle-drift linear infinite}
-.running .oracle-near {animation:oracle-recede 3.6s both}
-.oracle-catch,.oracle-shower {position:absolute;left:50%;top:42%}
-.oracle-arm {
-  position:absolute;height:88dvh;aspect-ratio:2/3;
-  transform-origin:58% 2.7%;translate:-58% -2.7%
-}
-.oracle-arm img {position:absolute;inset:0;width:100%;height:100%;transform-origin:53% 40%}
-.oracle-sleeve {mask-image:linear-gradient(transparent 35%,black 39%)}
-.oracle-wrist {mask-image:linear-gradient(black 41%,transparent 44%)}
-.oracle-touch {
-  position:absolute;width:min(33vw,27dvh);height:auto;translate:-52% -49%;
-  filter:brightness(1.12) drop-shadow(0 0 8px #e7c27c99)
-}
-.oracle-comet {position:absolute;translate:-50% -50%}
-.running .oracle-catch {animation:oracle-catch 3s both}
-.running .oracle-arm {animation:oracle-pluck 3.4s both}
-.running .oracle-sleeve {animation:oracle-sway 3.4s both}
-.running .oracle-touch {animation:oracle-flare 3s both}
-.running .oracle-comet {animation:oracle-nova 2s both}
-.oracle-ray {
-  position:absolute;left:50%;top:42%;width:0;height:0;perspective:900px;
-  --x:0px;--y:6dvh;--lift:18dvh;--delay:4.08s;--angle:0deg
-}
-.ray-cn {--x:calc(-1 * var(--spread));--y:11dvh;--lift:-6dvh;--angle:-8deg;--delay:3.88s}
-.ray-tarot {--x:var(--spread);--y:11dvh;--lift:-6dvh;--angle:8deg;--delay:4.28s}
-.running .oracle-ray {animation:oracle-release 2s 2.16s both}
-.oracle-echo,.oracle-wisp,.oracle-card {position:absolute;top:0;left:0;translate:-50% -50%}
-.oracle-echo,.oracle-wisp {width:var(--cloud);height:auto}
-.oracle-echo {opacity:0;scale:1.32;rotate:42deg}
-.running .oracle-echo {animation:oracle-afterlight 3.84s 2.16s both}
-.running .oracle-fleck {animation:oracle-scatter 1.9s ease-out both}
-.light-twins .oracle-fleck,.light-blue .oracle-fleck {filter:saturate(0) brightness(1.6)}
-.light-ink .oracle-fleck {filter:hue-rotate(208deg) saturate(.5)}
-@keyframes oracle-afterlight {
-  0% {transform:rotate(calc(var(--spin)*-145deg)) scale(.2);opacity:0}
-  27% {opacity:.22}
-  55% {opacity:.36}
-  100% {transform:rotate(calc(var(--spin)*34deg)) scale(1.13);opacity:0}
-}
-@keyframes oracle-scatter {
-  0% {transform:rotate(var(--bearing)) translateY(0) scale(0);opacity:0}
-  34% {opacity:1;transform:rotate(calc(var(--bearing) + 38deg)) translateY(calc(var(--cloud)*.45)) scale(.88)}
-  100% {transform:rotate(calc(var(--bearing) + 75deg)) translateY(calc(var(--cloud)*.87)) scale(.38);opacity:0}
-}
-.running .oracle-wisp {
-  animation:oracle-whirl 3.84s 2.16s both,oracle-veil 3.2s var(--delay) cubic-bezier(.4,0,.2,1) forwards
-}
-.oracle-card {
-  height:var(--paper-h);width:calc(var(--paper-h)*var(--ratio,.58));
-  filter:drop-shadow(0 6px 6px #07092399)
-}
-.ray-tarot .oracle-card img {height:100%;width:100%;object-fit:contain}
-.ray-tarot .oracle-card img.rev {transform:rotate(180deg)}
-.running .oracle-ray:not(.ray-tarot) .oracle-card {animation:oracle-unseal 1.9s var(--delay) cubic-bezier(.25,.6,.25,1) both}
-.ray-tarot .oracle-card {--water-delay:4.2s;filter:none}
-.ray-tarot .water-card {width:100%;height:100%}
-.running .oracle-card .paper {--ink-delay:calc(var(--delay) + .9s)}
-@media(orientation:portrait) {
-  .oracle-river {width:108dvh;height:108vw;--axis:-90deg}
-  .oracle-current {width:105vmax}
-  .oracle-surge {width:108vmax}
-  .oracle-ray {--y:8dvh}
-  .ray-cn,.ray-tarot {--y:16dvh}
-}
+.running .oracle-sky {animation:oracle-pan 10s ease-out both}
+.running .oracle-water {animation:lake-drift 6s ease-in-out infinite alternate}
+.running .oracle-far::after {animation:night-deepens 4.4s both}
 @keyframes oracle-fade {
-  0%,100% {opacity:0} 3.3%,97% {opacity:1}
+  0%,100% {opacity:0} 2.8%,97.42% {opacity:1}
 }
-@keyframes oracle-voyage {
-  0% {transform:scale(1.14) rotate(-3deg)}
-  30% {transform:scale(1)}
-  38% {transform:scale(1.02)}
-  100% {transform:scale(1.08) rotate(2deg)}
+@keyframes oracle-pan {
+  0% {transform:scale(1.26) rotate(-5deg) translateX(-4%)}
+  36% {transform:scale(1.01)}
+  100% {transform:scale(1.08) translateX(1%)}
 }
-@keyframes oracle-tide {
-  0% {transform:translate(-32%,0) rotate(-19deg)}
-  53% {transform:translate(0,-21dvh) rotate(-7deg)}
-  70% {transform:translate(6%,-18dvh) rotate(-2deg);opacity:1}
-  100% {transform:translate(29%,-45dvh) rotate(14deg);opacity:0}
+@keyframes lake-drift {
+  from {transform:translateX(-1%) scaleY(1.025)} to {transform:translateX(1.8%)}
 }
-@keyframes oracle-rush {
-  0% {transform:translate(12%,2%) rotate(-17deg)}
-  57% {transform:translate(0,43dvh) rotate(6deg)}
-  100% {transform:translate(-43%,74dvh) rotate(19deg)}
-}
-@keyframes oracle-drift {
-  0% {opacity:0;transform:scale(.1)}
-  31%,72% {opacity:.95}
-  52% {opacity:.72}
-  100% {opacity:0;transform:translate(var(--dx),var(--dy)) rotate(100deg) scale(1.15)}
-}
-@keyframes oracle-catch {
-  0%,52% {transform:translate(5vw,-9dvh)}
-  72%,100% {transform:translate(0,0)}
-}
-@keyframes oracle-pluck {
-  0%,8% {transform:translate(-35%,89dvh) rotate(-28deg)}
-  46% {transform:rotate(8deg)}
-  64% {transform:rotate(-4deg)}
-  100% {transform:translate(15%,83dvh) rotate(24deg)}
-}
-@keyframes oracle-sway {
-  0%,23% {transform:rotate(10deg)}
-  51% {transform:rotate(-9deg)}
-  80%,100% {transform:rotate(7deg)}
-}
-@keyframes oracle-flare {
-  0% {transform:translate(56vw,-34dvh) scale(.24) rotate(160deg)}
-  31% {transform:translate(13vw,-12dvh) scale(.93) rotate(66deg)}
-  52% {transform:scale(.8) rotate(0)}
-  65% {transform:scale(.42) rotate(-17deg)}
-  73% {transform:scale(1.65) rotate(12deg);opacity:1}
-  95%,100% {transform:scale(3.3) rotate(49deg);opacity:0}
-}
-@keyframes oracle-nova {
-  from {transform:rotate(var(--bearing)) translateY(calc(var(--reach)*-.64)) scale(.25);opacity:0}
-  22% {opacity:1}
-  37% {transform:rotate(calc(var(--bearing) + 48deg)) translateY(-2vmin) scale(.36);animation-timing-function:cubic-bezier(.16,.6,.3,1)}
-  68% {opacity:1}
-  to {transform:rotate(calc(var(--bearing) + 65deg)) translateY(var(--reach)) scale(1.75);opacity:0}
-}
-@keyframes oracle-release {
-  from {transform:translate(0,0);animation-timing-function:cubic-bezier(.2,.65,.52,1)}
-  26% {transform:translate(calc(var(--x)*.76),var(--lift));animation-timing-function:cubic-bezier(.36,.08,.4,1)}
-  58% {transform:translate(calc(var(--x)*1.04),calc(var(--y) + 2dvh))}
-  100% {transform:translate(var(--x),var(--y))}
-}
-@keyframes oracle-whirl {
-  0% {transform:scale(0) rotate(calc(var(--spin)*-160deg))}
-  22% {transform:scale(.81) rotate(calc(var(--spin)*-42deg))}
-  40% {transform:scale(.95) rotate(calc(var(--spin)*18deg))}
-  49% {transform:scale(.86) rotate(calc(var(--spin)*40deg))}
-  70% {transform:scale(1.25) rotate(calc(var(--spin)*115deg))}
-  100% {transform:scale(1.1) rotate(calc(var(--spin)*150deg))}
-}
-@keyframes oracle-veil {0% {opacity:1;filter:none} 100% {opacity:.28;filter:blur(2px)}}
-/* 拨云见日：签纸从云雾里慢慢显形，先朦胧后清晰 */
-@keyframes oracle-unseal {
-  0% {transform:rotateY(calc(var(--spin)*-38deg)) translateY(6%) scale(.82);opacity:0;filter:blur(10px) brightness(1.5)}
-  35% {opacity:.75;filter:blur(4px) brightness(1.25)}
-  70% {transform:rotate(var(--angle)) rotateY(calc(var(--spin)*6deg)) translateY(-2%) scale(1.02);opacity:1;filter:blur(.6px) brightness(1.05)}
-  100% {transform:rotate(var(--angle));opacity:1;filter:none}
-}
-/* 两片云从签前向左右分开 */
-.oracle-mist {position:absolute;z-index:3;top:0;left:0;width:calc(var(--cloud)*1.5);height:auto;translate:-50% -50%;opacity:0;pointer-events:none;
-  mask-image:radial-gradient(closest-side,#000 45%,transparent);-webkit-mask-image:radial-gradient(closest-side,#000 45%,transparent)}
-.mist-l {clip-path:inset(0 50% 0 0)}
-.mist-r {clip-path:inset(0 0 0 50%)}
-.running .mist-l {animation:mist-part-l 3s calc(var(--delay) - .2s) cubic-bezier(.45,0,.2,1) both}
-.running .mist-r {animation:mist-part-r 3s calc(var(--delay) - .2s) cubic-bezier(.45,0,.2,1) both}
-@keyframes mist-part-l {0% {opacity:0;transform:translateX(4%) scale(.9)} 18% {opacity:.92} 100% {opacity:0;transform:translateX(-46%) scale(1.15)}}
-@keyframes mist-part-r {0% {opacity:0;transform:translateX(-4%) scale(.9) scaleX(-1)} 18% {opacity:.92} 100% {opacity:0;transform:translateX(46%) scale(1.15) scaleX(-1)}}
+@keyframes night-deepens {from {opacity:.1} to {opacity:1}}
 
-/* 出水：固定水线遮住上升的牌；水下一层暗影、水面一道倒影和一圈圈水纹。只有牌面图片随正逆位旋转。 */
-.water-card {display:block;position:relative;isolation:isolate;flex:none}
+/* 星芒和尾迹依次落入同一水面。 */
+.oracle-fall,.oracle-ray,.oracle-drop,.oracle-impact {
+  position:absolute;left:50%;top:var(--line)
+}
+.oracle-meteor,.oracle-drop,.oracle-impact {translate:-50% -50%}
+.oracle-meteor {
+  position:absolute;width:calc(min(26vw,22dvh) * (1 - var(--step)*.098));
+  filter:brightness(1.4) blur(calc(3px + var(--step)*.33px))
+}
+.oracle-meteor:last-child {filter:brightness(1.36) drop-shadow(0 0 13px #ffd390)}
+.running .oracle-meteor {animation:falling-star 2.4s linear calc(var(--step)*26ms) both}
+@keyframes falling-star {
+  0% {transform:translate(40vw,-80dvh) scale(.05) rotate(-140deg);opacity:0}
+  25% {opacity:calc(1 - var(--step)*.102);transform:translate(14vw,-47dvh) scale(.48) rotate(-60deg)}
+  49% {transform:translate(-5vw,-35dvh) scale(.8) rotate(4deg)}
+  63% {transform:translate(-6vw,-29dvh) scale(.66) rotate(26deg);animation-timing-function:ease-in}
+  79% {transform:translate(0,0) scale(.45) rotate(86deg)}
+  86% {opacity:calc(1 - var(--step)*.102);transform:translate(0,0) scale(1.46) rotate(92deg)}
+  100% {transform:translate(0,0) scale(1.75) rotate(103deg);opacity:0}
+}
+.oracle-impact {width:min(110vw,120dvh);opacity:0}
+.running .oracle-impact {animation:lake-impact 2.15s 1.83s both}
+@keyframes lake-impact {
+  0% {transform:scale(.02);opacity:0}
+  28% {opacity:1}
+  100% {transform:scale(1.22,.73);opacity:0}
+}
+.running .oracle-drop {animation:golden-spray 1.55s both}
+@keyframes golden-spray {
+  0% {transform:scale(0);opacity:0}
+  37% {transform:translate(calc(var(--drift)*.7),calc(-1 * var(--height))) rotate(70deg);opacity:1;animation-timing-function:ease-in}
+  100% {transform:translate(var(--drift),0) rotate(158deg) scale(.28);opacity:0}
+}
+
+/* 各签系沿用独立光色，按前后次序浮出。 */
+.oracle-ray {--x:0px;--water-delay:4s;--ink-delay:4.98s}
+.ray-cn {--x:calc(-1 * var(--spread));--water-delay:3.8s;--ink-delay:4.78s}
+.ray-tarot {--x:var(--spread);--water-delay:4.2s}
+.oracle-ray {transform:translateX(var(--x))}
+.oracle-ray::before {
+  content:"";position:absolute;left:0;top:0;translate:-50% -50%;
+  width:min(34vw,44dvh);aspect-ratio:4.4;
+  background:url(../assets/oracle/crest.webp?v=4) center/contain no-repeat;
+  opacity:0
+}
+.running .oracle-ray::before {animation:lake-impact 1.55s calc(var(--water-delay) - .08s) both}
+.oracle-flight {
+  --loft:min(35dvh,60vw);--gleam:#ffce7e;
+  position:absolute;left:50%;top:var(--line);
+  mix-blend-mode:screen;pointer-events:none
+}
+.oracle-flight[data-sys="jp"] {--gleam:#74cdff}
+.oracle-flight[data-sys="tarot"] {--gleam:#ffb7e9}
+.oracle-flight svg {
+  position:absolute;left:0;top:0;translate:-50% -100%;
+  width:calc(2.4 * var(--spread));height:var(--loft);overflow:visible;
+  stroke:var(--gleam);stroke-width:.42;stroke-linecap:round;
+  filter:drop-shadow(0 0 3px var(--gleam))
+}
+.oracle-flight path {opacity:0}
+.oracle-light,.oracle-mist,.oracle-glint,.oracle-bead {
+  position:absolute;left:0;top:0;translate:-50% -50%;opacity:0
+}
+.oracle-light,.oracle-mist {width:min(43vw,47dvh);aspect-ratio:1}
+.oracle-flight :is(.oracle-plume,.oracle-heart) {
+  position:absolute;inset:0;width:100%;height:100%
+}
+.oracle-plume {
+  mask-image:radial-gradient(closest-side,transparent 14%,#0009 32%,#0005 53%,transparent 90%);
+  filter:saturate(1.24)
+}
+.oracle-heart {
+  mask-image:radial-gradient(closest-side,#000 14%,#0008 26%,#0001 36%,transparent 59%);
+  filter:brightness(1.23) drop-shadow(0 0 6px var(--gleam))
+}
+.oracle-flight[data-sys="jp"] .oracle-heart {filter:saturate(1.5) brightness(1.32) drop-shadow(0 0 5px var(--gleam))}
+.oracle-flight[data-sys="tarot"] .oracle-heart {
+  mask-image:radial-gradient(closest-side,#000 29%,#0006 38%,transparent 55%);
+  filter:saturate(1.35) brightness(1.04) drop-shadow(0 0 6px #ffc0ed80)
+}
+.oracle-glint {
+  width:min(40vw,39dvh);filter:url(#water-refraction) brightness(1.3);
+  mask-image:radial-gradient(closest-side,black 20%,transparent);
+  transform-origin:50% 50%
+}
+.oracle-stage .oracle-card {
+  position:absolute;left:0;bottom:0;translate:-50% 0;
+  height:var(--paper-h);width:calc(var(--paper-h) * var(--ratio,.58))
+}
+.oracle-card .paper {filter:none;isolation:isolate}
+.oracle-card .water-window>img {height:100%;width:100%;object-fit:contain}
+.oracle-card .water-window>img.rev {transform:rotate(180deg)}
+
+/* 同一张签面包在定高的窗口里，倒影与实物同步从水线两边延伸。 */
+.water-card {display:block;position:relative;flex:none;isolation:isolate}
 .water-window {display:block;height:100%;overflow:hidden}
 .water-window img {display:block}
-.water-depth,.water-reflection,.water-crest {display:none}
-.tarot-fig .water-card {--water-delay:.18s}
-@media (prefers-reduced-motion:no-preference) {
-  :is(.running .oracle-card, .slip.revealing) .paper p span,
-  .dm-lot .dm-poem span, .poem > span {
-    animation:lot-ink 1.15s cubic-bezier(.25,.6,.3,1) calc(var(--ink-delay,0s) + var(--column,0)*.28s) both
+.water-reflection,.water-ripple {display:none}
+.tarot-fig .water-card {--water-delay:.12s}
+.draw .paper p span,#slips .paper p span {
+  display:flex;align-items:center;justify-content:center;flex:none
+}
+.paper p span i {font:inherit;letter-spacing:inherit;flex:none}
+@media(prefers-reduced-motion:no-preference){
+  .slip.waiting :is(.paper p,.water-card,.facts) {opacity:0}
+  .slip.revealing {--ink-delay:.15s}
+  :is(.running .oracle-card,.slip.revealing) .paper p i {
+    animation:ink-settle .34s calc(var(--ink-delay) + var(--ink-at)) ease-out both
   }
+  /* 最后一字于 2.14s 落定，留一秒读诗，再显签名和品级。 */
+  .slip.revealing .facts {animation:seal-in .45s 3.14s ease both}
+  .slip.revealing .tarot-name {animation:seal-in .45s 2.72s ease both}
+  .dm-lot .dm-poem span,.poem>span {animation:seal-in .64s calc(var(--column,0)*.23s) both}
   .dm-poem span:nth-child(2),.poem span:nth-child(2) {--column:1}
   .dm-poem span:nth-child(3),.poem span:nth-child(3) {--column:2}
   .dm-poem span:nth-child(4),.poem span:nth-child(4) {--column:3}
-  /* 解签页：揭开之前先藏着 */
-  .slip.waiting .paper p span,.slip.waiting .water-card {opacity:0}
-
-  .water-depth,.water-reflection {
+  :is(.running,.slip.revealing) .water-window>* {
+    animation:water-rise 2.6s var(--water-delay) ease-in-out both
+  }
+  .water-reflection {
     display:block;position:absolute;inset:0;pointer-events:none;z-index:-1;
-    transform-origin:center bottom;filter:url(#water-refraction);
-    mask-image:linear-gradient(to top,#000 0%,#0008 23%,transparent 60%);
-    -webkit-mask-image:linear-gradient(to top,#000 0%,#0008 23%,transparent 60%)
+    transform-origin:center bottom;transform:scaleY(-.78);opacity:.53;
+    mask-image:linear-gradient(to top,#000,#0009 14%,transparent 54%);
+    filter:url(#water-refraction)
   }
-  .water-depth {
-    top:100%;bottom:auto;transform-origin:center top;opacity:0;transform:scaleY(.68);
-    mask-image:linear-gradient(black,transparent 26%);-webkit-mask-image:linear-gradient(black,transparent 26%)
+  .slip .tarot-fig .water-card {margin-bottom:clamp(24px,4dvh,40px)}
+  .tarot-fig .water-reflection {transform:scaleY(-.45);opacity:.36;mask-image:linear-gradient(to top,black,transparent 38%)}
+  .tarot-fig .water-card::before {
+    content:"";position:absolute;left:50%;top:100%;translate:-50% -52%;width:188%;height:43%;
+    background:url(../assets/oracle/water.webp?v=4) 70% 36% / 165% auto;
+    mask-image:radial-gradient(ellipse closest-side,#000c 12%,transparent);
+    opacity:.67;z-index:-2
   }
-  .water-depth > * {position:relative;top:-100%}
-  .water-reflection {transform:scaleY(-.69);opacity:.42}
-  .water-crest {
-    display:block;position:absolute;top:100%;left:50%;width:132%;height:7%;
-    translate:-50% -50%;pointer-events:none;opacity:0;
-    background:radial-gradient(closest-side,#fff8dbbb 2%,#ffe6d654 35%,transparent 100%)
+  :is(.running,.slip.revealing) .water-reflection {animation:reflected-wave 2.5s var(--water-delay) ease-in-out 3 alternate}
+  .water-card>img.water-ripple {
+    display:block;pointer-events:none;position:absolute;left:50%;top:100%;translate:-50% -52%;
+    width:182%;height:auto;max-width:none;aspect-ratio:auto;object-fit:contain;
+    background:none;box-shadow:none;filter:none;border:0
   }
-  /* 解签页：牌下留一小条水面放倒影 */
-  .slip .tarot-fig .water-card {margin-bottom:clamp(22px,4dvh,40px)}
-  .tarot-fig .water-reflection {
-    transform:scaleY(-.38);opacity:.37;
-    mask-image:linear-gradient(to top,#000 0%,transparent 43%);-webkit-mask-image:linear-gradient(to top,#000 0%,transparent 43%)
-  }
-  .tarot-fig .water-window img {object-fit:contain}
-  :is(.running .ray-tarot, .slip.revealing) .water-window > * {
-    animation:surface-rise 2.6s var(--water-delay,.18s) cubic-bezier(.26,.08,.22,1) both
-  }
-  :is(.running .ray-tarot, .slip.revealing) .water-depth {animation:submerged 2.8s calc(var(--water-delay,.18s) - .16s) both}
-  :is(.running .ray-tarot, .slip.revealing) .water-reflection {animation:mirror-sway 2.6s var(--water-delay,.18s) ease-in-out infinite alternate}
-  :is(.running .ray-tarot, .slip.revealing) .water-crest {animation:water-glint 3.6s calc(var(--water-delay,.18s) - .12s) both}
-  :is(.running .ray-tarot, .slip.revealing) .water-card::before,
-  :is(.running .ray-tarot, .slip.revealing) .water-card::after {
-    content:"";position:absolute;left:50%;top:100%;translate:-50% -50%;width:168%;aspect-ratio:4.45;
-    background:url(../assets/oracle/tide.webp?v=2) center/100% 100% no-repeat;pointer-events:none;
-    animation:tide-rings 4.4s calc(var(--water-delay,.18s) - .14s) ease-out both
-  }
-  :is(.running .ray-tarot, .slip.revealing) .water-card::before {z-index:-1}
-  :is(.running .ray-tarot, .slip.revealing) .water-card::after {clip-path:inset(42% 0 0);animation-delay:calc(var(--water-delay,.18s) + .48s);width:147%}
-  .slip.revealing .water-card::before,.slip.revealing .water-card::after {width:155%;filter:brightness(.92) saturate(.74)}
+  .ripple-back {z-index:-1}
+  .ripple-front {z-index:2;clip-path:inset(47% 0 0)}
+  :is(.running,.slip.revealing) .ripple-back {animation:wave-spread 3.2s calc(var(--water-delay) - .12s) both}
+  :is(.running,.slip.revealing) .ripple-front {animation:wave-spread 3.3s calc(var(--water-delay) + .22s) both}
 }
-@keyframes lot-ink {
-  0% {opacity:0;translate:0 -6%;clip-path:inset(0 0 100% 0);filter:blur(5px)}
-  55% {opacity:.85;filter:blur(1.5px)}
-  100% {opacity:1;translate:0 0;clip-path:inset(0 0 -2% 0);filter:none}
+@keyframes ink-settle {
+  0% {opacity:0;color:#c18b42}
+  48% {opacity:.77;color:#835233}
+  100% {opacity:1}
 }
-@keyframes surface-rise {
-  0% {translate:0 101%}
-  20% {translate:0 79%}
-  74% {translate:0 2.2%}
-  86% {translate:0 3.4%}
+@keyframes seal-in {from {opacity:0}to {opacity:1}}
+@keyframes water-rise {
+  0% {translate:0 103%}
+  71% {translate:0 1.2%}
+  84% {translate:0 2.6%}
   100% {translate:0 0}
 }
-@keyframes submerged {0%,90%,100% {opacity:0} 14% {opacity:.48} 63% {opacity:.25}}
-@keyframes mirror-sway {
-  from {translate:-.6px 0;scale:1 .94}
-  to {translate:.6px 0;scale:1 1.06}
+@keyframes reflected-wave {
+  from {translate:-.5px 0;scale:1 .98} to {translate:1px 0;scale:1 1.06}
 }
-@keyframes tide-rings {
-  0% {opacity:0;scale:.12 .18}
-  13% {opacity:1;scale:.72 .78}
-  43% {opacity:.94;scale:.91 .86}
-  67% {opacity:.65;scale:1.03 .96}
-  100% {opacity:0;scale:1.25 1.16}
-}
-@keyframes water-glint {
-  0% {opacity:0;scale:.1 .45} 18% {opacity:.92;scale:.93 1}
-  57% {opacity:.78;scale:1.04 .78} 100% {opacity:.36;scale:1.04 .47}
+@keyframes wave-spread {
+  0% {opacity:0;scale:.22 .18}
+  16% {opacity:.94;scale:.74 .61}
+  41% {opacity:.96;scale:.92 .8}
+  69% {opacity:.78;scale:1 .91}
+  100% {opacity:.28;scale:1.12 .97}
 }
