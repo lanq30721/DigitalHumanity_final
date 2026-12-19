@@ -15,11 +15,19 @@
 /* 谶录标题：手机包里放回正文（顶栏一行已放不下） */
 .history .hist-bar { position: static; transform: none; height: auto; justify-content: center; margin: 0 0 12px; }
 .history .hist-bar #hist-title { font-size: 26px; }
+body.hdr-off .history .hist-bar { translate: none; opacity: 1; pointer-events: auto; }
 
-/* 首页：整体上移；底部按钮与 Carpe diem. 抬到 Home 指示条上方 */
-.view.ask { padding-top: calc(var(--hdr) + clamp(12px, 3svh, 40px)); align-content: start; }
-.ask .aside { bottom: calc(var(--sab) + 14px); }
-.ask .motto-hero { bottom: calc(var(--sab) + 16px); }
+/* 首页：标题和金框在顶栏与底部按钮之间垂直居中，不再贴着顶栏；底部按钮与 Carpe diem. 抬到 Home 指示条上方 */
+.view.ask.on { padding-top: calc(var(--hdr) + 6px); padding-bottom: calc(var(--sab) + 84px); }
+.ask .ask-col { align-self: center; }
+.ask .aside { bottom: calc(var(--sab) + 32px); }
+.ask .ask-credit { bottom: calc(var(--sab) + 6px); }
+body[data-view="ask"] .crystal-return { bottom: calc(var(--sab) + 34px); }
+.crystal-return { bottom: calc(var(--sab) + 14px); }
+body[data-view="ask"]:has(#crystal-return:not([hidden])) .ask .aside { bottom: calc(var(--sab) + 98px); }
+body[data-view="ask"]:has(#crystal-return:not([hidden])) .view.ask.on { padding-bottom: calc(var(--sab) + 140px); }
+body[data-view="ask"]:has(#crystal-return:not([hidden])) .ask .motto-hero { bottom: calc(var(--sab) + 100px); }
+.ask .motto-hero { bottom: calc(var(--sab) + 34px); }
 
 /* 摇签页：卡片保持原高，标题、卡片和按钮在顶栏与屏幕底之间垂直居中 */
 .view.draw.on {
@@ -31,6 +39,7 @@
 /* 其他页面：正文离顶栏再远一点 */
 .view.result.on, .view.history.on, .view.explore.on, .view.sources.on { margin-top: 2svh; }
 .view.result.on, .view.history.on, .view.explore.on, .view.sources.on { padding-bottom: calc(var(--sab) + 16px); }
+body:has(#crystal-return:not([hidden])) :is(.view.history, .view.explore, .view.sources).on { padding-bottom: calc(var(--sab) + 74px); }
 
 /* 手机包把 celestial-gilt.webp 从 1280px 缩到 840px（tools/mini_images.cjs），
    边框切片按同一比例 0.65625 换算，否则首页金框两侧会断掉。 */

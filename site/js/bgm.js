@@ -96,6 +96,39 @@ function stopGen(g, fade = 1.2) {
   setTimeout(() => { g.nodes.forEach(n => { try { n.stop(); } catch { /* 已停 */ } }); g.bus.disconnect(); }, fade * 1000 + 100);
 }
 
+// 手机上的配乐走 Web Audio：<audio> 在 iOS 上每次换曲都要一次点击，
+// 而已经解锁的 AudioContext 可以随场景换曲。短版每首约 200 KB，解码后常驻缓存。
+const buffers = new Map();
+function loadBuffer(url) {
+  if (!buffers.has(url)) {
+    buffers.set(url, fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(data => new Promise((ok, fail) => ctx.decodeAudioData(data, ok, fail)))
+      .catch(error => { buffers.delete(url); throw error; }));
+  }
+  return buffers.get(url);
+}
+function startBuffer(choice) {
+  const bus = ctx.createGain();
+  bus.gain.value = 2.5;   // master 按合成音的 0.4 倍音量走，这里补回 prefs.vol
+  bus.connect(master);
+  const g = { bus, nodes: [], timers: [] };
+  loadBuffer(choice.file).then(buffer => {
+    if (gen !== g) return;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    src.connect(bus);
+    src.start();
+    g.nodes.push(src);
+  }).catch(() => {
+    // 解不出来就退回这个场景的合成音，不让按钮显示在播却没声音
+    if (gen !== g) return;
+    stopGen(g, .1);
+    gen = startGen(motifs[choice.scene] || SCENES[choice.scene] || SCENES.home);
+  });
+  return g;
+}
+
 function fadeAudio(el, to, ms, done) {
   cancelAnimationFrame(el.fade);
   const from = el.volume, t0 = performance.now();
@@ -147,10 +180,10 @@ function stopCurrent(){
 function playChoice(choice){
   stopCurrent();
   current=choice;
-  if(choice.id.startsWith('gen:')){
+  if(choice.id.startsWith('gen:') || mobile.matches){
     ensureCtx();
     ctx.resume();
-    gen=startGen(choice);
+    gen=choice.id.startsWith('gen:') ? startGen(choice) : startBuffer(choice);
     const t=ctx.currentTime;
     master.gain.cancelScheduledValues(t);
     master.gain.setValueAtTime(master.gain.value,t);
@@ -319,7 +352,8 @@ export async function initBgm(){
   autoStart();
   try{
     const res=await fetch('data/music.json',{cache:'no-cache'});
-    if(res.ok && !mobile.matches) tracks=(await res.json()).tracks;
+    // 手机只用 assets/audio/lite 里的短版（单声道 32 kbps，每首约 200 KB），电脑用完整配乐
+    if(res.ok) tracks=(await res.json()).tracks.filter(t=>!!t.mobile===mobile.matches);
   }catch{tracks=[];}
   sync();
 }

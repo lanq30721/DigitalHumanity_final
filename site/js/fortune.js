@@ -1,4 +1,4 @@
-import { lexicon } from './culture.js?v=16';
+import { lexicon } from './culture.js?v=21';
 import { norm } from './text.js';
 
 export const japaneseRanks = ['凶','末吉','末小吉','小吉','半吉','吉','大吉'];
@@ -148,6 +148,7 @@ export function compareBooks(host, books, rules) {
     <div class="book-links"><a href="#explore-culture">看百签分布 →</a><a href="#deeds">吉签也有条件吗？ →</a></div>`;
   for(const {pool,bins,selected,rec} of panels) {
     const panel = document.createElement('section');
+    panel.dataset.side = pool===cn.pool ? 'cn' : 'jp'; // 中日两边色条配色不同
     panel.innerHTML = `<h4>${pool.name} · ${grade(rec)}</h4><div class="book-bar"></div><blockquote aria-live="polite"></blockquote>`;
     const bar=panel.querySelector('.book-bar');
     const pos=bins.map(bin=>bin.findIndex(r=>r.id===rec.id));

@@ -19,11 +19,36 @@
 }
 .book-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
 .book-grid section {padding:12px 0}
+/* 上中下三档色条。中国：青绿（千里江山的石青到石绿）、明黄到金、朱红；日本：青竹、山吹、紅梅到臙脂。
+   三档仍是绿、黄、红，一眼分得开；黄档用深色字，其余用白字。 */
+:root {
+  --cn-up:linear-gradient(100deg,#2c5670 0%,#3c7484 34%,#4e8a80 66%,#7aa98e 100%);
+  --cn-mid:linear-gradient(100deg,#f1dda2 0%,#e4c672 30%,#d4ab52 66%,#b8924c 100%);
+  --cn-down:linear-gradient(100deg,#d27a64 0%,#bf5647 38%,#a8473d 72%,#86393c 100%);
+  --jp-up:linear-gradient(100deg,#365f58 0%,#47776b 40%,#5b8e7f 74%,#86ad99 100%);
+  --jp-mid:linear-gradient(100deg,#f5e2b2 0%,#ebcc84 36%,#dcb15e 72%,#c09548 100%);
+  --jp-down:linear-gradient(100deg,#d491a2 0%,#bf6e83 38%,#a5586c 72%,#814556 100%);
+  /* 千里江山的远山：浅色山脊叠在青绿上 */
+  --cn-ridge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'%3E%3Cpath d='M0 24C5 21 9 15 15 15S24 21 29 20S36 12 42 8S50 13 55 16S62 13 67 14S74 19 80 18S88 11 94 12S104 20 109 20S118 26 120 24V40H0Z' fill='%23e4f0dc' fill-opacity='.12'/%3E%3Cpath d='M0 24C5 21 9 15 15 15S24 21 29 20S36 12 42 8S50 13 55 16S62 13 67 14S74 19 80 18S88 11 94 12S104 20 109 20S118 26 120 24' fill='none' stroke='%23f0dba0' stroke-opacity='.4' stroke-width='.5'/%3E%3Cpath d='M0 31C7 28 12 26 19 27S31 32 39 30S52 23 60 24S72 30 80 30S93 26 101 27S116 32 120 31V40H0Z' fill='%23163b4a' fill-opacity='.18'/%3E%3C/svg%3E");
+  /* 日本的青海波 */
+  --jp-wave:radial-gradient(circle at 50% 100%,#0000 0 33%,#ffffff26 34% 38%,#0000 39% 53%,#ffffff26 54% 58%,#0000 59% 73%,#ffffff26 74% 78%,#0000 79%);
+  --bar-gloss:radial-gradient(130% 90% at 50% -18%,#ffffff30,#ffffff0a 55%,#fff0 75%),linear-gradient(180deg,#fff0 55%,#0000000d);
+}
 .book-bar {display:flex;gap:3px;margin:8px 0}
-.book-bar button {background:#286865;color:white;padding:0;min-height:42px;cursor:pointer;border:0;font-size:14px}
-.book-bar button:nth-child(2){background:#806336}
-.book-bar button:nth-child(3){background:#90414a}
-.book-bar button[aria-pressed=true]{outline:1px solid #fff;outline-offset:-4px}
+.book-bar button {position:relative;padding:0;min-height:42px;cursor:pointer;border:0;font-size:14px;color:#fff;
+  text-shadow:0 1px 2px #0006;box-shadow:inset 0 0 0 1px #ffffff40;transition:filter .2s,transform .2s}
+.book-bar button:first-child {border-radius:10px 2px 2px 10px}
+.book-bar button:last-child {border-radius:2px 10px 10px 2px}
+.book-grid [data-side=cn] .book-bar button {box-shadow:inset 0 0 0 1px #f3d58a99,inset 0 -3px 6px -3px #0004}
+.book-grid [data-side=cn] .book-bar button:nth-child(1) {background:var(--bar-gloss),var(--cn-ridge) left bottom/120px 100% repeat-x,var(--cn-up)}
+.book-grid [data-side=cn] .book-bar button:nth-child(2) {background:linear-gradient(105deg,#fff0 22%,#ffffff24 44%,#fff0 66%),var(--bar-gloss),var(--cn-mid)}
+.book-grid [data-side=cn] .book-bar button:nth-child(3) {background:var(--bar-gloss),var(--cn-down)}
+.book-grid [data-side=jp] .book-bar button:nth-child(1) {background:var(--bar-gloss),var(--jp-wave) 0 0/22px 11px,var(--jp-wave) 11px 5.5px/22px 11px,var(--jp-up)}
+.book-grid [data-side=jp] .book-bar button:nth-child(2) {background:var(--bar-gloss),var(--jp-wave) 0 0/22px 11px,var(--jp-wave) 11px 5.5px/22px 11px,var(--jp-mid)}
+.book-grid [data-side=jp] .book-bar button:nth-child(3) {background:var(--bar-gloss),var(--jp-wave) 0 0/22px 11px,var(--jp-wave) 11px 5.5px/22px 11px,var(--jp-down)}
+.book-bar button:nth-child(2) {color:#43290a;text-shadow:0 1px 0 #fff6}
+.book-bar button:hover:not(:disabled) {filter:brightness(1.06)}
+.book-bar button[aria-pressed=true] {outline:2px solid #fffbea;outline-offset:-5px;z-index:1;box-shadow:0 0 0 1.5px #c9a257,0 6px 14px -6px #0007}
 .book-grid blockquote {margin:6px 0 0;font-family:var(--song)}
 .book-note,#compare small {font-size:14px;color:#675541}
 .turn-meaning {padding-block:14px;border-block:1px solid #b7915e66}
@@ -435,10 +460,15 @@ body[data-view] .top nav a[aria-current=page],
 /* 签面与正文：手写楷体。佑字·祝（日本毛笔楷书）排繁体与假名；
    它没有的简体字由马善政毛笔楷书补，两款都没有的繁体字由霞鹜文楷 TC 补。三款均为 SIL OFL 1.1，只裁出网站用到的字。 */
 @font-face {font-family:"Yuji Syuku";src:url(../fonts/yuji-syuku.woff2) format("woff2");font-display:swap}
-@font-face {font-family:"Ma Shan Zheng";src:url(../fonts/mashanzheng.woff2) format("woff2");font-display:swap}
+@font-face {font-family:"Ma Shan Zheng";src:url(../fonts/mashanzheng.woff2?v=2) format("woff2");font-display:swap}
 @font-face {font-family:"WenKai Fill";src:url(../fonts/wenkai-tc-fill.woff2) format("woff2");font-display:swap}
+/* 佑字·祝按日本字形写「浅残践」（右边三横）、「角解触」（中竖出头）、「鬼」（无撇）、「突臭」（大无点）、「骨滑」等字。
+   中文里这些字改用马善政的中文字形；日文（lang="ja"）里照旧用佑字·祝。 */
+@font-face {font-family:"Lot CN Form";src:url(../fonts/mashanzheng.woff2?v=2) format("woff2");font-display:swap;
+  unicode-range:U+5080,U+6127,U+69D0,U+6B8B,U+6D45,U+6ED1,U+7A81,U+81ED,U+89D2,U+89E3,U+89E6,U+8DF5,U+9AA8,U+9B3C,U+9B41,U+9B42,U+9B45,U+9B4F,U+9B51,U+9B54}
+:root,[lang|="zh"] {--lot-font:"Lot CN Form","Yuji Syuku","Ma Shan Zheng","WenKai Fill",var(--song)}
+[lang="ja"] {--lot-font:"Yuji Syuku","Ma Shan Zheng","WenKai Fill",var(--song)}
 :root {
-  --lot-font:"Yuji Syuku","Ma Shan Zheng","WenKai Fill",var(--song);
   --tarot-font:var(--lot-font);
   --reading-size:16.64px;
   --note-size:14.56px
@@ -638,6 +668,23 @@ body[data-view] .top nav a[aria-current=page],
   background:linear-gradient(180deg,#22336ef2,#18244ff2);color:#f6e7c1;font:600 14px/1 var(--song);letter-spacing:.12em;
   box-shadow:0 10px 26px -8px rgba(16,24,60,.6),inset 0 1px 0 rgba(255,255,255,.18)}
 .crystal-return[hidden] {display:none}
+/* 问签首页：点左上角回来后，「回到签文」放右下角，不压住「试观一例 / 读签诗」；窄屏把那一行抬到它上面 */
+body[data-view="ask"] .crystal-return {left:auto;right:max(3vw,20px);transform:none}
+@media (max-width:1100px){
+  body[data-view="ask"] .crystal-return {right:50%;transform:translateX(50%)}
+  body[data-view="ask"]:has(#crystal-return:not([hidden])) .view.ask.on {padding-bottom:128px}
+  body[data-view="ask"]:has(#crystal-return:not([hidden])) .ask .aside {bottom:86px}
+}
+/* 签库一屏铺满：水晶球靠右下，避开居中的「切换样签 / 往此问签」那一排 */
+@media (min-width:901px){
+  body[data-view="explore"] .crystal-return {left:auto;right:max(1.2vw,10px);transform:none}
+}
+/* 窄屏和谶录：页底留出水晶球的位置，最后一排按钮能滚到它上方 */
+@media (max-width:900px){
+  body:has(#crystal-return:not([hidden])) .view.explore.on {padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+}
+body:has(#crystal-return:not([hidden])) .view.sources.on,
+body:not([data-journal="rack"]):has(#crystal-return:not([hidden])) .view.history.on {padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .crystal-orb {position:relative;width:38px;height:38px;margin-right:10px;border-radius:50%;
   background:radial-gradient(circle at 34% 28%,#fff 0 7%,#e4edff 16%,#9bb6ee 38%,#4f6cc0 62%,#283b86 82%,#1b2656);
   box-shadow:0 0 0 2px #e6c980,0 4px 0 1px #9c7a3c,0 0 16px 3px rgba(158,190,255,.55),inset -4px -6px 10px rgba(10,16,48,.45)}
@@ -663,3 +710,27 @@ body[data-view] .top nav a[aria-current=page],
 
 /* 今日运势：中式、日式各占一半的总得分 */
 .fortune-score .fs-total b {color:#a8432f}
+
+/* 首页最下方：指导老师署名，小字居中，压在页面最底一行 */
+.ask .ask-credit {position:absolute;left:50%;bottom:max(6px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2;margin:0;
+  font:500 12.5px/1.6 var(--song);letter-spacing:.12em;white-space:nowrap;color:#5c4d78;text-shadow:0 1px 1px #fff,0 0 6px #fff}
+@media (max-width:1100px){
+  .ask .aside {bottom:34px}
+  .ask .motto-hero {bottom:36px}
+  body[data-view="ask"]:has(#crystal-return:not([hidden])) .ask .aside {bottom:104px}
+  body[data-view="ask"] .crystal-return {bottom:calc(36px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:380px){ .ask .ask-credit {font-size:11.5px;letter-spacing:.06em} }
+@media (max-width:1100px){
+  .view.ask.on {padding-bottom:76px}
+  body[data-view="ask"]:has(#crystal-return:not([hidden])) .view.ask.on {padding-bottom:146px}
+}
+
+/* 地图札记与地点介绍统一用文楷，避免简繁、假名逐字切换笔体。 */
+@font-face {font-family:"Map WenKai";src:url(../fonts/map-wenkai.woff2) format("woff2");font-weight:400;font-display:swap}
+#main .ex-panel .dm-slip-in :is(p,li,.dm-points b,.dm-site span),
+#main .ex-panel .dm-title p {
+  font-family:"Map WenKai",var(--song);
+  font-weight:400;
+  font-synthesis:none;
+}
