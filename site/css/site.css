@@ -784,6 +784,8 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 
 /* ---------- 探索 ---------- */
 .explore { padding: calc(var(--hdr) + clamp(14px, 3vh, 32px)) 0 40px; }
+.ex-credit { flex: none; margin: 0; padding: 10px 16px 0; text-align: center; font: 500 12.5px/1.6 var(--song); letter-spacing: .12em; white-space: nowrap; color: #5c4d78; text-shadow: 0 1px 1px #fff, 0 0 6px #fff; }
+@media (max-width: 380px) { .ex-credit { font-size: 11.5px; letter-spacing: .06em; } }
 .ex-top { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 0 max(4vw, 16px); margin-bottom: 16px; }
 .ex-top h2 { font-size: clamp(24px, 3vw, 32px); color: var(--ink); }
 .ex-tabs { display: flex; gap: 4px; padding: 4px; background: rgba(255, 255, 255, .55); border-radius: 999px; box-shadow: var(--shadow); }
