@@ -487,7 +487,11 @@ function bindDraw() {
     const btn = $('#b-shake');
     btn.disabled = true;
     const drawn = Object.fromEntries(ORDER.map(k => [k, computeDraw(k)]));
+    // 摇签即定签。动画和展阅都可能被导航打断。
     S.drawn = drawn;
+    S.results = drawn;
+    freshResult = drawn;
+    addHistory(drawn);
     $('.cn-pick', altar)?.remove();
     const rites = $$('#altar .rite');
     const isCurrent = () => document.body.dataset.view === 'draw' && S.drawn === drawn;
@@ -516,11 +520,7 @@ function bindDraw() {
   });
   $('#b-open').addEventListener('click', e => {
     if (!S.drawn || e.currentTarget.hidden) return;
-    S.results = S.drawn;
-    freshResult = S.results;
-
     S.drawn = null;
-    addHistory(S.results);
     location.hash = '#result';
   });
 }

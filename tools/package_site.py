@@ -52,6 +52,9 @@ def stage_site(stage, mini):
             continue
         if f.suffix not in extensions:
             raise ValueError(f'检查发布文件类型 {rel}')
+        # 小工具沿用系统楷体，避免地图专用字库超出 10 MB；网页版保留文楷。
+        if mini and rel.as_posix() in ('fonts/map-wenkai.woff2', 'fonts/map-wenkai-OFL.txt'):
+            continue
         if mini and f.suffix == '.txt':
             licenses[rel.as_posix()] = f.read_text()
             continue
@@ -64,6 +67,9 @@ def stage_site(stage, mini):
         target.parent.mkdir(parents=True,exist_ok=True)
         if mini and f.suffix in ('.js','.html','.css'):
             text = mini_text(f.read_text())
+            if rel.as_posix() == 'css/fortune.css':
+                text = re.sub(r'@font-face\s*\{[^}]*map-wenkai\.woff2[^}]*\}', '', text)
+                text = text.replace('"Map WenKai"', '"Kaiti SC", KaiTi')
             text = text.replace('UnifrakturMaguntia.ttf) format("truetype")','UnifrakturMaguntia.woff) format("woff")')
             if rel.as_posix() == 'index.html':
                 if '</head>' not in text:
