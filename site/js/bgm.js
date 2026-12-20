@@ -291,6 +291,7 @@ function follow(key){
 function locate(target){
   if(view==='result' && matchMedia('(max-width:849px)').matches) return;
   if(!target || target.closest('.bgm-wrap') || !ui.pop.hidden) return;
+  if(target.closest('.cn-pick')) return; // 切签系（观音/关帝/黄大仙）不跟着切换配乐
   const zone=target.closest('[data-music],.rite[data-sys],.ex-tabs [data-i]');
   follow(zone?.dataset.music || zone?.dataset.sys || ['cn','jp','tarot'][zone?.dataset.i] || '');
 }

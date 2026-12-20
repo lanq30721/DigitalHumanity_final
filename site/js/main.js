@@ -1,5 +1,5 @@
 import {prepareOracle,showOracle,reflectFace} from './oracle.js?v=16';
-import { initBgm, setBgmScene } from './bgm.js?v=18';
+import { initBgm, setBgmScene } from './bgm.js?v=19';
 import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=2';
 import { culture, rules } from './culture.js?v=21';
 import { renderDivMap, leaveDivMap } from './divmap.js?v=19';
