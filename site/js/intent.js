@@ -1,4 +1,3 @@
-// 模型一：问题分类器的浏览器推理。参数来自 site/models/intent.json（training/train_intent.py 导出）。
 import { preprocess, charNgrams } from './text.js';
 
 export class IntentModel {
@@ -12,12 +11,10 @@ export class IntentModel {
     return new IntentModel(await (await fetch(url, { cache: 'no-cache' })).json());
   }
 
-  // 返回各类概率（与 classes 同序）；空输入返回 null
   proba(text) {
     const { m } = this;
     const s = preprocess(text);
     if (!s) return null;
-    // 1) TF-IDF：词频 → 1+ln(tf) → ×idf → l2 归一
     const tf = new Map();
     for (const g of charNgrams(s, m.ngram_range[0], m.ngram_range[1])) {
       const j = m.vocab[g];
@@ -31,9 +28,7 @@ export class IntentModel {
       ss += v * v;
     }
     const nrm = Math.sqrt(ss) || 1;
-    // 2) 词表计数特征（接在 TF-IDF 之后，不参与 l2 归一）
     const lex = this.lexWords.map(ws => ws.reduce((a, w) => a + (s.includes(w) ? 1 : 0), 0) * m.lexicon.weight);
-    // 3) 线性层 + softmax
     const z = m.coef.map((w, k) => {
       let t = m.intercept[k];
       for (const [j, v] of x) t += w[j] * v / nrm;
@@ -46,7 +41,6 @@ export class IntentModel {
     return e.map(v => v / sum);
   }
 
-  // 返回 { label, display, p, ranked:[{label,p}], fallback:boolean }
   predict(text) {
     const { m } = this;
     const p = this.proba(text);

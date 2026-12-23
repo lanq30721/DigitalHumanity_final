@@ -1,8 +1,3 @@
-// 背景音乐。移动端默认跟随场景，手动暂停后记住选择。
-// 内置两段用 Web Audio 在浏览器里实时生成的氛围音乐（本站原创，没有版权问题）：
-//   星夜（首页与抽签）：D 大调五声音阶的风铃，配低音长音
-//   签堂（其余页面）：都节调式（D、降E、G、A、降B）的低音风铃，偶尔一声颂钵
-// 另外可以在 data/music.json 里加有授权的音频文件（CC0、CC BY 署名、公有领域录音等）。
 
 const SCENES = {
   home: { id: 'gen:home', title: '星夜', drone: [73.42, 110], chime: [587.33, 659.25, 739.99, 880, 987.77, 1174.66], gap: [1.8, 4.2], cutoff: 900, bowl: 0 },
@@ -14,13 +9,13 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let ctx = null, master = null, verb = null;
-let gen = null;         // 正在播放的生成音乐 { bus, nodes, timers }
-let file = null;        // 正在播放的音频文件 <audio>
+let gen = null;
+let file = null;
 let playing = false, scene = 'home', current = null;
 let tracks = [];
 const prefs = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
 prefs.vol ??= 0.6;
-const savePrefs = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* 存不了就只在本次有效 */ } };
+const savePrefs = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch {  } };
 
 function ensureCtx() {
   if (ctx) return;
@@ -28,7 +23,6 @@ function ensureCtx() {
   master = ctx.createGain();
   master.gain.value = 0;
   master.connect(ctx.destination);
-  // 用衰减的噪声做一段混响，让风铃有寺庙里的余音
   const len = Math.floor(ctx.sampleRate * 3.4), buf = ctx.createBuffer(2, len, ctx.sampleRate);
   for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8); }
   verb = ctx.createConvolver();
@@ -93,11 +87,9 @@ function stopGen(g, fade = 1.2) {
   const t = ctx.currentTime;
   g.bus.gain.setValueAtTime(g.bus.gain.value, t);
   g.bus.gain.linearRampToValueAtTime(0, t + fade);
-  setTimeout(() => { g.nodes.forEach(n => { try { n.stop(); } catch { /* 已停 */ } }); g.bus.disconnect(); }, fade * 1000 + 100);
+  setTimeout(() => { g.nodes.forEach(n => { try { n.stop(); } catch {  } }); g.bus.disconnect(); }, fade * 1000 + 100);
 }
 
-// 手机上的配乐走 Web Audio：<audio> 在 iOS 上每次换曲都要一次点击，
-// 而已经解锁的 AudioContext 可以随场景换曲。短版每首约 200 KB，解码后常驻缓存。
 const buffers = new Map();
 function loadBuffer(url) {
   if (!buffers.has(url)) {
@@ -109,7 +101,7 @@ function loadBuffer(url) {
 }
 function startBuffer(choice) {
   const bus = ctx.createGain();
-  bus.gain.value = 2.5;   // master 按合成音的 0.4 倍音量走，这里补回 prefs.vol
+  bus.gain.value = 2.5;
   bus.connect(master);
   const g = { bus, nodes: [], timers: [] };
   loadBuffer(choice.file).then(buffer => {
@@ -121,7 +113,6 @@ function startBuffer(choice) {
     src.start();
     g.nodes.push(src);
   }).catch(() => {
-    // 解不出来就退回这个场景的合成音，不让按钮显示在播却没声音
     if (gen !== g) return;
     stopGen(g, .1);
     gen = startGen(motifs[choice.scene] || SCENES[choice.scene] || SCENES.home);
@@ -234,8 +225,6 @@ function rememberPlayback(){
   savePrefs();
 }
 
-// If the browser defers Web Audio, resume within a trusted gesture.
-// Wait for a running context before scheduling tones or reporting playback.
 function autoStart(){
   if(!mobile.matches || prefs.muted || !(window.AudioContext || window.webkitAudioContext)) return;
   const events=['touchend','click','keydown'];
@@ -254,7 +243,7 @@ function autoStart(){
         if(playing || prefs.muted) return;
         playing=true;
         sync();
-      }).catch(()=>{ /* try again on the next gesture */ });
+      }).catch(()=>{  });
     } catch { disarm(); }
   }
   for(const type of events) document.addEventListener(type,attempt,{capture:true,passive:true});
@@ -291,7 +280,7 @@ function follow(key){
 function locate(target){
   if(view==='result' && matchMedia('(max-width:849px)').matches) return;
   if(!target || target.closest('.bgm-wrap') || !ui.pop.hidden) return;
-  if(target.closest('.cn-pick')) return; // 切签系（观音/关帝/黄大仙）不跟着切换配乐
+  if(target.closest('.cn-pick')) return;
   const zone=target.closest('[data-music],.rite[data-sys],.ex-tabs [data-i]');
   follow(zone?.dataset.music || zone?.dataset.sys || ['cn','jp','tarot'][zone?.dataset.i] || '');
 }
@@ -353,7 +342,6 @@ export async function initBgm(){
   autoStart();
   try{
     const res=await fetch('data/music.json',{cache:'no-cache'});
-    // 手机只用 assets/audio/lite 里的短版（单声道 32 kbps，每首约 200 KB），电脑用完整配乐
     if(res.ok) tracks=(await res.json()).tracks.filter(t=>!!t.mobile===mobile.matches);
   }catch{tracks=[];}
   sync();

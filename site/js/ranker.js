@@ -1,5 +1,3 @@
-// 模型二：短解排序。给「抽到的记录 × 问题栏目」挑一条项目短解，并给出可展示的打分依据。
-// 特征与 training/train_ranker.py 的 features() 一一对应；权重来自 site/models/ranker.json。
 import { preprocess, charNgrams } from './text.js';
 
 export const FEATURES = ['cat', 'tag', 'bind', 'sim', 'conflict'];
@@ -66,7 +64,6 @@ export class Ranker {
     return FEATURES.reduce((s, k) => s + (w[k] || 0) * f[k], bias || 0);
   }
 
-  // 返回 { item, score, feats, contrib, alternatives }，没有可用条目时返回 null
   select(rec, orient, category, k = 3) {
     const recBag = bag(recordText(rec));
     const ranked = this.items
@@ -83,7 +80,6 @@ export class Ranker {
     return { ...top, contrib, alternatives: ranked.slice(1, k) };
   }
 
-  // 绑定本签/本牌的面向说明（查表，不排序）
   note(rec, orient) {
     return this.notes.find(n => n.record_id === rec.id && (!n.orientation || n.orientation === orient)) || null;
   }

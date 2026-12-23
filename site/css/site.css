@@ -1,9 +1,3 @@
-/* VOICE   安静、轻盈：一张蓝金星图，仰观寰宇；结果像几张轻放在星图上的签纸
-   IDEA    天象图与签纸：淡蓝水彩、金箔圆点和细线轨道铺满全站，内容用半透明的珍珠白卡片托着，少框少线
-   PICTURE 原创底图 sky.svg（蓝色晕染 + 金线同心轨道 + 金箔圆）、首页珍珠蓝星图、抽签三器物、竖排签诗
-   COLOUR  底：淡天蓝 #EEF3F8；字：墨蓝 #1C2B44；主色：群青 #1F4B8C；点缀：金箔 #B8934A；朱印只给签号
-   TYPE    中文统一宋体（签文与特殊情况除外）；西文固定 Georgia 衬线；装饰格言（motto）用 Cormorant 花体
-   LAYOUT  首页标题与表单居中，两侧留白放音符与格言；结果三张签纸并排，窄屏纵排 */
 
 @font-face { font-family: "Cormorant"; src: url(../fonts/cormorant-600.woff2) format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
 @font-face { font-family: "Cormorant"; src: url(../fonts/cormorant-500i.woff2) format("woff2"); font-weight: 500; font-style: italic; font-display: swap; }
@@ -28,7 +22,7 @@
   --song: "Songti SC", "STSong", "Source Han Serif SC", "Noto Serif CJK SC", "Noto Serif SC", "SimSun", serif;
   --song-tc: "Songti TC", "Source Han Serif TC", "Noto Serif CJK TC", "Noto Serif TC", "PMingLiU", "Songti SC", serif;
   --mincho: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Source Han Serif JP", "Noto Serif CJK JP", "Noto Serif JP", serif;
-  --sans: var(--text); /* 統一：中文宋體、西文 Georgia 襯線；界面的「無襯線」角色取消 */
+  --sans: var(--text);
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light;
 }
@@ -40,7 +34,6 @@ body { margin: 0; background: var(--sky); color: var(--ink); font: 16px/1.7 var(
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--sky) url(sky.svg?v=11) center / cover no-repeat; pointer-events: none; }
 body[data-view="ask"]::before { background-image: url(sky.svg?v=12#night-sector); }
 main { flex: 1; }
-/* 会闪的星：白心十字星芒，金色的一部分；减少动态效果时静止 */
 .stars { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .stars i { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); opacity: var(--o); background: radial-gradient(circle, #fff 0 8%, rgba(255, 255, 255, .55) 16%, rgba(255, 255, 255, 0) 44%); filter: drop-shadow(0 0 2px rgba(120, 150, 200, .55)); animation: twinkle var(--d) ease-in-out var(--t) infinite; }
 .stars i::before, .stars i::after { content: ""; position: absolute; inset: 0; background: radial-gradient(closest-side, #fff, rgba(255, 255, 255, .85) 30%, rgba(255, 255, 255, 0)) center / 100% 12% no-repeat; }
@@ -63,13 +56,11 @@ input, select { font-family: inherit; }
 .nw { white-space: nowrap; }
 .fatal { margin: calc(var(--hdr) + 16px) 16px 16px; padding: 14px 18px; background: #fff4f1; color: #7a2a1f; border-radius: 14px; }
 
-/* ---------- 顶栏：不设底线，从底色渐隐到透明 ---------- */
 .top { position: fixed; top: 0; left: 0; right: 0; z-index: 20; height: calc(var(--hdr) + 18px); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px max(4vw, 16px) 0; background: linear-gradient(rgba(238, 243, 248, .94) 0%, rgba(238, 243, 248, .78) 55%, rgba(238, 243, 248, 0) 100%); pointer-events: none; }
 .top > * { pointer-events: auto; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ultra); text-decoration: none; font-family: var(--latin); font-weight: 600; font-size: 24px; letter-spacing: .03em; line-height: 1; min-height: 40px; }
 .brand-mark { width: 30px; height: 30px; color: var(--gold); flex: none; }
 .top nav { display: flex; gap: 2px; flex-wrap: wrap; margin-left: auto; }
-/* 背景音乐：顶栏右侧的音符按钮，默认不响 */
 .bgm-wrap { position: relative; display: flex; align-items: center; gap: 2px; margin-left: 4px; }
 .bgm { position: relative; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .72); color: var(--ultra); cursor: pointer; display: grid; place-items: center; box-shadow: 0 6px 18px -10px rgba(31, 75, 140, .5); transition: background .3s, box-shadow .3s; }
 .bgm svg { width: 20px; height: 20px; fill: currentColor; }
@@ -97,12 +88,10 @@ input, select { font-family: inherit; }
 .top nav a:hover { background: rgba(255, 255, 255, .7); }
 .top nav a[aria-current="page"] { background: rgba(255, 255, 255, .85); color: var(--ultra); box-shadow: 0 6px 18px -10px rgba(31, 75, 140, .5); }
 
-/* ---------- 视图 ---------- */
 .view { display: none; }
 .view.on { display: block; }
 .view.ask.on { display: grid; }
 
-/* ---------- 按钮与表单：圆角、填充、无硬边框 ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 26px; border-radius: 999px; border: 0; background: rgba(255, 255, 255, .72); color: var(--ultra); font-size: 16px; cursor: pointer; text-decoration: none; box-shadow: 0 10px 24px -16px rgba(31, 75, 140, .55); transition: transform .2s, box-shadow .2s, background .2s; }
 .btn:hover { transform: translateY(-1px); background: #fff; }
 .btn.primary { background: linear-gradient(135deg, #1f4b8c, #3a72b5); color: #fff; font-weight: 600; letter-spacing: .06em; box-shadow: 0 14px 28px -14px rgba(31, 75, 140, .8); }
@@ -159,9 +148,7 @@ textarea { resize: vertical; line-height: 1.55; font-family: var(--song); font-s
 input:focus, select:focus, textarea:focus { outline: none; box-shadow: inset 0 0 0 1px rgba(184, 147, 74, .8), 0 0 0 4px rgba(184, 147, 74, .18); }
 ::placeholder { color: rgba(83, 100, 128, .6); }
 
-/* ---------- 首页 ---------- */
 .ask { position: relative; isolation: isolate; overflow: hidden; min-height: 100svh; place-items: center; padding: calc(var(--hdr) + clamp(24px, 6vh, 64px)) max(5vw, 16px) clamp(64px, 12vh, 132px); }
-/* 以原画 1920 × 1080 为坐标系，星仪外框、挂钩保持静止。 */
 .ask::before { content:""; position:absolute; inset:0; z-index:-2; background:linear-gradient(#dae2f2, #faf4ee 38%, #edf0fa 70%, transparent); }
 .sky-art, .ask .stars { position:absolute; z-index:-1; pointer-events:none; }
 .sky-art {
@@ -194,7 +181,6 @@ input:focus, select:focus, textarea:focus { outline: none; box-shadow: inset 0 0
 }
 .sky-art::after { width:4%; left:18.95%; top:11.55%; }
 
-/* 沿原画金月内缘扫光，星心与两道水纹共用同一锚点。 */
 .moon-sheen {
   left:3.3854%; top:2.315%; width:16.146%; aspect-ratio:1;
   border-radius:50%; overflow:hidden;
@@ -208,7 +194,6 @@ input:focus, select:focus, textarea:focus { outline: none; box-shadow: inset 0 0
   opacity:0;
 }
 .star-core {
-  /* 原画中心的金色光线在此汇合，外缘渐隐以接上原有笔触。 */
   left:18.98%; top:11.53%; width:1.77%; aspect-ratio:1;
   transform:translate(-50%,-50%);
   background:
@@ -281,14 +266,12 @@ input:focus, select:focus, textarea:focus { outline: none; box-shadow: inset 0 0
 #ask-form {position:relative;isolation:isolate;text-align:left;padding:clamp(52px,6.4vw,80px)}
 .date-row { display: grid; grid-template-columns: auto minmax(0, 148px) minmax(0, 1fr); align-items: center; gap: 10px 22px; margin-bottom: 8px; font-size: 13px; color: var(--ink-2); }
 .lunar { font-family: var(--song); color: var(--gold-ink); font-size: 13px; }
-/* 今日黄历：节气、值宿、宜忌（与农历同列右侧） */
 .date-meta { display: grid; gap: 4px; min-width: 0; white-space: nowrap; }
 .yd { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; font-family: var(--song); font-size: 13px; color: var(--ink-2); }
 .almanac:empty { display: none; }
 .alm-k { color: var(--gold-ink); letter-spacing: .06em; }
 .alm i { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 4px; font-style: normal; font-size: 12px; color: #fbf6ec; background: var(--seal); vertical-align: 1px; }
 .alm.ji i { background: var(--ink); }
-/* 生辰命盘 */
 .mingpan { grid-column: 1 / -1; padding: 14px 16px 10px; border-radius: 16px; background: linear-gradient(160deg, rgba(255, 252, 244, .92), rgba(246, 239, 222, .8)); box-shadow: inset 0 0 0 1px rgba(184, 147, 74, .28), 0 10px 24px -18px rgba(120, 90, 30, .6); font-family: var(--song); }
 .mingpan.reveal { animation: ink-in .7s ease-out; }
 @keyframes ink-in { from { opacity: 0; filter: blur(3px); transform: translateY(4px); } }
@@ -312,7 +295,6 @@ input:focus, select:focus, textarea:focus { outline: none; box-shadow: inset 0 0
 .more-grid .check { display: flex; align-items: center; gap: 8px; align-self: end; min-height: 46px; }
 .check input { width: 20px; min-height: 20px; height: 20px; accent-color: var(--ultra); box-shadow: none; }
 .aside { margin: 18px 0 0; }
-/* 浮动音符：蓝色渐变的大音符带金光，小音符缓缓上飘；音乐开着时飘得更快、光更亮 */
 .notes-bg { position: fixed; z-index: -1; right: 5vw; bottom: 9vh; width: 250px; height: 230px; pointer-events: none; }
 .nb-cluster { position: relative; width: 100%; height: 100%; }
 .nb-halo { position: absolute; left: 50%; top: 50%; width: 190px; height: 190px; margin: -95px 0 0 -95px; border-radius: 50%; background: radial-gradient(circle, rgba(246, 222, 160, .55), rgba(232, 196, 110, .18) 45%, transparent 70%); animation: halo 5s ease-in-out infinite alternate; }
@@ -327,12 +309,10 @@ body.bgm-on .nb-s { animation-duration: 5s; }
 body.bgm-on .nb-halo { animation-duration: 1.6s; }
 body.bgm-on .nb-big { filter: drop-shadow(0 0 8px rgba(255, 240, 190, 1)) drop-shadow(0 0 26px rgba(232, 190, 100, .9)); }
 
-/* 格言 */
 .motto { font-family: var(--latin); font-style: italic; font-weight: 500; font-size: clamp(26px, 2.6vw, 38px); line-height: 1.1; color: var(--gold-ink); margin: 28px 0 0; letter-spacing: .01em; }
 .motto span { display: block; margin-top: 6px; font-family: var(--song); font-style: normal; font-size: 14px; letter-spacing: .3em; color: var(--ink-2); }
 .motto-hero { position: absolute; left: max(5vw, 16px); bottom: clamp(28px, 9vh, 96px); margin: 0; font-size: clamp(36px, 4.4vw, 64px); }
 
-/* ---------- 抽签仪式 ---------- */
 .draw { min-height: 100svh; padding: calc(var(--hdr) + clamp(24px, 5vh, 56px)) max(5vw, 16px) 64px; text-align: center; }
 .draw h2 { font-size: clamp(30px, 4vw, 44px); letter-spacing: .14em; color: var(--ink); }
 .echo { font-family: var(--song); color: var(--ink-2); font-size: 18px; margin: 10px auto 0; max-width: 36em; }
@@ -345,7 +325,6 @@ body.bgm-on .nb-big { filter: drop-shadow(0 0 8px rgba(255, 240, 190, 1)) drop-s
 .rite-cap { font-family: var(--song); font-size: 18px; color: var(--ink); }
 .rite-cap small { display: block; font-family: var(--sans); font-size: 13px; color: var(--ink-2); }
 .rite.tube .rite-stage:has(.cn-pick) { z-index:2; }
-/* 签系独立悬在筒右，签筒与签纸共用中轴。 */
 .cn-pick { position:absolute; z-index:5; left:calc(50% + clamp(54px, 6.4vw, 86px)); top:50%; transform:translateY(-50%); }
 .cn-pick summary, .cn-pick-menu {
   background:linear-gradient(115deg,#fffef9,#fff4dc); border:1px solid #b88d50;
@@ -381,7 +360,6 @@ body.bgm-on .nb-big { filter: drop-shadow(0 0 8px rgba(255, 240, 190, 1)) drop-s
 @keyframes shake { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
 
 
-/* 揭签与结果共用一片星幕。光点留在卡片和交互层下方。 */
 .starlight { display: block; position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 .draw .rite-obj { position: relative; isolation: isolate; --glow-rgb: 235, 171, 108; }
 .draw .rite.box .rite-obj { --glow-rgb: 254, 214, 149; }
@@ -423,7 +401,6 @@ body.bgm-on .nb-big { filter: drop-shadow(0 0 8px rgba(255, 240, 190, 1)) drop-s
 
 
 .result .compare:empty { display: none; }
-/* 星轨收拢后，签纸与牌从器物中升起，再展开正面。 */
 .rite-stage {
   --card-light: 255, 209, 139;
   --card-edge: #e9bd7d;
@@ -622,7 +599,6 @@ body.bgm-on .nb-big { filter: drop-shadow(0 0 8px rgba(255, 240, 190, 1)) drop-s
   .reveal-back span { font-size: 19px; }
 }
 
-/* ---------- 结果 ---------- */
 .result { padding: calc(var(--hdr) + clamp(20px, 4vh, 44px)) max(4vw, 16px) 56px; }
 .r-head { max-width: 1240px; margin: 0 auto 26px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 32px; align-items: end; }
 .r-label { margin: 0 0 4px; font-size: 13px; color: var(--gold-ink); letter-spacing: .08em; }
@@ -692,7 +668,6 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .rack-line { max-width: 1240px; margin: 26px auto 0; text-align: center; font-size: 15px; }
 .rack-line:empty { display: none; }
 
-/* ---------- 记录 ---------- */
 .btn.sm-text { min-height: 40px; padding: 0 18px; font-size: 14px; letter-spacing: .02em; }
 .btn.ghost { background: rgba(255, 255, 255, .42); }
 .muted { color: var(--ink-2); }
@@ -732,7 +707,6 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .hist-empty { text-align: center; padding: 64px 16px; margin-top: 24px; background: var(--pearl); border-radius: var(--radius); box-shadow: var(--shadow); }
 .hist-empty p { font-family: var(--song); font-size: 18px; margin: 0 0 18px; color: var(--ink); }
 
-/* ---------- 签架（记录页右栏）：晨湖前的鸟居，四道草绳，系着折好的签纸 ---------- */
 .hist-rack { position: sticky; top: calc(var(--hdr) + 24px); scroll-margin-top: calc(var(--hdr) + 24px); margin-top: 20px; padding: 18px 18px 20px; border-radius: 28px; background: var(--pearl-2); box-shadow: var(--shadow); display: grid; gap: 14px; }
 .rk-head { align-items: center; }
 .rk-head h3 { font-size: 22px; color: var(--ink); }
@@ -748,7 +722,6 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
   mask-composite: intersect;
 }
 .rk-frame svg { filter: drop-shadow(0 2px 2px #61381c30); }
-/* 御神签折结位于纸高的 21%，与系绳的落点重合。 */
 .knot {
   position:absolute; width:4.4%; height:12%; margin:-1.68% 0 0 -2.2%;
   border:0; padding:0; cursor:pointer; background:none;
@@ -782,7 +755,6 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .rk-detail .poem { margin: 14px auto; font-size: 21px; }
 .rk-detail .actions { align-items: center; margin-top: 12px; }
 
-/* ---------- 探索 ---------- */
 .explore { padding: calc(var(--hdr) + clamp(14px, 3vh, 32px)) 0 40px; }
 .ex-credit { flex: none; margin: 0; padding: 10px 16px 0; text-align: center; font: 500 12.5px/1.6 var(--song); letter-spacing: .12em; white-space: nowrap; color: #5c4d78; text-shadow: 0 1px 1px #fff, 0 0 6px #fff; }
 @media (max-width: 380px) { .ex-credit { font-size: 11.5px; letter-spacing: .06em; } }
@@ -800,7 +772,6 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .ex-var-in { min-height: min(76svh, 760px); background: var(--pearl); border-radius: 28px; box-shadow: var(--shadow); padding: clamp(20px, 3vw, 40px); overflow: auto; }
 .stage { position: relative; padding: 24px; display: grid; grid-template-rows: auto 1fr; gap: 10px; }
 .stage h3 { font-size: 22px; color: var(--ink); }
-/* 面板标题与视图切换同一行 */
 .ex-head { display: flex; justify-content: space-between; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
 .ex-switch { position: relative; z-index: 2; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .78); box-shadow: 0 6px 18px -12px rgba(31, 75, 140, .5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .ex-switch button { min-height: 32px; padding: 0 16px; border: 0; border-radius: 999px; background: none; cursor: pointer; font-family: var(--song); font-size: 14.5px; color: var(--ink); white-space: nowrap; }
@@ -817,7 +788,6 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .arc { fill: none; stroke: rgba(184, 147, 74, .6); stroke-width: 1; }
 .pin { fill: var(--azure); opacity: .7; }
 .mk { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; color: var(--ink); }
-/* 点位做成白心金环的地图钉，和背景里的金属球区分开 */
 .mk .d { width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3.5px #c9a257, 0 4px 10px 2px rgba(31, 75, 140, .3); transition: transform .2s; }
 .mk:hover .d { transform: scale(1.2); }
 .mk.sel .d { background: #fff; box-shadow: 0 0 0 4px var(--ultra), 0 0 0 8px rgba(255, 255, 255, .75), 0 4px 12px 4px rgba(31, 75, 140, .3); }
@@ -831,12 +801,10 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .info-head .mini .km { left: 6%; bottom: 10%; font-size: 11px; }
 .info-head .mk.num .d { width: 20px; height: 20px; font-size: 11px; }
 .ex-cn-in { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
-/* 中国：标准地图整幅显示，像一张铺在星图上的纸 */
 .cn-map { background: #fff; border-radius: 14px; box-shadow: 0 18px 40px -26px rgba(31, 75, 140, .5); overflow: hidden; }
 .cn-map img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .cn-map .mk .l { padding: 1px 10px 2px; border-radius: 999px; background: rgba(255, 255, 255, .92); box-shadow: 0 4px 12px -6px rgba(31, 75, 140, .6); text-shadow: none; font-size: 15px; }
 .cn-map .mk.sel .l { background: var(--ultra); color: #fff; }
-/* 日本：暮樱与鸟居做底，地图浮在一层薄雾上，列表用磨砂卡片 */
 .ex-jp-in { background: #ebe7da url(../assets/bg/torii-yugure.webp?v=2) left center / cover no-repeat; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .ex-jp-in .stage::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse 60% 44% at 80% 60%, rgba(250, 252, 247, .36), rgba(250, 252, 247, .12) 62%, rgba(250, 252, 247, 0) 100%); }
 .ex-jp-in .stage > * { position: relative; z-index: 1; }
@@ -862,13 +830,11 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .lookup input { max-width: 96px; }
 .lookup-out { margin-top: 10px; font-size: 15px; }
 .lookup-out .lines { font-family: var(--mincho); font-size: 19px; color: var(--ink); }
-/* 用上下 auto 外边距居中：内容比面板高时从顶部开始、可以滚动，不会像 align-content:center 那样把顶部挤出可视区 */
 .tarot-stage { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 16px; text-align: center; min-height: min(76svh, 760px); }
 .tarot-stage > :first-child { margin-top: auto; }
 .tarot-stage > :last-child { margin-bottom: auto; }
 .tarot-stage h3 { font-size: clamp(24px, 3vw, 32px); color: var(--ink); }
 .tarot-stage .motto { margin-top: 6px; }
-/* A scattered stack gathers beneath the card as it is drawn. */
 .tarot-deck {
   --deck-unit: 1px;
   position: relative;
@@ -930,7 +896,6 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .tarot-result .slip { animation: rise .6s ease-out; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 
-/* ---------- 异文 ---------- */
 .variants { padding: calc(var(--hdr) + clamp(20px, 4vh, 44px)) max(4vw, 16px) 56px; max-width: 1320px; margin: 0 auto; }
 .var-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 40px; align-items: end; margin-bottom: 26px; }
 .var-head h2 { font-size: clamp(28px, 3.6vw, 42px); line-height: 1.15; color: var(--ink); text-wrap: balance; }
@@ -997,7 +962,6 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .notes summary { cursor: pointer; color: var(--ultra); }
 .notes ol { padding-left: 1.4em; margin: 8px 0 0; }
 
-/* ---------- 来源 ---------- */
 .sources { padding: calc(var(--hdr) + clamp(20px, 4vh, 44px)) max(4vw, 16px) 56px; max-width: 1060px; margin: 0 auto; }
 .sources h2 { font-size: clamp(28px, 3.4vw, 40px); margin-bottom: 14px; color: var(--ink); }
 .sources h3 { font-size: 21px; margin: 30px 0 10px; color: var(--ultra); }
@@ -1005,7 +969,6 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .sources .tbl-wrap { background: var(--pearl); border-radius: 18px; padding: 6px; }
 .sources code { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
 
-/* ---------- 页脚 ---------- */
 .foot { padding: 28px max(4vw, 16px) 34px; text-align: center; font-size: 14px; color: var(--ink-2); }
 .foot p { margin: 2px 0; }
 .foot-name { font-family: var(--latin); font-weight: 600; font-size: 18px; color: var(--ultra); }
@@ -1013,7 +976,6 @@ tbody th { font-weight: 600; color: var(--gold-ink); white-space: nowrap; font-s
 .foot-motto span { margin-left: 10px; font-family: var(--song); font-style: normal; font-size: 13px; letter-spacing: .2em; color: var(--ink-2); }
 body[data-view="explore"] .foot, body[data-view="variants"] .foot { display: none; }
 
-/* ---------- 宽屏：探索页与异文页固定在一屏内，只有右侧列表自己滚动 ---------- */
 @media (min-width: 901px) {
   body[data-view="explore"] { height: 100svh; overflow: hidden; }
   .explore.on { display: flex; flex-direction: column; height: 100svh; padding-bottom: clamp(16px, 3vh, 28px); }
@@ -1027,7 +989,6 @@ body[data-view="explore"] .foot, body[data-view="variants"] .foot { display: non
   .chart-box .chart { width: min(100cqw, 100cqh * var(--ar)); }
   .info { max-height: none; min-height: 0; }
   .tarot-stage { min-height: 0; height: 100%; overflow-y: auto; padding: 20px 16px; gap: 10px; }
-  /* 探索页翻出的牌：牌面在左、解读在右，整张签纸放得进一屏 */
   .tarot-result { width: min(880px, 100%); }
   .tarot-result .slip { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 36px; align-items: start; }
   .tarot-result .slip-head { grid-column: 1 / -1; }
@@ -1042,7 +1003,6 @@ body[data-view="explore"] .foot, body[data-view="variants"] .foot { display: non
   .waffle-wrap { width: min(46vw, max(360px, calc(100svh - 320px))); }
 }
 
-/* ---------- 窄屏 ---------- */
 @media (max-width: 900px) {
   .ex-cn-in, .ex-jp-in { grid-template-columns: 1fr; }
   .hist-cols { grid-template-columns: minmax(0, 1fr); gap: 0; }
@@ -1100,7 +1060,6 @@ body[data-view="explore"] .foot, body[data-view="variants"] .foot { display: non
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
-/* 盖孔位于画幅中线、距顶约 7%，签枝以孔口为轴。 */
 .omikuji-case { position: relative; display: block; height: 176px; aspect-ratio: 2/3; transform-origin: 50% 78%; }
 .rite-obj .omikuji-case img { display: block; width: 100%; height: 100%; }
 .omikuji-stick { position: absolute; bottom: 93%; left: 48%; width: 4%; height: 31%; border-radius: 2px;
@@ -1157,7 +1116,6 @@ body[data-view="explore"] .foot, body[data-view="variants"] .foot { display: non
   .ex-jp-in .chart-box { padding-left: 31%; }
 }
 
-/* 三路签面 */
 .draw .rite-obj::before,.draw .rite-obj::after,.draw .rite-stage::before,.draw .rite-stage::after,
 .draw .reveal-front::before,.draw .reveal-front::after {content:none}
 .draw .rite-obj img {filter:drop-shadow(0 8px 8px #17101c42)}
@@ -1228,7 +1186,6 @@ body[data-view="explore"] .foot, body[data-view="variants"] .foot { display: non
   .draw .rite * {animation:none!important;transition:none!important}
 }
 
-/* 解读与对照表的基础排版 */
 .result .slip,.tarot-result .slip,.result .compare,.result .compare tr,
 .result :is(.chip,.tag,.btn,.badge,.orient,.basis dl),.tarot-result :is(.tag,.orient,.basis dl) {
   background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none
@@ -1296,7 +1253,6 @@ body[data-view="explore"] .foot, body[data-view="variants"] .foot { display: non
 .result .slip-head{align-items:baseline}
 .result .slip-head b{white-space:nowrap}
 
-/* 蓝金星幕贯穿抽签、解签，墨色正文下收淡深蓝角落。 */
 body[data-view="result"]::before {opacity:.72}
 body[data-view="result"] .starlight {opacity:.48}
 .result .compare:not(:empty) {
@@ -1320,7 +1276,6 @@ body[data-view="result"] .starlight {opacity:.48}
   .result .compare:not(:empty)::before {inset:-2% -3%}
   .result .compare:not(:empty) {margin-block:48px 32px;padding:38px 13px}
 }
-/* 摇签前后使用同一幅蓝金星图 */
 body[data-view="draw"]::before {
   content:"";display:block;opacity:1;background:#eaf1f8 url(sky.svg?v=11) center/cover no-repeat;
 }
@@ -1370,7 +1325,6 @@ body[data-view="draw"] .starlight {opacity:.54}
   .ex-cn-in {background-size:100% auto;background-repeat:no-repeat}
   .ex-cn-in .stage {background:linear-gradient(#fff4dd88,transparent)}
 }
-/* 月牙烫金，牌面只在受光侧提亮 */
 .draw .deck-card,.ex-tarot-in .deck-card,.ex-tarot-in .back,.draw .rite.deck .reveal-back {
   background:#24355e url(luna.svg?v=3) center/100% 100% no-repeat;
   border:0;border-radius:7% / 4.3%;
@@ -1392,7 +1346,6 @@ body[data-view="draw"] .starlight {opacity:.54}
 @media(max-width:600px){.ex-tarot-in .spread{gap:8px}.ex-tarot-in .back{width:min(24vw,110px)}}
 .deck-btn .tarot-deck .deck-card {rotate:x 10deg}
 
-/* 全站透明顶栏 */
 .top {
   --ultra:#514e8c;
 }
@@ -1406,7 +1359,6 @@ body[data-view="draw"] .starlight {opacity:.54}
   background:linear-gradient(105deg,#4669a0,#6d539c);background-clip:text;-webkit-background-clip:text;color:transparent;
 }
 
-/* 全站共用透明导航，柔光仅沿字形展开。 */
 body[data-view] {
   --letter-light:0 1px 1px #fff, 0 0 3px #fff, 0 0 6px #fffefa, 0 0 11px #f2f6ff;
 }
@@ -1462,7 +1414,6 @@ body[data-view] .top nav a[aria-current="page"] {
   background:#ffffffce;box-shadow:inset 0 0 0 1px #8176b3,0 0 0 3px #938aca38;
 }
 
-/* 纸头与纸尾等比保留，只拉长中段。签纸内宽为全宽的 80%。 */
 .paper-cn, .slip-cn { --sheet: url(../assets/deco/fortune-cn.webp?v=2); }
 .paper-jp, .slip-jp { --sheet: url(../assets/deco/fortune-jp.webp); }
 .slip-tarot { --sheet: url(../assets/deco/fortune-tarot.webp); }
@@ -1527,7 +1478,6 @@ body[data-view] .top nav a[aria-current="page"] {
 .result .basis summary { color:var(--dye); }
 .result .basis dl { grid-template-columns:minmax(0,1fr); }
 .result .slip-foot { justify-content:center; }
-/* 织纹单独铺在纸心，展开出处时花纹和两端画幅都保持原比例。 */
 .result .slip::after {
   content:"";
   position:absolute;
@@ -1567,7 +1517,6 @@ body[data-view] .top nav a[aria-current="page"] {
 .result .slip-tarot .basis a { color:#ffe1a3; }
 .result .slip-tarot::after { mix-blend-mode:soft-light; opacity:.28; }
 
-/* 三签并列时，共享标题、签面、解读、行动、出处和尾注六行。 */
 @media (min-width:850px) {
   .result .slips:not(.one) {
     --sheet-gap:clamp(10px,2vw,30px);
@@ -1577,7 +1526,6 @@ body[data-view] .top nav a[aria-current="page"] {
   }
   .result .slips:not(.one) > .slip {
     display:grid;
-    /* 每张签纸正文宽度的百分之一 */
     --paper-unit:calc((100cqw - 2 * var(--sheet-gap)) * .8 / 300);
     grid-row:span 6;
     grid-template-rows:subgrid;
@@ -1587,7 +1535,6 @@ body[data-view] .top nav a[aria-current="page"] {
   .result .slip-head { justify-content:flex-start; }
 }
 .result .slip-jp::after { opacity:.25; }
-/* Home score */
 @font-face {font-family:Unifraktur;src:url(../fonts/UnifrakturMaguntia.ttf) format("truetype");font-display:swap}
 body[data-view="ask"] {height:100dvh;min-height:0;overflow:hidden}
 .view.ask.on {
@@ -1605,7 +1552,6 @@ body[data-view="ask"] {height:100dvh;min-height:0;overflow:hidden}
 .ask-title-en::before {content:"";display:inline-block;vertical-align:middle;width:clamp(28px,4vw,64px);height:1px;background:linear-gradient(90deg,transparent,#b49055,var(--ultra));margin-right:10px}
 .ask-title-en strong,.ask .motto-hero {font:400 clamp(27px,4.5dvh,44px)/1.18 Unifraktur,var(--latin);letter-spacing:0;text-shadow:0 1px 1px white,0 3px 9px #64539426}
 .ask-title-en strong {vertical-align:middle}
-/* Repeat the rose-gold reflection at 8%, 50% and 92% of each line. */
 @supports (background-clip: text) or (-webkit-background-clip: text) {
   @media screen and (forced-colors: none) {
     #ask-title > span:not(.ask-title-en) {
@@ -1629,7 +1575,6 @@ body[data-view="ask"] {height:100dvh;min-height:0;overflow:hidden}
 .notes-bg {position:fixed;z-index:2;pointer-events:none;right:2vw;bottom:4vh;width:min(25vw,360px);height:auto;aspect-ratio:32/27;transform:none;opacity:1;background:url(../assets/deco/morandi-melody.webp) center/auto 74% no-repeat;opacity:.92;transition:opacity .22s,filter .22s ease-out}
 .notes-bg .nb-big {position:absolute;inset:15% 32% 16% 25%;width:auto;height:auto;margin:0;min-width:44px;min-height:44px}
 body.bgm-on .notes-bg {opacity:1}
-/* The watercolor is on the wrapper, the music control is its child. */
 .notes-bg {
   --note-glow: saturate(1.16) drop-shadow(0 0 3px #ffffffed) drop-shadow(0 0 9px #8673d7af);
 }
@@ -1694,12 +1639,10 @@ body.bgm-on .notes-bg {opacity:1}
 @media (min-height:780px) and (max-width:600px) {
   .ask-col {padding-bottom:24px}
 }
-/* Lunar stationery */
 .ask #ask-form {
   --frame-size: 126px 133px 105px;
   --frame-bleed: -32px -45px -24px;
 }
-/* Keep the pearlescent folds beneath the artwork. Fade out all four edges. */
 .ask #ask-form::before {
   inset: -5px -22px -5px;
   mask-image: linear-gradient(to right, transparent, black 9%, black 91%, transparent),
@@ -1748,7 +1691,6 @@ body.bgm-on .notes-bg {opacity:1}
   .ask .notes-bg {bottom:-4px}
 }
 
-/* 首页金框随内容增高，上下各保留 1/9，给星芒留出余量。 */
 .ask .ask-col {width:min(786px,100%);padding-inline:min(7vw,52px)}
 .ask #ask-form {
   display:grid;
@@ -1822,7 +1764,6 @@ body.bgm-on .notes-bg {opacity:1}
 }
 .sources ul.credits { margin: 6px 0 0; padding-left: 1.2em; font-size: 14px; }
 
-/* ---------- 手机与触屏：去掉毛玻璃和常驻装饰动画，滚动与点按更顺 ---------- */
 @media (max-width: 900px), (hover: none) {
   *, *::before, *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   .stars i { filter: none; }
@@ -1835,10 +1776,8 @@ body.bgm-on .notes-bg {opacity:1}
   .hist-rack { max-height: calc(100svh - var(--hdr) - 48px); overflow-y: auto; }
 }
 
-/* 站名「玄枢与算」用宋体 */
 .brand .brand-zh { font-family: var(--song); font-weight: 700; letter-spacing: .14em; font-size: .92em; }
 
-/* ---------- 签库 ---------- */
 .sources .ar-lead { margin: 0 0 18px; }
 .ar-sets { display: grid; gap: 12px; margin-bottom: 26px; }
 .ar-region { display: grid; grid-template-columns: 5.5em 1fr; gap: 10px; align-items: start; }

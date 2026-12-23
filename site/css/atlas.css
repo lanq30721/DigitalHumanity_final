@@ -1,4 +1,3 @@
-/* 标准地图只叠加可选地名与引线。 */
 #ex-cn .stage{grid-template-rows:auto minmax(0,1fr) auto;gap:12px}
 #ex-cn .stage::after{pointer-events:none}
 #ex-cn .cn-map{container-type:inline-size}

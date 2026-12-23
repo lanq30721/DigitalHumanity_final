@@ -1,6 +1,4 @@
-/* 签上春秋 */
 #ex-var { --jade:#24645f;
-  /* 签诗文化里的主按钮用小标题的幽绿，不用全站的夜蓝 */
   --jade-btn:radial-gradient(ellipse at 46% 110%,#4d8a7c,transparent 70%),linear-gradient(120deg,#123c38,#24645f 56%,#1a4743); --bronze:#885e27; --line:#b3925c55; --gutter:clamp(20px,3vw,54px);
   padding:0; background:#fffdf7f5; border:1px solid #fff; border-radius:20px; scrollbar-color:#bfab84 transparent; scrollbar-width:thin; }
 .dh-header { display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px var(--gutter);
@@ -30,7 +28,6 @@
 .dh-label {font-size:14px;color:var(--bronze);letter-spacing:.12em;display:flex;align-items:center;gap:15px;margin:12px 0}
 .dh-label:after {content:"";flex:1;height:1px;background:var(--line)}
 .dh-keys {gap:3px 16px;margin-block:4px}
-/* Gephi 全图：左图右注 */
 .dh-gephi {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);gap:clamp(18px,3vw,44px);align-items:center;margin:26px 0 0;padding-top:20px;border-top:1px solid var(--line)}
 .dh-gephi a {display:block;background:#fff;border-radius:10px;box-shadow:0 6px 22px #3a2a1418;overflow:hidden;cursor:zoom-in}
 .dh-gephi img {display:block;width:100%;height:auto;aspect-ratio:1}
@@ -39,7 +36,6 @@
 .dh-swatch li {display:grid;grid-template-columns:14px 1fr;gap:10px;align-items:start;font-size:15px;color:#2b3a48}
 .dh-swatch i {width:14px;height:14px;border-radius:50%;margin-top:4px;background:var(--c);box-shadow:inset 0 0 0 1px #0000001f}
 .dh-swatch small {display:block;color:#6a7480;font-size:13px}
-/* 判词分布：五根签条并立，签条本体按比例分色 */
 .dh-slips {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 1px repeat(2,minmax(0,1fr));gap:6px clamp(8px,1.4vw,20px);margin-top:8px}
 .dh-slips>.dh-label {grid-row:1;grid-column:1/4;margin:4px 0 14px}
 .dh-slips>i+.dh-label {grid-column:5/7}
@@ -49,7 +45,6 @@
 #ex-var .dh-stick button {flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr var(--w,20px) 1fr;align-items:center;gap:8px;padding:0;
   text-align:left;font-size:12.5px;color:#5a6472;white-space:nowrap;border-radius:0}
 .dh-stick i {grid-column:2;align-self:stretch;background:var(--c);transition:filter .2s}
-/* 签条着色：中国青绿、明黄金、朱红；日本青竹、山吹、紅梅。左右一道光，像一根圆签 */
 .dh-stick [data-c] i {--rod:linear-gradient(90deg,#ffffff2a,#ffffff0d 35%,#fff0 60%,#0000001f)}
 .dh-slip.cn [data-c="0"] i {background:var(--rod),linear-gradient(180deg,#2c5670,#3c7484 45%,#6f9f88)}
 .dh-slip.cn [data-c="1"] i {background:var(--rod),linear-gradient(180deg,#f1dda2,#e0bf63 50%,#b8924c)}
@@ -183,7 +178,6 @@
   #ex-var .dh-turn button {width:24px}
 }
 
-/* 吉凶与人事 */
 .dd-legend {display:flex;gap:18px;font-size:14px;color:#445569;margin-block:6px 2px}
 .dd-legend i {display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:-1px}
 .dd-row {display:grid;grid-template-columns:9em 1fr;gap:10px;align-items:center;padding-block:10px;border-bottom:1px solid var(--line)}
@@ -202,7 +196,6 @@
 .dd-table th:first-child {font-weight:600}
 @media (max-width:760px){.dd-row{grid-template-columns:6.5em 1fr}.dd-row>b small{display:none}}
 
-/* 判词分布 · 用其中，执两端 */
 .dh-shape {margin:0 0 34px;padding-bottom:26px;border-bottom:1px solid var(--line)}
 .sh-head h3 {font-size:clamp(24px,2.2vw,34px);letter-spacing:.12em;color:var(--jade)}
 .sh-head p {max-width:52em}
@@ -228,7 +221,6 @@
   .sh-row {grid-template-columns:repeat(3,minmax(0,1fr))}.sh-lab {display:none}
 }
 
-/* 跨本寻句 · 方法探索：藏起签号以后 */
 .dh-rt {margin:34px 0 10px;padding-top:6px;border-top:1px solid var(--line)}
 #dh-body .dh-rt h4 {margin-top:22px}
 .dh-lists-h {margin-top:34px}
@@ -271,7 +263,6 @@
   .rt-pair {padding:12px}
 }
 
-/* 章节跳转与签诗翻页 */
 #ex-var .dh-coda .dh-keys {gap:10px;align-items:stretch}
 #main #ex-var :is(.dh-coda button,:where(#dh-body) button[data-dh="pair"]) {
   display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;

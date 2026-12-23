@@ -1,4 +1,3 @@
-// Decorative star rain for the ceremony and its result.
 const palette = ['255,247,226', '255,211,142', '180,217,255', '222,194,255', '144,232,237'];
 const random = Math.random;
 const TAU = Math.PI * 2;

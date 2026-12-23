@@ -1,4 +1,3 @@
-// 原画的星仪只露出一角。以轴心为原点，镜像补齐内轮，保留外侧金框。
 const art = document.querySelector('.sky-art');
 const hero = new Image();
 hero.onload = () => {

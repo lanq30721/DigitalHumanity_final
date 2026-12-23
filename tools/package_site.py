@@ -1,4 +1,3 @@
-"""By default stage Pages in dist/mobile. --mini output.zip needs Node and sharp."""
 import argparse
 import json
 import os
@@ -13,12 +12,10 @@ root = Path(__file__).resolve().parents[1]
 site = root / 'site'
 dest = root / 'dist'
 extensions = {'.m4a','.svg','.jpg','.webp','.json','.html','.css','.js','.ttf','.woff2','.txt','.png','.woff','.otf','.geojson'}
-# 和 oracle.js 保持一致，只发布当前动效会请求的图层。
 oracle_art = {'astral','water','polaris','crest','gold','blue','twins'}
 
 
 def mini_text(text):
-    # Only strip outbound anchors, never the hash routes or text in source tables.
     text = re.sub(r'<p class="(?:item )?src"[^>]*>.*?</p>', '', text)
     text = re.sub(r'<dt>出处</dt><dd><a [^>]+>.*?</a></dd>', '', text)
     text = re.sub(r'\$\{e\.url \|\| \(e\.sources && e\.sources\.length\).*?</footer>.*? : \'\'\}', '', text)
@@ -31,7 +28,6 @@ def mini_text(text):
 
 
 def mini_tracks():
-    # 手机短版里标了 "mini": false 的（首页那首）只给手机网页，小工具首页仍用合成的风铃
     tracks = json.loads((site/'data/music.json').read_text())['tracks']
     return [t for t in tracks if t.get('mobile') and t.get('mini',True)]
 
@@ -45,14 +41,12 @@ def stage_site(stage, mini):
             continue
         if rel.parts[:2] == ('assets','fortune'):
             continue
-        # 完整配乐 67 MB 放不进 10 MB 的小红书包：小工具只带 assets/audio/lite 里的手机短版，网页端全部发布
         if mini and rel.parts[:2] == ('assets','audio') and rel.as_posix() not in mini_audio:
             continue
         if rel.parent == Path('assets/oracle') and rel.stem not in oracle_art:
             continue
         if f.suffix not in extensions:
             raise ValueError(f'检查发布文件类型 {rel}')
-        # 小工具沿用系统楷体，避免地图专用字库超出 10 MB；网页版保留文楷。
         if mini and rel.as_posix() in ('fonts/map-wenkai.woff2', 'fonts/map-wenkai-OFL.txt'):
             continue
         if mini and f.suffix == '.txt':
@@ -60,7 +54,6 @@ def stage_site(stage, mini):
             continue
         if f.name == ('UnifrakturMaguntia.ttf' if mini else 'UnifrakturMaguntia.woff'):
             continue
-        # mini.css 只给小红书小工具：顶部安全区、胶囊、Home 指示条。网页端不发布它。
         if rel.as_posix() == 'css/mini.css' and not mini:
             continue
         target = stage / rel
@@ -102,7 +95,6 @@ def build(output):
                 for f in sorted(files):
                     z.write(f, f.relative_to(stage).as_posix())
             return
-        # Keep original resolution and external citations on Pages.
         target = dest / 'mobile'
         if target.exists():
             if not (target/'.site-build').exists():

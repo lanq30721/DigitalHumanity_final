@@ -1,6 +1,4 @@
-/* ---------- 谶录：标题并入导航栏；签架全屏；签迎风而动 ---------- */
 
-/* 标题「谶录」与「记录 / 签架」切换，和顶栏导航同一行、同一高度 */
 .history .hist-bar {
   position: fixed; z-index: 21; top: 14px; left: 50%; transform: translateX(-50%);
   display: flex; align-items: center; gap: 18px; height: 40px; margin: 0;
@@ -16,12 +14,10 @@
 }
 .history.on { padding-top: calc(var(--hdr) + 22px); }
 
-/* 窄一点的电脑屏：中间放不下，就紧跟在站标后面，暂收起站名文字 */
 @media (min-width: 850px) and (max-width: 1179px) {
   body[data-view="history"] .top .brand-zh { display: none; }
   .history .hist-bar { left: calc(max(4vw, 16px) + 48px); transform: none; }
 }
-/* 手机：切换按钮本就不显示，标题放在站标旁 */
 @media (max-width: 849px) {
   .history .hist-bar { left: calc(max(4vw, 16px) + 34px); transform: none; top: 12px; }
   .history .hist-bar #hist-title { font-size: 22px; letter-spacing: .12em; text-indent: 0; }
@@ -30,7 +26,6 @@
   .history .hist-bar { top: 14px; }
 }
 
-/* 签架：铺满整个窗口。鸟居完整保留，两侧和顶上用同一张画的柔化放大版补满 */
 @media (min-width: 850px) {
   body[data-view="history"][data-journal="rack"] { overflow: hidden; }
   body[data-journal="rack"] .history.on { min-height: 100svh; }
@@ -59,7 +54,6 @@
     -webkit-mask-composite: source-in; mask-composite: intersect;
   }
 
-  /* 架上计数、清空：左上角一枚小玻璃签牌 */
   body[data-journal="rack"] #rack-panel .rk-head {
     position: absolute; z-index: 2; left: max(4vw, 16px); top: calc(var(--hdr) + 22px);
     padding: 10px 18px; border-radius: 16px; gap: 6px 18px;
@@ -69,7 +63,6 @@
   body[data-journal="rack"] #rk-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   body[data-journal="rack"] #rack-panel .rk-sub { margin: 0; }
 
-  /* 选中的签：右下角浮出签文；未选中时收起，只留画面 */
   body[data-journal="rack"] #rack-panel .rk-detail {
     position: absolute; z-index: 2; right: max(4vw, 16px); bottom: 24px;
     width: min(360px, 32vw); max-height: calc(100svh - var(--hdr) - 60px); overflow-y: auto;
@@ -81,11 +74,9 @@
   body[data-journal="rack"] #rack-panel .rk-detail[data-state="idle"] { display: none; }
   @keyframes rk-card-in { from { opacity: 0; transform: translateY(10px); } }
 
-  /* 「回到签文」挪到左下，不挡最下一道绳上的签 */
   body[data-view="history"][data-journal="rack"] .crystal-return { left: max(4vw, 16px); transform: none; }
 }
 
-/* 迎风而动：以系结处为轴轻摆；摆幅、快慢因签而异，风从左往右一阵阵吹过 */
 .knot {
   animation: knot-sway var(--sw-d, 5.2s) ease-in-out var(--sw-del, 0s) infinite;
 }
@@ -113,14 +104,12 @@
   .knot, .knot::before, .knot.fresh { animation: none; }
 }
 
-/* 观音签对照：标题下的操作提示，蓝字白边 */
 #compare .book-tip {
   margin: 8px 0 18px; text-align: center; font: 600 15px/1.6 var(--song); letter-spacing: .06em;
   color: #24408a; -webkit-text-stroke: 3px #fff; paint-order: stroke fill;
   text-shadow: 0 0 6px #fff, 0 1px 8px #ffffffb3;
 }
 
-/* 「回到签文」：换成带底座的水晶球插画，球略探出按钮上沿 */
 .crystal-return { padding: 4px 18px 4px 8px; }
 .crystal-orb {
   width: 50px; height: 50px; margin: -14px 8px -6px 0; border-radius: 0; box-shadow: none;
@@ -138,5 +127,4 @@
   50% { filter: drop-shadow(0 0 12px rgba(170, 200, 255, .9)) drop-shadow(0 3px 3px rgba(10, 16, 48, .45)); }
 }
 
-/* 勘文·签诗文化：章节跳转按钮改用签面楷体 */
 #main #ex-var :is(.dh-coda button,:where(#dh-body) button[data-dh="pair"]) { font-family: var(--lot-font); }

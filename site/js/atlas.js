@@ -1,4 +1,3 @@
-// 地图点位与文本分开，保留同一传本关联多个地点的关系。
 const bookNames = {wen:'文王金钱课',jiazi:'天上圣母六十甲子签',sheng:'四圣真君灵签'};
 const sources = {wen:'文王金錢課',jiazi:'天上聖母六十甲子籤',sheng:'四聖真君靈籤'};
 const blurbs = {
@@ -10,7 +9,6 @@ const points = {
   jiezhou:[34,43], tangyin:[68,35], suzhou:[44,57], putuo:[85,48],
   ganzhou:[37,71], putian:[86,63], hongkong:[42,86], tainan:[68,94]
 };
-// 这两部已收进签库，点了就在签库里翻
 const archived = {wen:'wenwang-jinqianke',jiazi:'tianshang-shengmu'};
 let pairData,books,number=1,book='wen';
 export function mapPins(regions,selected,esc){
@@ -36,7 +34,6 @@ function restore(el,selector){
   if(selector)(el.querySelector(selector+':not(:disabled)')||el.querySelector('select'))?.focus({preventScroll:true});
 }
 export async function bindAtlas(el,region,getJSON,esc){
-  // 签库卡片顶上是查找栏，内容写进下面的 .lib-body
   const info=el.querySelector('.lib-body')||el.querySelector('.info');
   const shelfButtons=el.querySelectorAll('[data-book]');
   for(const btn of shelfButtons)btn.onclick=async()=>{

@@ -1,5 +1,3 @@
-# 从 site/ 构建 dist/mobile 后发布到 GitHub Pages。仓库 Settings → Pages → Source 选「GitHub Actions」后生效。
-# site/data 与 site/assets 里的生成文件需要先在本地导出并提交（见 README）。
 name: Deploy site
 
 on:

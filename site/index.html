@@ -38,16 +38,13 @@
 
 <canvas class="starlight" aria-hidden="true" hidden></canvas>
 
-<!-- 仅为纸张高光染色，保留印刷纹样和纸纤维明暗。 -->
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
-  <!-- 上中下三档的渐变：中国青绿（千里江山）、明黄金、朱红；日本青竹、山吹、紅梅 -->
   <linearGradient id="lot-cn-0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c5670"/><stop offset=".45" stop-color="#3c7484"/><stop offset="1" stop-color="#6f9f88"/></linearGradient>
   <linearGradient id="lot-cn-1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1dda2"/><stop offset=".5" stop-color="#e0bf63"/><stop offset="1" stop-color="#b8924c"/></linearGradient>
   <linearGradient id="lot-cn-2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d27a64"/><stop offset=".55" stop-color="#bb5446"/><stop offset="1" stop-color="#86393c"/></linearGradient>
   <linearGradient id="lot-jp-0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#365f58"/><stop offset=".5" stop-color="#4c7a6d"/><stop offset="1" stop-color="#86ad99"/></linearGradient>
   <linearGradient id="lot-jp-1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5e2b2"/><stop offset=".5" stop-color="#e8c574"/><stop offset="1" stop-color="#c09548"/></linearGradient>
   <linearGradient id="lot-jp-2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d491a2"/><stop offset=".5" stop-color="#b9657b"/><stop offset="1" stop-color="#814556"/></linearGradient>
-  <!-- 只折射倒影，牌面和签字保持原始清晰度 -->
   <filter id="water-refraction" x="-10%" y="-5%" width="120%" height="110%" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency=".009 .074" numOctaves="1" seed="9" result="waves"/>
     <feDisplacementMap in="SourceGraphic" in2="waves" scale="12" xChannelSelector="R" yChannelSelector="B"/>
@@ -98,7 +95,6 @@
 <main id="main">
   <p class="fatal" id="fatal" hidden></p>
 
-  <!-- P2 · 输入问题 -->
   <section class="view ask" data-view="ask" aria-labelledby="ask-title">
     <div class="sky-art" aria-hidden="true">
       <div class="armillary"><canvas width="600" height="600"></canvas></div>
@@ -155,7 +151,6 @@
     <p class="motto motto-hero" lang="la">Carpe diem.</p>
   </section>
 
-  <!-- 抽签仪式 -->
   <section class="view draw" data-view="draw" aria-labelledby="draw-title">
     <h2 id="draw-title">签筒已启</h2>
     <p class="echo" id="draw-q"></p>
@@ -167,7 +162,6 @@
 
   </section>
 
-  <!-- 结果 -->
   <section class="view result" data-view="result" aria-labelledby="r-q">
     <div class="r-head">
       <div class="r-ask">
@@ -207,7 +201,6 @@
     <p class="rack-line" id="r-rack"></p>
   </section>
 
-  <!-- 占卜记录：只存在这台设备的浏览器里；记录与签架分别显示 -->
   <section class="view history" data-view="history" aria-labelledby="hist-title">
     <div class="hist-bar">
       <h2 id="hist-title">谶录</h2>
@@ -238,7 +231,6 @@
     </div>
   </section>
 
-  <!-- 签库：中国、日本按地图看各地签谱，塔罗看牌义，签诗文化做对读 -->
   <section class="view explore" data-view="explore" aria-labelledby="ex-title">
     <div class="ex-top">
       <h2 id="ex-title">签库</h2>

@@ -3,7 +3,6 @@ import { norm } from './text.js';
 
 export const japaneseRanks = ['凶','末吉','末小吉','小吉','半吉','吉','大吉'];
 
-// 吉凶得分：中式签与日本签各按本签谱等级折成 0–100，再平均。≥80、≤30 时弹出彩蛋。
 const chineseRanks = [
   ['下签','中下签','中签','中上签','上签'],
   ['下下','下平','下吉','中平','上平','中吉','上吉',['大吉','上上']],
@@ -129,7 +128,6 @@ function closeRead(el,rec){
   el.append(text);
 }
 
-// Compare raw labels within each book. Reuse the exhibition's three groups.
 export function gradeBand(rec, groups) {
   return groups.findIndex(set=>set.includes(grade(rec)));
 }
@@ -148,7 +146,7 @@ export function compareBooks(host, books, rules) {
     <div class="book-links"><a href="#explore-culture">看百签分布 →</a><a href="#deeds">吉签也有条件吗？ →</a></div>`;
   for(const {pool,bins,selected,rec} of panels) {
     const panel = document.createElement('section');
-    panel.dataset.side = pool===cn.pool ? 'cn' : 'jp'; // 中日两边色条配色不同
+    panel.dataset.side = pool===cn.pool ? 'cn' : 'jp';
     panel.innerHTML = `<h4>${pool.name} · ${grade(rec)}</h4><div class="book-bar"></div><blockquote aria-live="polite"></blockquote>`;
     const bar=panel.querySelector('.book-bar');
     const pos=bins.map(bin=>bin.findIndex(r=>r.id===rec.id));
@@ -163,7 +161,6 @@ export function compareBooks(host, books, rules) {
       b.setAttribute('aria-label',pool.name+labels[i]+bin.length+'支，随机换读一首');
       b.textContent=labels[i][0]+' '+bin.length;
       b.disabled=!bin.length;
-      // 在该等级里随机换一首，尽量不和正在显示的重复
       b.onclick=()=>{ let n=Math.floor(Math.random()*bin.length); if(bin.length>1&&n===pos[i]) n=(n+1+Math.floor(Math.random()*(bin.length-1)))%bin.length; pos[i]=n; show(i); };
       bar.append(b);
     });

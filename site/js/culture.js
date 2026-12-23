@@ -1,6 +1,4 @@
-// 文化展只读本地语料，不接入抽签逻辑。
 const names = ['判词分布','意象共现','主题提取','跨本寻句','签诗细读','版本校勘','吉凶与人事'];
-// 阅读顺序：吉凶怎么分 → 吉凶要人做什么 → 写了什么 → 怎么流传 → 细读一首（各地卜法见中国、日本两块面板的「占卜地图」）
 const ORDER = [0,6,1,2,3,5,4];
 const groups = ['上段','中段','下段','不明'];
 export const rules = {
@@ -10,11 +8,9 @@ export const rules = {
   ss:[['大吉','吉'],['半吉','小吉','末小吉','末吉'],['凶']]
 };
 rules.ky = [...rules.ss,['不明']];
-// Gephi 导出的两张全图，挂在「意象共现」「主题提取」两章
 const swatch = list => `<ul class="dh-swatch">${list.map(([c,t,small])=>`<li><i style="--c:${c}"></i><span>${t}${small?`<small>${small}</small>`:''}</span></li>`).join('')}</ul>`;
 const gephi = (src,alt,title,text,legend) => `<figure class="dh-gephi"><a href="${src}" target="_blank" rel="noopener" title="在新页面打开原图">
   <img src="${src}" alt="${alt}" loading="lazy"></a><figcaption><h4>${title}</h4><p>${text}</p>${legend}<p class="dh-note">点图在新页面打开原图，可放大细读。用 Gephi 绘制。</p></figcaption></figure>`;
-// 上中下三档：中国青绿、明黄金、朱红；日本青竹、山吹、紅梅（渐变定义在 index.html 的隐藏 svg 和 fortune.css）
 const shades = ['#3c7484','#dcb860','#bb5446','#a1acbb'];
 const sideOf = key => key==='ss'||key==='ky' ? 'jp' : 'cn';
 const topics = ['未通与转机','劳心与自省','功名与富贵','云开月明','劝君与家门','花木与春风'];
@@ -55,7 +51,6 @@ function reader(rows,title,words=[]) {
     ${poem(rows[state.pos],typeof words==='function'?words(rows[state.pos]):words)}</aside>`;
 }
 
-// 「用其中，执两端」：每套百签画成三只签筒（吉 · 中 · 凶），筒高即支数，筒口连成一条线——中国是山，日本是谷
 function shape(){
   const band = key => [0,1,2].map(i=>get(key).rows.filter(r=>rules[key][i].includes(r.g)).length);
   const tube = (key, big) => {
@@ -92,7 +87,6 @@ function grades(){
       {name:bands[2].at(-1),list:bands[2].slice(-1),color:2},...(key==='ky'?[{name:'不明',list:['不明'],color:3}]:[])];
     return bands.map((list,i)=>({name:groups[i],list,color:i}));
   };
-  // 每套百签画成一根签条：签条长度即一百支，自上而下按段着色，数字写在签旁
   const slip = key =>{
     const s=get(key), jp=key==='ss'||key==='ky';
     const parts=split(key).map((v,i)=>{
@@ -229,8 +223,6 @@ function echoes(){
   <div class="dh-lists">${['浅草寺对读','清水寺对读','中国各本互读'].map((t,i)=>`<section><h4>${t}</h4>${cn.map((a,j)=>i===2?cn.slice(j+1).map(b=>list(a,b)).join(''):list(a,i?'ky':'ss')).join('')}</section>`).join('')}</div>`;
 }
 
-// 方法探索「藏起签号以后」：遮住中文签号，用浅草寺每一番去检索一百首中文观音签。
-// 数据由 tools/build_retrieval.py 从「中日观音签互文检索」的结果压缩而来。
 const hitNotes={
   86:'第一、二句按原次序对上「花发……阳台」「车……进宝财」，第三句各写各的，末句又都落在「声雷」。连续四字查不到它，检索却把它排进一万对里的前二。',
   90:'第一、三、四句的「一信向天飞」「途成好事」「贵人推」都在同一句位，只有第二句仅剩一个「归」。浅草第 96 番的「宝货满船归」反倒更像中文第 90 签的第二句：中文 90 反查，前两名正是浅草 90 和 96。',
@@ -309,8 +301,6 @@ function reading(){
     ${state.story===3?`<div class="dh-fs">${reader(f,'伏见稻荷 · 和歌逐番读')}<p>本地第 1 至 32 番缺第 25 番。所收 31 支中，各原级的数量如下。<br>${[...new Set(f.map(r=>r.g))].map(g=>esc(g)+' '+f.filter(r=>r.g===g).length).join('　')}</p></div>`:''}`;
 }
 
-// 「吉凶与人事」：按词表给每首签诗标出对人提出的要求，与等级三档交叉。
-// 词表与课程报告中的 Python 版一致；统一字形后逐首匹配，同首同类只计一次。
 export const lexicon = {
   ACT: '须(?!臾)|宜|莫|勿|休(?!休)|劝|切莫|好将|好把|且|不可|何须|勤|努力|用心|守|谨|慎|忍|耐|立志|坚持',
   COND: '若|但(?!见)|只要|只须|方[能知得可为成显逢遂见是]|始[得知见逢成为可]|才[得能]|自然',

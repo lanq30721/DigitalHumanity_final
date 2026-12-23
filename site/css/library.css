@@ -1,4 +1,3 @@
-/* ---------- 顶栏：往下滚收起，往上滚一点就回来 ---------- */
 .top, .history .hist-bar { transition: translate .38s cubic-bezier(.3, .7, .25, 1), opacity .3s; }
 body.hdr-off .top { translate: 0 calc(-100% - 12px); opacity: 0; }
 body.hdr-off .top, body.hdr-off .top > * { pointer-events: none; }
@@ -8,7 +7,6 @@ body.hdr-off .history .hist-bar { translate: 0 -72px; opacity: 0; pointer-events
   body.hdr-off .top, body.hdr-off .history .hist-bar { translate: none; }
 }
 
-/* ---------- 签库页头：版本与出处 ---------- */
 .ex-top { position: relative; z-index: 5; }
 .ex-tools { display: flex; align-items: center; gap: 8px; }
 .ex-cred { position: relative; }
@@ -31,7 +29,6 @@ body.hdr-off .history .hist-bar { translate: 0 -72px; opacity: 0; pointer-events
 .ex-cred-pop .tbl-wrap { background: var(--pearl); border-radius: 14px; padding: 4px; overflow-x: auto; }
 .ex-cred-pop table { font-size: 13px; }
 
-/* ---------- 签库卡片：顶上一条查找，下面是地点、签谱或查找结果 ---------- */
 .lib-host { position: relative; }
 .lib-bar {
   position: sticky; top: -24px; z-index: 4; display: flex; align-items: center; gap: 8px;
@@ -62,7 +59,6 @@ body.hdr-off .history .hist-bar { translate: 0 -72px; opacity: 0; pointer-events
 }
 .lib-back:hover, .lib-more:hover, .ar-jump:hover { text-decoration: underline; }
 
-/* 签谱 */
 .lib-host .ar-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .lib-host .ar-head h3 { margin: 0; font-size: 24px; color: var(--ink); }
 .lib-host .ar-head .btn { flex: none; min-height: 40px; padding: 0 16px; font-size: 14px; }
@@ -87,7 +83,6 @@ body.hdr-off .history .hist-bar { translate: 0 -72px; opacity: 0; pointer-events
 .lib-host .ar-life span { display: block; }
 .ar-jump { border: 0; background: none; padding: 0; margin-top: 6px; cursor: pointer; color: var(--ultra); font: 13px var(--song); }
 
-/* 翻阅签诗用浅色按钮，往此问签仍是深色 */
 #main .lib-acts .lib-open {
   --button-base: var(--day-btn); color: #553720; background-blend-mode: multiply, multiply, normal;
   box-shadow: inset 0 0 0 2px #fff9, 0 4px 9px -5px #5433156e;
@@ -98,7 +93,6 @@ body.hdr-off .history .hist-bar { translate: 0 -72px; opacity: 0; pointer-events
   box-shadow: inset 0 0 0 2px #ffdf9c32, 0 4px 9px -4px #19325770; color: #fff8e8; font: 600 14px/1.4 var(--song);
 }
 
-/* 查找结果 */
 .lib-sum { margin: 0 0 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; color: var(--ink-2); }
 .lib-sum small { flex-basis: 100%; font-size: 12.5px; color: var(--gold-ink); }
 .lib-chip { border: 0; border-radius: 999px; padding: 3px 11px; background: var(--ultra); color: #fff; font: 13px var(--song); cursor: pointer; }
@@ -109,7 +103,6 @@ body.hdr-off .history .hist-bar { translate: 0 -72px; opacity: 0; pointer-events
 .lib-grp h4 small { font-weight: 400; font-size: 13px; color: var(--gold-ink); }
 .lib-more { border: 0; background: none; padding: 6px 0 0; cursor: pointer; color: var(--ultra); font: 14px var(--song); }
 
-/* 查找时地图上的命中数；没有命中的点淡下去 */
 .atlas-shelf [data-book] { position: relative; }
 .lib-searching :is(.atlas-pin, .atlas-shelf [data-book], .stage .mk)[data-hits="0"] { opacity: .4; }
 :is(.atlas-pin, .atlas-shelf [data-book], .stage .mk)[data-hits]:not([data-hits="0"])::after {
@@ -120,7 +113,6 @@ body.hdr-off .history .hist-bar { translate: 0 -72px; opacity: 0; pointer-events
 }
 .stage .mk[data-hits]:not([data-hits="0"])::after { top: -8px; right: -8px; }
 
-/* 塔罗：牌义库从右侧拉出 */
 .ex-tarot-in { position: relative; }
 .lib-toggle {
   position: absolute; z-index: 6; top: 18px; right: 18px; min-height: 40px; padding: 0 18px;
@@ -137,7 +129,6 @@ body.hdr-off .history .hist-bar { translate: 0 -72px; opacity: 0; pointer-events
   --lib-bg: #f9f7fcf2;
 }
 .lib-drawer[hidden] { display: none; }
-/* 抽屉打开时样牌让到左边，不被盖住 */
 .ex-tarot-in:has(> .lib-drawer:not([hidden])) > .tarot-stage:has(.tarot-result) { padding-right: calc(min(460px, 44%) + 10px); }
 .lib-x { flex: none; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 0; background: #ece8f4; color: var(--ink); font: 14px var(--song); cursor: pointer; }
 .lib-x:hover { background: #e0dbee; }
@@ -154,7 +145,6 @@ body.hdr-off .history .hist-bar { translate: 0 -72px; opacity: 0; pointer-events
   .lib-toggle[aria-expanded="true"] { display: none; }
 }
 
-/* 日本签库：按钮跟背景同色，星夜紫到樱花粉。主按钮深紫配白字，「翻阅签诗」浅紫粉配深紫字 */
 :root {
   --sakura-deep: radial-gradient(ellipse at 82% 135%, #f6b6d3b3, transparent 62%), linear-gradient(118deg, #2b2158 0%, #47337f 36%, #7b4f9f 68%, #c27aa9 100%);
   --sakura-soft: radial-gradient(ellipse at 88% 120%, #f9c6dc, transparent 64%), linear-gradient(118deg, #f1e8fd 0%, #e5d3f7 46%, #f3cfe2 100%);
@@ -177,7 +167,6 @@ body.hdr-off .history .hist-bar { translate: 0 -72px; opacity: 0; pointer-events
 #ex-jp .lib-q:focus { border-color: #a97fcb; box-shadow: 0 0 0 3px #a97fcb3d; }
 #ex-jp :is(.lib-back, .lib-more, .ar-jump, .ar-src-box summary, .ar-mean summary) { color: #5a3b93; }
 
-/* 塔罗签库：按钮换成深空蓝，带几点星光，字用浅金 */
 #ex-tarot {
   --space-btn: radial-gradient(1.3px 1.3px at 21% 30%, #fff 55%, transparent 60%), radial-gradient(1px 1px at 64% 74%, #d8e3ff 55%, transparent 60%),
     radial-gradient(1.1px 1.1px at 86% 26%, #fff 55%, transparent 60%), radial-gradient(ellipse at 50% 140%, #4a6be0a6, transparent 62%),
@@ -204,7 +193,6 @@ body.hdr-off .history .hist-bar { translate: 0 -72px; opacity: 0; pointer-events
 #ex-jp .mk.num .d { background: linear-gradient(135deg, #3b2b75, #8a55a3 70%, #c27aa9); }
 #ex-jp .mk.sel .d { box-shadow: 0 0 0 4px #6b4a9a, 0 0 0 8px rgba(255, 255, 255, .75), 0 4px 12px 4px rgba(91, 47, 122, .35); }
 
-/* 解签页日本签的「系到签架 / 已系上签架」：跟粉色青海波底同色，星夜紫到樱花粉 */
 #main .slip-jp [data-act=tie] {
   --button-base: var(--sakura-deep); border-color: #d6a6c8; color: #fff; text-shadow: 0 1px 2px #24124a8c;
   background-blend-mode: normal; box-shadow: inset 0 0 0 2px #ffd6ea33, 0 6px 14px -7px #4b2a7acc;

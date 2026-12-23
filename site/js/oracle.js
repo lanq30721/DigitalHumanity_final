@@ -1,8 +1,7 @@
-// Draw artwork is preloaded only for the ritual. All timings start after decoding.
 const quiet = matchMedia('(prefers-reduced-motion: reduce)');
 const cache = new Map();
 const pigments = {cn:'gold',jp:'blue',tarot:'twins'};
-const duration = 10700; // 9.2 s scene + 1.5 s of settled, fully visible faces.
+const duration = 10700;
 function art(name) {
   if (!cache.has(name)) {
     const img = new Image();
@@ -17,8 +16,6 @@ export function prepareOracle(){
   if (!quiet.matches) ['astral','water','polaris','crest',...Object.values(pigments)].forEach(art);
 }
 
-// Reflect only what has crossed the waterline. The flipped wrapper shares the
-// original's rise, so a reversed tarot scan keeps its actual orientation.
 export function reflectFace(water) {
   if (water.querySelector('.water-reflection') || quiet.matches) return;
   const mirror = water.querySelector('.water-window').cloneNode(true);
@@ -35,8 +32,6 @@ export function reflectFace(water) {
   }
 }
 
-// Keep the star, its wake and its reflection on the same path. Distances
-// use CSS units of card spacing and sky height so a resize keeps them aligned.
 const flights = {
   cn:    {side:-1, loft:.69, delay:1950, duration:1950},
   jp:    {side: 0, loft:1,   delay:2050, duration:2050},
@@ -52,8 +47,6 @@ function lightPath({side,loft}) {
   });
 }
 
-// Measure distance along the flight so the visible thread shortens when
-// the light slows, even where its path doubles back.
 function animateWake(trace,points,timing) {
   trace.setAttribute('d',points.map(({x,y},i)=>(i?'L':'M')+(100*x)+' '+(100*y)).join(''));
   const lengths=[0];
@@ -110,7 +103,6 @@ function flyLights(stage,reverse) {
     ],timing);
     flight.querySelectorAll('.oracle-bead').forEach((star,i)=>follow(star,70+i*94,i+1));
 
-    // Water catches the star at impact and releases it into the rising paper.
     const contact=duration/(duration+530);
     const reflection=points.map(({x,t,arc})=>({
       offset:t*contact,opacity:Math.min(1,t*6)*(.98-.64*arc),
@@ -134,7 +126,6 @@ function compose(stage,rites) {
   const field = layer(stage,'oracle-field');
   layer(field,'oracle-water','water');
   const fall = layer(field,'oracle-fall');
-  // Successive points trace the same arc and converge at the central ripple.
   for(let i=9;i>=0;i--) {
     const star=layer(fall,'oracle-meteor','polaris');
     star.style.setProperty('--step',i);
@@ -151,7 +142,6 @@ function compose(stage,rites) {
 
   for (const rite of rites) {
     const sys = rite.dataset.sys;
-    // Keep the site's system colours and tarot direction independent of grade.
     const ray = layer(field,'oracle-ray ray-'+sys);
     const flight = layer(field,'oracle-flight');
     flight.dataset.sys=sys;

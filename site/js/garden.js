@@ -105,7 +105,7 @@ export function showGarden(results, book) {
   function select(index) {
     current=(index+portraits.length)%portraits.length;
     const [id,width,height,path,left,top,size]=portraits[current];
-    const image = new URL('../assets/garden/'+id+'.jpg',import.meta.url);
+    const image = new URL('../assets/garden/'+id+'.webp',import.meta.url);
     find('.garden-portrait').innerHTML = `<svg viewBox="0 0 ${width} ${height}" style="width:${size}%;left:${left}%;top:${top}%" role="img" aria-label="玲娜贝儿，照片 ${current+1}">
       <defs><clipPath id="garden-cut"><path d="${path}"/></clipPath></defs>
       <image href="${image}" width="${width}" height="${height}" clip-path="url(#garden-cut)"/>

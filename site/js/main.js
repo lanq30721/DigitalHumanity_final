@@ -6,13 +6,11 @@ import { culture, rules } from './culture.js?v=21';
 import { renderDivMap, leaveDivMap } from './divmap.js?v=19';
 import { createStarlight } from './starlight.js?v=16';
 const starlight = createStarlight(document.querySelector('.starlight'));
-// 赛博占卜 · 页面逻辑。纯静态：所有数据和模型参数都从同源 JSON 读取，运行时不请求外部接口。
 import { loadNormMap, norm } from './text.js';
 import { IntentModel } from './intent.js';
 import { Ranker } from './ranker.js';
 import { draw } from './draw.js';
 import { compareBooks, setReading, stopReading, japaneseRanks, renderFortune } from './fortune.js?v=29';
-// 刚抽出的签才弹吉凶彩蛋；从记录里重开不弹
 let freshResult = null;
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -20,10 +18,9 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const getJSON = async (url, tries = 2) => {
   try {
-    const r = await fetch(url, { cache: 'no-cache' }); // 每次向服务器核对，改了数据马上生效，不会用浏览器里的旧副本
+    const r = await fetch(url, { cache: 'no-cache' });
     if (!r.ok) throw new Error(`${url}（${r.status}）`);
     const data = await r.json();
-    // 手机包把签库字段名只存一次、默认签谱不重复存，这里还原
     if (url === 'data/draw-pools.json' && data.pools?.cn?.sets?.guanyin) data.pools.cn.records ??= data.pools.cn.sets.guanyin.records;
     if (url === 'data/archive.json' && data.fields) {
       data.items = data.items.map(row => Object.fromEntries(row.map((v, i) => [data.fields[i], v])));
@@ -45,12 +42,10 @@ const SYS = {
   jp: { trad: '御神签', rite: 'box' },
   tarot: { trad: '塔罗牌', rite: 'deck' },
 };
-// 中国灵签可切换的签系（观音默认，另有关帝、黄大仙）
 const hasResult = () => ORDER.some(k => S.results && S.results[k]);
 const cnSets = () => S.data?.pools.cn.sets || {};
 const cnRule = () => ({guanyin:'gy',guandi:'gd',wongtaisin:'wt'})[S.cnSet];
 const cnPool = () => cnSets()[S.cnSet] || S.data?.pools.cn;
-// 签系选择器：收起时显示当前签系，展开时三个签系横向排列
 function cnPicker() {
   return `<details class="cn-pick">
     <summary aria-label="切换签系，当前为${esc(cnPool().name)}"><span>${esc(cnPool().name)}</span></summary>
@@ -84,9 +79,6 @@ function roman(n) {
   return s;
 }
 
-// ---------------------------------------------------------------------------
-// 状态。占卜记录和签架另存在这台设备的浏览器里（见「记录与签架」）
-// ---------------------------------------------------------------------------
 const S = {
   data: null, intent: null, ranker: null, sites: null,
   map: null, kiyo: null, variants: null, corpora: null,
@@ -97,9 +89,6 @@ const S = {
   lotWords: null,
 };
 
-// ---------------------------------------------------------------------------
-// 历法（lunar-javascript，本地文件，按需加载）
-// ---------------------------------------------------------------------------
 let lunarReady = null;
 function loadLunar() {
   if (!lunarReady) {
@@ -129,10 +118,6 @@ function baziLine() {
     : `三柱 ${ec.getYear()} ${ec.getMonth()} ${ec.getDay()}（未填时辰）`;
 }
 
-// ---------------------------------------------------------------------------
-// 启动
-// ---------------------------------------------------------------------------
-// 背景里会闪的星：几十个十字星芒，多放在页面两侧；只动 opacity 和 transform，开销很小
 function sprinkleStars() {
   if(matchMedia('(max-width:900px)').matches) return;
   const box = document.createElement('div');
@@ -150,7 +135,6 @@ function sprinkleStars() {
     box.append(s);
   }
   document.body.prepend(box);
-  // 首页原画会盖住全局星光，在首页背景上方另放一层星光。
   document.querySelector(".sky-art").after(box.cloneNode(true));
 }
 
@@ -166,11 +150,10 @@ async function boot() {
   initBgm();
   window.addEventListener('hashchange', route);
   bindHeader();
-  // 已有签文时，点「问签」回到结果页，不打断这一问；左上角站标总回问签首页，下次起签前可点「回到签文」
   document.addEventListener('click', e => {
     const a = e.target.closest('.top nav a[href="#ask"]');
     if (!a) return;
-    if (S.fromHist) { S.fromHist = false; return; } // 刚从谶录看旧签，点「问签」就回问签页
+    if (S.fromHist) { S.fromHist = false; return; }
     if (hasResult()) { e.preventDefault(); location.hash = '#result'; }
   });
   $('#crystal-return').addEventListener('click', () => { location.hash = '#result'; });
@@ -192,7 +175,6 @@ async function boot() {
   route();
 }
 
-// 顶栏透明，往下滚时会压在正文上：往下滚就收起，往上滚一点就出来
 function bindHeader() {
   let last = window.scrollY, run = 0;
   window.addEventListener('scroll', () => {
@@ -205,19 +187,17 @@ function bindHeader() {
     if (run > 28) document.body.classList.add('hdr-off');
     else if (run < -10) document.body.classList.remove('hdr-off');
   }, { passive: true });
-  // 键盘移到顶栏里时也要看得见
   $('.top').addEventListener('focusin', () => document.body.classList.remove('hdr-off'));
 }
 
 function route() {
   let v = location.hash.slice(1) || 'ask';
   if (v !== 'result') document.querySelector('#garden')?.close();
-  if (v === 'demo' && S.data) { showDemo(); return; } // 可直接打开的示范：…/#demo
-  // 旧的「签库」页已并进勘文，一起叫签库
+  if (v === 'demo' && S.data) { showDemo(); return; }
   if (v === 'sources' || v === 'archive') { history.replaceState(null, '', '#explore'); v = 'explore'; }
   if (v in PANELS) { S.panel = PANELS[v]; v = 'explore'; }
   const toRack = v === 'rack';
-  if (toRack && matchMedia('(max-width:849px)').matches) { location.replace('#history'); return; } // 手机不设签架
+  if (toRack && matchMedia('(max-width:849px)').matches) { location.replace('#history'); return; }
   if (toRack) v = 'history';
   if (!VIEWS.includes(v)) v = 'ask';
   if (v === 'draw' && !S.ritualStarted) { location.replace('#ask'); return; }
@@ -235,7 +215,7 @@ function route() {
   starlight.show(v);
   $$('.view').forEach(el => el.classList.toggle('on', el.dataset.view === v));
   $$('.top nav a').forEach(a => {
-    const home = v === 'result' && S.fromHist ? '#history' : '#ask'; // 从谶录「查看」进来的结果仍算谶录
+    const home = v === 'result' && S.fromHist ? '#history' : '#ask';
     const cur = a.getAttribute('href') === `#${v}` || (v === 'draw' || v === 'result') && a.getAttribute('href') === home;
     a.setAttribute('aria-current', cur ? 'page' : 'false');
   });
@@ -256,7 +236,6 @@ function route() {
   }
 }
 
-// 浮动音符：首页与来源页的背景里，一枚蓝色渐变、带金光的大音符，周围小音符慢慢飘
 const NOTE_VIEWS = new Set(['ask', 'sources']);
 let notesEl = null;
 function placeNotes(v) {
@@ -268,7 +247,6 @@ function placeNotes(v) {
     notesEl.querySelector('.nb-big').onclick = () => $('#bgm').click();
   }
   if (!NOTE_VIEWS.has(v)) { notesEl.remove(); return; }
-  // 首页的星图在 .ask 自己的层里，音符要放进去才不会被盖住
   const host = v === 'ask' ? $('.view.ask') : document.body;
   if (notesEl.parentNode !== host) host.append(notesEl);
   const note = notesEl.querySelector('.nb-big');
@@ -276,9 +254,6 @@ function placeNotes(v) {
   note.setAttribute('aria-label', $('#bgm').getAttribute('aria-label'));
 }
 
-// ---------------------------------------------------------------------------
-// P2 · 输入页
-// ---------------------------------------------------------------------------
 function updateLunar() {
   $('#lunar').textContent = lunarLine(S.date);
   const jqEl = $('#jq'), ydEl = $('#yd');
@@ -291,7 +266,6 @@ function updateLunar() {
   ydEl.innerHTML = `<span class="alm yi"><i>宜</i>${list(l.getDayYi())}</span><span class="alm ji"><i>忌</i>${list(l.getDayJi())}</span>`;
 }
 
-// 生辰命盘：依节气排四柱（立春换岁、交节换月），附纳音与日主五行
 const WX = { 甲: '木', 乙: '木', 丙: '火', 丁: '火', 戊: '土', 己: '土', 庚: '金', 辛: '金', 壬: '水', 癸: '水', 寅: '木', 卯: '木', 巳: '火', 午: '火', 申: '金', 酉: '金', 亥: '水', 子: '水', 辰: '土', 戌: '土', 丑: '土', 未: '土' };
 const WXC = { 木: 'mu', 火: 'huo', 土: 'tu', 金: 'jin', 水: 'shui' };
 function renderMingpan() {
@@ -352,9 +326,6 @@ function catChips(selected) {
   return CATS.map(c => `<button type="button" class="chip" data-cat="${c}" aria-pressed="${c === selected}">${catLabel(c)}</button>`).join('');
 }
 
-// ---------------------------------------------------------------------------
-// 抽签
-// ---------------------------------------------------------------------------
 function computeDraw(sys, eligible) {
   const pool = sys === 'cn' ? cnPool() : S.data.pools[sys];
   const personal = S.seed && (S.name.trim() || S.birth);
@@ -428,13 +399,11 @@ function jpVerdict(rec) {
 
 function outLabel(r) {
   const { rec } = r;
-  // 等级与签号同排，和右边「第N番·吉」对齐，便于直接对比
   if (r.sys === 'cn') return `<span class="jp-verdict">第${cnNum(rec.number)}签${rec.grade ? `<i>·</i>${esc(rec.grade)}` : ''}</span><small>${esc(rec.title)}</small>`;
   if (r.sys === 'jp') return `${jpVerdict(rec)}<small lang="ja">${esc(rec.lines[0])}</small>`;
   return `${roman(rec.number)} · ${esc(rec.name_zh)}<small>${r.orient === 'rev' ? '逆位' : '正位'} · ${esc(rec.name_en)}</small>`;
 }
 
-// 取本次 RWS 扫描的真实比例，使同场两张签纸跟随它，牌名保留在原图内。
 function alignScan(root) {
   root.style.removeProperty('--ratio');
   const img = root.querySelector('.reveal-front img, .tarot-fig img');
@@ -449,8 +418,6 @@ function alignScan(root) {
 
 function paperFace(sys, rec) {
   const jp = sys === 'jp';
-  // Four lines, read from right to left. Five- and seven-character verses
-  // both finish in 1.99s. Keep live text sharp while the ink settles.
   const lines = rec.lines.map((line, col) => {
     const chars = Array.from(line);
     return '<span>'+chars.map((char,i) => {
@@ -503,7 +470,6 @@ function bindDraw() {
       $('#altar [data-sys="cn"] .rite-cap').textContent = book.name;
       $('#altar [data-sys="jp"] .rite-cap').textContent = S.data.pools.jp.name;
     }
-    // 摇签即定签。动画和展阅都可能被导航打断。
     S.drawn = drawn;
     S.results = drawn;
     freshResult = drawn;
@@ -556,9 +522,6 @@ function showDemo() {
   location.hash = '#result';
 }
 
-// ---------------------------------------------------------------------------
-// 结果
-// ---------------------------------------------------------------------------
 function bindResult() {
   $('#r-cats').addEventListener('click', e => {
     const c = e.target.closest('[data-cat]');
@@ -573,7 +536,6 @@ function bindResult() {
     S.round += 1;
     startDraw();
   });
-  // 只有「另立一问」把问签页还原到初始
   $('#b-new').addEventListener('click', () => {
     S.results = {}; S.demo = false; S.histId = null; S.fromHist = false;
     $('#f-q').value = ''; S.question = '';
@@ -603,7 +565,6 @@ function sentence(text) {
 }
 
 function diffMark(a, b) {
-  // 标出 a 中与 b 逐位不同的字（两句等长时）
   const A = Array.from(a), B = Array.from(b);
   if (A.length !== B.length) return esc(a);
   return A.map((ch, i) => (norm(ch) !== norm(B[i]) ? `<mark>${esc(ch)}</mark>` : esc(ch))).join('');
@@ -614,15 +575,12 @@ function tagsOf(r) {
   return r.rec.tags || [];
 }
 
-// A phone shows the three readings at different times. Animate each only on first sight.
 let revealObserver;
 function revealSlips(host) {
   revealObserver?.disconnect();
   if (reduced() || !window.IntersectionObserver) return;
   const faces = host.querySelectorAll('.slip-main');
-  // 揭开之前先藏着，免得字先出现再闪一下
   faces.forEach(el => el.closest('.slip').classList.add('waiting'));
-  // 吉凶彩蛋盖在上面时，等它关了再揭
   const egg = $('#fortune-egg');
   if (egg?.open) {
     egg.addEventListener('close', () => { if (document.body.dataset.view === 'result') revealSlips(host); }, { once: true });
@@ -702,7 +660,6 @@ function slipHTML(r) {
 }
 
 function renderResult() {
-  // 历史记录可能来自另一部签谱。
   const book = Object.entries(cnSets()).find(([,pool])=>pool.records.some(r=>r.id===S.results.cn?.rec.id));
   if(book) S.cnSet=book[0];
   const reading = () => setReading(i=>setBgmScene('result',i));
@@ -734,7 +691,6 @@ function renderResult() {
   const compare = $('#compare');
   compare.replaceChildren();
   const {cn,jp,tarot} = S.results;
-  // 只有观音灵签与浅草寺观音百签同源，才做中日对读
   if(cn && jp && S.cnSet==='guanyin') compareBooks(compare,[
     {pool:cnPool(),rule:cnRule(),rec:cn.rec},
     {pool:S.data.pools.jp,rule:'ss',rec:jp.rec}
@@ -743,7 +699,6 @@ function renderResult() {
   renderRackLine();
 }
 
-// 解签语料里每签（塔罗分正逆位）专属的「迷津一点」；没有时退回分类器挑的短句
 function lotMijin(r) {
   const w = S.lotWords?.by_id?.[r.rec.id];
   if (!w) return null;
@@ -755,14 +710,11 @@ function renderRackLine() {
   $('#r-rack').innerHTML = n ? `<a href="#rack">签架已悬 ${n} 支 →</a>` : '';
 }
 
-// ---------------------------------------------------------------------------
-// 记录与签架：存在这台设备的浏览器里（localStorage），不上传
-// ---------------------------------------------------------------------------
 const STORE = { profile:'cyberdiv.profile.v1', hist: 'cyberdiv.history.v1', rack: 'cyberdiv.rack.v1' };
 const HIST_MAX = 300;
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 浏览器禁用存储时，只在本次打开期间有效 */ } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {  } },
 };
 const saveHistory = () => store.set(STORE.hist, S.history);
 const saveRack = () => store.set(STORE.rack, S.rack);
@@ -806,7 +758,7 @@ function resultsOf(h) {
 function tie(rec) {
   if (S.rack.some(x => x.id === rec.id)) return;
   S.rack.push({ id: rec.id, at: new Date().toISOString() });
-  if (S.rack.length > RACK.slots) S.rack.shift(); // 挂满了，最早的一支取下
+  if (S.rack.length > RACK.slots) S.rack.shift();
   S.rackFresh = rec.id;
   saveRack();
 }
@@ -822,9 +774,6 @@ function dayLabel(key) {
 }
 const kyoCls = rank => (rank === '凶' ? ' kyo' : '');
 
-// ---------------------------------------------------------------------------
-// 占卜记录
-// ---------------------------------------------------------------------------
 function histItem(h) {
   const R = resultsOf(h);
   const tile = k => {
@@ -897,9 +846,6 @@ function bindHistory() {
   });
 }
 
-// ---------------------------------------------------------------------------
-// 签架：四道绳，每道十六个位置；新系上的签按固定的乱序落位，看起来像真的签架
-// ---------------------------------------------------------------------------
 const RACK = { w: 1000, h: 666.667, ropes: [313, 400, 487, 574], x0: 103, x1: 895, sag: 10, per: 16 };
 RACK.slots = RACK.ropes.length * RACK.per;
 const SLOT_ORDER = (() => {
@@ -942,7 +888,6 @@ function renderRackView() {
     const rec = recById('jp', k.id);
     const { x, y, r } = slotXY(SLOT_ORDER[i], k.id);
     const label = `第${cnNum(rec.number)}番 ${rec.rank}`;
-    // 迎风：风从左往右吹，越靠右越晚摆起；每支签的快慢、摆幅各自不同
     const u = hashOf(k.id + ':wind');
     const sway = `--sw-d:${(4.6 + u * 2.2).toFixed(2)}s;--sw-f:${(2.2 + hashOf(k.id + ':flut') * 1.1).toFixed(2)}s;--sw-a:${(2.2 + u * 2).toFixed(1)}deg;--sw-del:${(-(x / RACK.w) * 2.4 - u * 1.5).toFixed(2)}s`;
     return `<button type="button" class="knot${k.id === S.rackSel ? ' sel' : ''}${k.id === S.rackFresh ? ' fresh' : ''}" data-id="${esc(k.id)}"
@@ -993,9 +938,6 @@ function bindRack() {
   });
 }
 
-// ---------------------------------------------------------------------------
-// P3 · 探索
-// ---------------------------------------------------------------------------
 function openVariant(n) {
   S.varSel = Number(n) || 1;
   if (location.hash === '#explore-variant') route();
@@ -1068,7 +1010,6 @@ function bindExplore() {
   });
   ex.addEventListener('click', libClick);
   ex.addEventListener('input', e => { if (e.target.matches('.lib-q')) libType(e.target); });
-  // 古籍别卷里收进签库的两部，直接在签库里翻
   ex.addEventListener('lib-open', e => libOpen('cn', e.detail.set, 'shelf'));
   $('#ex-cred').addEventListener('toggle', e => { if (e.target.open) renderCredits(); });
 }
@@ -1106,13 +1047,11 @@ function corpusCount(id, fallback) {
   return c ? c.count : fallback;
 }
 
-// 地图标记用 HTML 按钮叠在 SVG 上：字号不随缩放变小，键盘可直接操作
 const pct = (v, total) => `${(v / total * 100).toFixed(2)}%`;
 function marker({ x, y, W, H, act, id, label, sel, left = false, num = null }) {
   return `<button type="button" class="mk${sel ? ' sel' : ''}${left ? ' left' : ''}${num ? ' num' : ''}" style="left:${pct(x, W)};top:${pct(y, H)}"
     data-act="${act}" data-id="${esc(id)}" aria-pressed="${!!sel}" aria-label="${esc(label)}"><span class="d">${num ?? ''}</span>${num ? '' : `<span class="l">${esc(label)}</span>`}</button>`;
 }
-// 让过近的编号点彼此推开到至少 min 像素
 function spread(pts, min) {
   const out = pts.map(p => ({ ...p, xy: [...p.xy] }));
   for (let k = 0; k < 20; k++) {
@@ -1124,9 +1063,7 @@ function spread(pts, min) {
   return out;
 }
 
-// 中国底图：自然资源部标准地图（审图号 GS(2016)2923号），整幅显示、不裁切不改动，点位用按钮叠在上面
 const CN_MAP = { src: 'assets/map/china-gs2016-2923.jpg', w: 2000, h: 1414 };
-// 中国、日本两块面板各有两种看法：原来的签谱地图，和「占卜地图」（各地卜法，每处一支签）
 const VIEWS_OF = { cn: [['sign', '灵签源流'], ['atlas', '占卜地图']], jp: [['sign', '关西到关东'], ['atlas', '占卜地图']] };
 function viewSwitch(k) {
   const cur = k === 'cn' ? S.cnView : S.jpView;
@@ -1164,7 +1101,6 @@ function renderCN() {
   libRender('cn');
 }
 
-// 中国地点卡：当地有哪些签谱，每套都能直接翻签诗
 function cnPlaceHTML(sel) {
   return `<h3>${esc(sel.name)}<small>${esc(sel.role || "文化地标")}</small></h3><p class="sub">${esc(sel.intro)}</p>
       <ul class="list">${sel.corpora.map(c => {
@@ -1196,7 +1132,6 @@ function renderJP() {
   libRender('jp');
 }
 
-// 日本地点卡：放大图与各处卜法；收了签谱的寺社可以直接翻签诗
 function jpPlaceHTML() {
   const M = S.map, sites = S.sites.jp;
   const byId = Object.fromEntries(sites.map(s => [s.id, s]));
@@ -1218,7 +1153,6 @@ function siteItem(s, num, farKm) {
   const read = set ? `<button type="button" class="btn lib-open" data-lib="open" data-set="${esc(set.id)}">翻阅签诗<small>${set.count}</small></button>` : '';
   let act = '';
   if (s.kind === 'draw') act = `<button type="button" class="btn primary" data-lib="draw" data-set="${esc(s.id)}">往此问签</button>`;
-  // 清水寺：签诗在签库里逐番可查，另可跳到与浅草寺的逐番对读
   if (s.id === 'kiyomizu') act = `<button type="button" class="btn" data-act="to-variants" data-n="1">与浅草对照</button>`;
   const acts = read || act ? `<div class="lib-acts">${read}${act}</div>` : '';
   const note = s.id === 'fushimi' && !set ? `<p class="fine">收录 ${corpusCount('fushimiinaritaisha-omikuji', 31)} 番。</p>` : '';
@@ -1268,7 +1202,6 @@ function renderTarotPanel() {
   bindTarotSwipe(el);
 }
 
-// 样签左右切换：按钮、圆点、左右滑动都走这里，循环翻看
 function stepTarot(d) {
   if (!d) return;
   const list = TAROT_EXHIBITS, at = list.indexOf(S.tarotExhibit.number);
@@ -1277,7 +1210,6 @@ function stepTarot(d) {
   S.tarotSlide = d > 0 ? 'next' : 'prev';
   renderTarotPanel();
 }
-// 牌面上横向滑动换样签；起手在牌面上时，横滑不再带动整个勘文页翻面板
 function bindTarotSwipe(el) {
   const card = $('.tarot-result', el);
   if (!card) return;
@@ -1292,9 +1224,6 @@ function bindTarotSwipe(el) {
   });
 }
 
-// ---------------------------------------------------------------------------
-// 数字人文 · 异文对照
-// ---------------------------------------------------------------------------
 async function showPair(n) {
   S.varSel=n;
   await renderVariants();
@@ -1405,15 +1334,9 @@ async function renderVariantClasses() {
       </details>`).join('')}</div>`;
 }
 
-// ---------------------------------------------------------------------------
-// 签库：地图、牌堆和签谱放在一处。点地点看当地签谱，点签谱翻签诗；
-// 查字句时地图上同步标出各处命中多少条，看图和查找互不打断。
-// ---------------------------------------------------------------------------
 const LIB_REGIONS = { cn: ['中国大陆', '香港', '台湾'], jp: ['日本'], tarot: ['—'] };
-// 地图点位用的签谱 id 与签库略有出入
 const LIB_ALIAS = { 'wongtaisin-lingqian': 'wongtaisin', 'yijing-64': 'yijing', 'guanyin-lingqian': 'guanyin', 'guandi-lingqian': 'guandi' };
 const SHELF_SETS = { wen: 'wenwang-jinqianke', jiazi: 'tianshang-shengmu' };
-// 能直接去抽的签谱
 const LIB_DRAW = { guanyin: 'cn', guandi: 'cn', wongtaisin: 'cn', sensoji: 'jp', tarot: 'tarot' };
 const LIB = {
   cn: { mode: 'place', set: '', q: '', band: '', focus: '', back: 'place' },
@@ -1435,7 +1358,6 @@ function loadArchive() {
   return archiveLoading;
 }
 
-// 繁简、新旧字形都按同一字查：「风云」能找到「風雲」
 function hay(i) {
   if (i._h == null) {
     const m = i.meaning;
@@ -1443,9 +1365,7 @@ function hay(i) {
   }
   return i._h;
 }
-// 签题、牌名里有这几个字的排在前面
 const libRank = (list, q) => (q && !/^\d+$/.test(q) ? list.map((i, n) => [norm(i.title).includes(norm(q)) ? 0 : 1, n, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]) : list);
-// 只输数字就按签号找
 const libMatch = (i, q) => (/^\d+$/.test(q) ? i.n === Number(q) : hay(i).includes(norm(q)));
 function markText(text, q) {
   const chars = Array.from(String(text ?? ''));
@@ -1466,7 +1386,6 @@ function markText(text, q) {
   return open ? out + '</mark>' : out;
 }
 
-// 地图上的一处对应哪几套签谱
 function libPlaceSets(k, id) {
   if (k === 'cn') {
     if (SHELF_SETS[id]) return [SHELF_SETS[id]];
@@ -1482,7 +1401,6 @@ function libPlaceName(k, id) {
   return '';
 }
 
-// 古籍别卷补上签库没收的字句：文王金钱课的诗曰、断曰，六十甲子签的干支签头
 const LIB_EXTRA = {
   'wenwang-jinqianke': b => b.wen.map(r => r.slice(2)),
   'tianshang-shengmu': b => b.jiazi.map(r => [r[0].replace(/^\d+\.\s*/, '').replace(/【|】/g, ' ').trim()]),
@@ -1544,7 +1462,6 @@ async function libFillBook(k, body) {
   if (extra && list.isConnected && LIB[k].set === set.id) draw(extra);
 }
 
-// 查找范围：本面板全部签谱；点了地图上的某处，就只看那里
 function libScope(k) {
   const L = LIB[k];
   const sets = libSets(k);
@@ -1567,7 +1484,6 @@ function libSearchHTML(k) {
   </div>`;
 }
 
-// 地图上每处命中多少条；没命中的点淡下去
 function libBadges(k) {
   const host = $(k === 'cn' ? '#ex-cn' : '#ex-jp');
   if (!host || host.classList.contains('is-atlas')) return;
@@ -1611,7 +1527,6 @@ function libRender(k) {
   if (k !== 'tarot' && S.archive) libBadges(k);
 }
 
-// 打开一套签谱；从查找结果打开时带着查找的字，只列命中的条目
 function libOpen(k, id, from) {
   const L = LIB[k];
   if (!arSet(id) && S.archive) return;
@@ -1625,7 +1540,6 @@ function libTop(k) {
   const host = $(`.lib-host[data-k="${k}"]`);
   if (!host) return;
   host.scrollTop = 0;
-  // 手机上地图在上、签谱在下：翻开后把签谱带到眼前
   if (matchMedia('(max-width:900px)').matches) host.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
 }
 function libType(inp) {
@@ -1644,7 +1558,6 @@ function libType(inp) {
     libRender(k);
   }, 140);
 }
-// 查找时点地图上的一处：只看那里的命中
 function libPin(k, id) {
   const L = LIB[k];
   if (L.mode === 'search' && L.q.trim()) L.focus = id;
@@ -1685,7 +1598,6 @@ function libClick(e) {
   }
 }
 
-// 签库页头的「版本与出处」：抽签所用版本、图像字体音乐
 function renderCredits() {
   const box = $('#ex-cred-body');
   if (!box || box.dataset.done) return;

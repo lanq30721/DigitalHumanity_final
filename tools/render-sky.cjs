@@ -1,4 +1,3 @@
-// Offline sky artwork for the draw sequence. Run from web/ with Playwright and Chrome.
 const {chromium}=require('playwright');
 const fs=require('node:fs');
 (async()=>{
@@ -29,7 +28,6 @@ const fs=require('node:fs');
     }
     const blue=[13,21,70],sky=[66,142,235],white=[254,254,255],shade=[80,136,222];
     const blend=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
-    // Clouds are layered height fields lit from their upper or inner edge.
     const field=new Float32Array(w*h),rad=new Float32Array(w*h),mist=new Float32Array(w*h);
     for(let j=0;j<h;j++)for(let i=0;i<w;i++){
       const id=j*w+i,x=(i-w*.5)/h,y=j/h;

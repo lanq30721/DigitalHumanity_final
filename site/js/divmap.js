@@ -1,7 +1,3 @@
-// 占卜地图：中国 34 个省级行政区、日本 47 个都道府县，每处一支「签」。
-// 分别嵌在「探索」的中国灵签、日本御神签两块面板里，每块只画本国一张图。
-// 鼠标划到哪里，右侧签纸就换成那里的占卜方式、宫庙神社、签文样例和文化讲解；点一下固定，再点或按 Esc 取消。
-// 只读本地 JSON（tools/build_divmap.py 生成）；中国底图为自然资源部标准地图 GS(2016)2923 号，整幅使用。
 let D = null, loading = null;
 const STATE = new WeakMap();
 const esc0 = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -10,7 +6,6 @@ const CN_W = 2000, CN_H = 1414;
 const short = n => n.replace(/(特别行政区|维吾尔自治区|壮族自治区|回族自治区|自治区|省|市)$/, '').replace(/(都|府|県|县)$/, '');
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// 让标记互不重叠：以椭圆距离（宽 rx、高 ry）把过近的标记推开，返回每个标记的显示位置
 function spread(pts, rx, ry, rounds = 40) {
   const p = pts.map(q => ({ ...q, dx: q.x, dy: q.y }));
   for (let k = 0; k < rounds; k++) {
@@ -28,7 +23,6 @@ function spread(pts, rx, ry, rounds = 40) {
   return p;
 }
 
-// 解析 SVG 路径里的坐标，求外包框
 function bbox(d) {
   const n = d.match(/-?\d+(?:\.\d+)?/g).map(Number);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -36,13 +30,11 @@ function bbox(d) {
   return { x0, y0, x1, y1 };
 }
 
-// ---------- 几何 ----------
 function cnGeometry(cn) {
   const pts = cn.regions.map(r => ({ id: String(r.id), x: r.x * CN_W, y: r.y * CN_H }));
   return { w: CN_W, h: CN_H, vb: { x: 0, y: 0, w: CN_W, h: CN_H }, pts: spread(pts, 42, 74) };
 }
 function jpGeometry(M, jp) {
-  // 主图按真实地理位置框到冲绳；小笠原等远岛不显示（东京的外包框不计入）
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const boxes = {};
   for (const p of M.prefectures) {
@@ -55,7 +47,6 @@ function jpGeometry(M, jp) {
   return { vb, boxes, pts: spread(pts, 13, 24) };
 }
 
-// 点地图放大的分区（按都道府县编号）
 const JP_ZONES = [
   ['北海道',[1]],['东北',[2,3,4,5,6,7]],['关东',[8,9,10,11,12,13,14]],['中部',[15,16,17,18,19,20,21,22,23]],
   ['近畿',[24,25,26,27,28,29,30]],['中国',[31,32,33,34,35]],['四国',[36,37,38,39]],['九州',[40,41,42,43,44,45,46]],['冲绳',[47]]
@@ -84,7 +75,6 @@ async function load(getJSON) {
   return { cn, jp, jpmap, lots, geo: { cn: cnGeometry(cn), jp: jpGeometry(jpmap, jp) } };
 }
 
-// el：面板容器；mode：'cn' 或 'jp'；head：面板自己的标题与视图切换
 export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
   if (!el) return;
   if (!D) {
@@ -95,7 +85,6 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
   let S = STATE.get(el);
   if (!S) {
     S = { ...D, mode, active: { cn: null, jp: null }, pinned: false, filter: null, pick: {} };
-    // 深链接：?dm=cn:fujian 或 ?dm=jp:26 直接打开某地并固定签纸（汇报时可用）
     const q = new URLSearchParams(location.search).get('dm');
     if (q) {
       const [m, id] = q.split(':');
@@ -104,7 +93,6 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
     STATE.set(el, S);
   }
 
-  // ---------- 渲染 ----------
   const data = () => (S.mode === 'cn' ? S.cn : S.jp);
   const region = id => data().regions.find(r => String(r.id) === String(id));
   const iconOf = r => {
@@ -184,10 +172,9 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
       </svg>${marksHTML(g, vb.w, vb.h)}`;
   }
 
-  // ---------- 放大框：点哪块地区，左上角放大这一块 ----------
   function zoneBox(ids) {
     const g = S.geo.jp;
-    if (ids.includes(47)) {   // 冲绳县域含先岛、大东诸岛，海面太大：以签点所在的本岛一带为中心放大
+    if (ids.includes(47)) {
       const b = g.boxes[47], q = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
       const r = S.jp.regions.find(x => +x.id === 47);
       if (r) { q.x = r.xy[0]; q.y = r.xy[1]; }
@@ -196,7 +183,7 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
     }
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const id of ids) {
-      if (id === 13 && ids.length > 1) continue;   // 东京含小笠原等远岛，外框按邻县取
+      if (id === 13 && ids.length > 1) continue;
       const b = g.boxes[id]; x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1);
     }
     let w = x1 - x0, h = y1 - y0; const px = w * .08, py = h * .08;
@@ -231,7 +218,6 @@ export async function renderDivMap(el, mode, getJSON, esc = esc0, head = '') {
     syncMarks();
   }
 
-  // ---------- 右侧签纸 ----------
   function paintSlip() {
     const box = el.querySelector('.dm-slip');
     if (!box) return;
@@ -312,7 +298,6 @@ ${(isCN ? CN_POINTS : JP_POINTS).join('')}
     </div>`;
   }
 
-  // ---------- 交互 ----------
   function syncMarks() {
     const id = S.active[S.mode];
     el.querySelectorAll('.dm-mk').forEach(b => {
@@ -350,19 +335,19 @@ ${(isCN ? CN_POINTS : JP_POINTS).join('')}
     if (ev.pointerType==='touch' || S.pinned || !ev.target.closest('.dm-map')) return;
     const mk = ev.target.closest('.dm-mk');
     const pref = ev.target.closest('.pref');
-    if (!mk && !pref && ev.target.closest('.dm-zoom')) return;   // 放大框空白处不去找底图上的点
+    if (!mk && !pref && ev.target.closest('.dm-zoom')) return;
     const id = mk ? mk.dataset.r : pref ? pref.dataset.pref : nearest(ev, S.mode === 'cn' ? 70 : 34);
     if (!id || id === want) return;
     want = id;
     clearTimeout(timer);
-    timer = setTimeout(() => activate(want), reduced() ? 0 : 90);   // 稍作停留才换，划过时不乱跳
+    timer = setTimeout(() => activate(want), reduced() ? 0 : 90);
   };
   el.onpointerleave = () => { clearTimeout(timer); want = null; };
 
   el.onclick = ev => {
     const t = ev.target;
     const link = t.closest('.dm-ev');
-    if (link) {   // 跳到「签诗文化」某章，或切回中国面板的灵签源流
+    if (link) {
       document.dispatchEvent(new CustomEvent(link.dataset.sign ? 'dm-sign' : 'dh-goto', { detail: link.dataset.sign || +link.dataset.v }));
       return;
     }
@@ -386,7 +371,6 @@ ${(isCN ? CN_POINTS : JP_POINTS).join('')}
     if (t.closest('[data-pin]')) { S.pinned = !S.pinned; paintSlip(); syncMarks(); return; }
     if (t.closest('[data-back]')) { S.pinned = false; S.active[S.mode] = null; paintSlip(); syncMarks(); return; }
     if (t.closest('[data-zoom-close]')) { t.closest('.dm-zoom').remove(); return; }
-    // 日本：在主图上点地区先放大，放大框里再选县和点位
     if (S.mode === 'jp' && !t.closest('.dm-zoom') && t.closest('.dm-map')) {
       const hit = t.closest('.pref') || t.closest('.dm-mk');
       const id = hit ? (hit.dataset.pref || hit.dataset.r) : null;
@@ -415,7 +399,6 @@ ${(isCN ? CN_POINTS : JP_POINTS).join('')}
   render();
 }
 
-// 面板切回原视图时，撤掉地图挂在容器上的事件
 export function leaveDivMap(el) {
   if (!el) return;
   el.onpointermove = el.onpointerleave = el.onclick = el.onkeydown = el.onfocusin = null;
