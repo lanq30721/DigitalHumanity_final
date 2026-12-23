@@ -1,3 +1,4 @@
+import {isGardenName, gardenPools, showGarden} from './garden.js';
 import {prepareOracle,showOracle,reflectFace} from './oracle.js?v=16';
 import { initBgm, setBgmScene } from './bgm.js?v=19';
 import { mapPins, bindAtlas, shelf, suitFrame, bindSuits } from './atlas.js?v=2';
@@ -210,6 +211,7 @@ function bindHeader() {
 
 function route() {
   let v = location.hash.slice(1) || 'ask';
+  if (v !== 'result') document.querySelector('#garden')?.close();
   if (v === 'demo' && S.data) { showDemo(); return; } // 可直接打开的示范：…/#demo
   // 旧的「签库」页已并进勘文，一起叫签库
   if (v === 'sources' || v === 'archive') { history.replaceState(null, '', '#explore'); v = 'explore'; }
@@ -353,12 +355,20 @@ function catChips(selected) {
 // ---------------------------------------------------------------------------
 // 抽签
 // ---------------------------------------------------------------------------
-function computeDraw(sys) {
+function computeDraw(sys, eligible) {
   const pool = sys === 'cn' ? cnPool() : S.data.pools[sys];
   const personal = S.seed && (S.name.trim() || S.birth);
   const seedParts = personal ? [S.date, S.name.trim(), S.birth, S.hour, norm(S.question.trim()), sys, S.cnSet, S.round] : null;
-  const d = draw(pool.records.length, { seedParts, withOrientation: sys === 'tarot' });
-  return { sys, rec: pool.records[d.index], orient: d.orient, code: d.code, seeded: !!seedParts };
+  const records = eligible?.[sys] ?? pool.records;
+  const d = draw(records.length, { seedParts, withOrientation: sys === 'tarot' });
+  return { sys, rec: records[d.index], orient: d.orient, code: d.code, seeded: !!seedParts };
+}
+
+function drawTrio() {
+  const eligible = isGardenName(S.name) ? gardenPools(S.data.pools) : null;
+  const results = Object.fromEntries(ORDER.map(k => [k, computeDraw(k, eligible)]));
+  if (eligible) results.cn.garden = true;
+  return results;
 }
 
 function startDraw() {
@@ -392,7 +402,8 @@ function renderDraw() {
   $('#altar').classList.remove('skipped');
   $('#altar').innerHTML = ORDER.map((k, i) => {
     const pool = k === 'cn' ? cnPool() : S.data.pools[k];
-    const cap = k === 'tarot' ? `${SYS[k].trad}
+    const special = isGardenName(S.name);
+    const cap = special && k !== 'tarot' ? SYS[k].trad : k === 'tarot' ? `${SYS[k].trad}
       <small class="rite-source">${pool.name.split(' ').map(part=>`<span>${esc(part)}</span>`).join(' ')}</small>` : `${esc(pool.name)}
       <small class="rite-count">${pool.count} ${k === 'tarot' ? '张' : '首'}</small>`;
     return `<div class="rite ${SYS[k].rite}" data-sys="${k}">
@@ -400,7 +411,7 @@ function renderDraw() {
         <div class="scene-art" aria-hidden="true">${Array.from({length:k==='cn'?3:12},(_,n)=>`<i style="--n:${n}"></i>`).join('')}</div>
         <div class="rite-obj">${RITE_ART[SYS[k].rite]}</div>
         ${k === 'jp' ? '<img class="rite-ginkgo" src="assets/deco/rite-ginkgo.webp" alt="">' : ''}
-        ${k === 'cn' ? cnPicker() : ''}
+        ${k === 'cn' && !special ? cnPicker() : ''}
         <div class="reveal-card" aria-hidden="true"></div>
       </div>
       <div class="rite-cap">${cap}</div>
@@ -486,7 +497,12 @@ function bindDraw() {
   $('#b-shake').addEventListener('click', async () => {
     const btn = $('#b-shake');
     btn.disabled = true;
-    const drawn = Object.fromEntries(ORDER.map(k => [k, computeDraw(k)]));
+    const drawn = drawTrio();
+    if (drawn.cn.garden) {
+      const book = Object.values(cnSets()).find(set => set.records.includes(drawn.cn.rec));
+      $('#altar [data-sys="cn"] .rite-cap').textContent = book.name;
+      $('#altar [data-sys="jp"] .rite-cap').textContent = S.data.pools.jp.name;
+    }
     // 摇签即定签。动画和展阅都可能被导航打断。
     S.drawn = drawn;
     S.results = drawn;
@@ -700,7 +716,9 @@ function renderResult() {
   $('#r-cats').innerHTML = catChips(S.category);
   const celebrate = freshResult === S.results;
   freshResult = null;
-  renderFortune(S.results, celebrate);
+  const garden = S.results.cn?.garden;
+  renderFortune(S.results, celebrate && !garden);
+  if (celebrate && garden) showGarden(S.results, cnPool().name);
   if (!list.length) {
     $('#slips').className = 'slips';
     $('#slips').innerHTML = '<p class="empty">尚未起签。<a href="#ask">先立一问</a>，或回首页试观一例。</p>';
