@@ -1621,7 +1621,7 @@ function creditItems(music) {
     <li>中国底图：自然资源部标准地图，审图号 GS(2016)2923号，整幅使用，未作修改。日本底图：Natural Earth 1:50m（公有领域）；占卜地图所用都道府县界为「地球地図日本」（国土地理院）经 dataofjapan/land 整理，注记出典。各占卜点位的官网与资料来源链接见地图卡片。</li>
     <li>历法与八字：<a href="https://github.com/6tail/lunar-javascript" target="_blank" rel="noopener">lunar-javascript</a>（MIT），本地文件。</li>
     <li>字体：Cormorant Garamond、UnifrakturMaguntia；签文与正文用佑字·祝（Yuji Syuku），简体补字用马善政毛笔楷书，繁体补字用霞鹜文楷 TC（均为 SIL OFL 1.1，按网站用字裁剪后随网站发布）。</li>
-    ${music.credits?.length ? `<li>背景音乐：中式配乐三首选自 <a href="https://pixabay.com/music/" target="_blank" rel="noopener">Pixabay</a>（Pixabay Content License）与 <a href="https://booth.pm/ja/items/9084005" target="_blank" rel="noopener">BOOTH「無料BGM音楽堂」</a>（免费商用，署名可选）；日式、塔罗配乐选自 Pixabay（Pixabay Content License）。<ul class="credits">${music.credits.map(c => `<li>${esc(c.title)}${c.artist ? ` · ${esc(c.artist)}` : ''}${c.source === 'BOOTH' ? '（BOOTH）' : c.id ? `（Pixabay #${esc(c.id)}）` : ''}</li>`).join('')}</ul></li>` : ''}`;
+    ${music.credits?.length ? `<li>背景音乐：中式配乐《桃花小舟》选自 <a href="https://booth.pm/ja/items/9084005" target="_blank" rel="noopener">BOOTH「無料BGM音楽堂」</a>（免费商用，署名可选）；日式、塔罗配乐选自 <a href="https://pixabay.com/music/" target="_blank" rel="noopener">Pixabay</a>（Pixabay Content License）。<ul class="credits">${music.credits.map(c => `<li>${esc(c.title)}${c.artist ? ` · ${esc(c.artist)}` : ''}${c.source === 'BOOTH' ? '（BOOTH）' : c.id ? `（Pixabay #${esc(c.id)}）` : ''}</li>`).join('')}</ul></li>` : ''}`;
 }
 
 function arNum(set, n) {
